@@ -1809,30 +1809,109 @@ def api_sync_all():
     conn = get_connection()
     cursor = conn.cursor()
     try:
-        cursor.execute("SELECT id, name, brand, category, cost_price, selling_price, stock, discount FROM products WHERE NOT EXISTS (SELECT 1 FROM deleted_products dp WHERE dp.product_id = products.id AND dp.action = 'PERMANENTLY DELETED' AND dp.source = 'product')")
-        prods = [{'id': r[0], 'name': r[1], 'brand': r[2] or '', 'category': r[3] or '', 'cost_price': float(r[4]), 'selling_price': float(r[5]), 'stock': int(r[6]), 'discount': float(r[7])} for r in cursor.fetchall()]
+        cursor.execute("""
+            SELECT id, name, brand, category, cost_price, selling_price, stock, discount
+            FROM products
+            WHERE NOT EXISTS (
+                SELECT 1 FROM deleted_products dp
+                WHERE dp.product_id = products.id
+                  AND dp.action = 'PERMANENTLY DELETED'
+                  AND dp.source = 'product'
+            )
+        """)
+        prods = [{
+            'id': r[0], 'name': r[1], 'brand': r[2] or '', 'category': r[3] or '',
+            'cost_price': float(r[4] or 0), 'selling_price': float(r[5] or 0),
+            'stock': int(r[6] or 0), 'discount': float(r[7] or 0)
+        } for r in cursor.fetchall()]
 
-        cursor.execute("SELECT id, product_id, quantity, remaining_quantity, cost_price, selling_price, discount, date, action, source, original_quantity, original_date, original_cost_price, original_selling_price, original_discount, claimed_quantity FROM purchase_batches ORDER BY id")
-        batches = [{'id': r[0], 'product_id': r[1], 'quantity': r[2], 'remaining_quantity': r[3], 'cost_price': float(r[4]), 'selling_price': float(r[5]), 'discount': float(r[6]), 'date': r[7].isoformat() if r[7] else None, 'action': r[8] or '', 'source': r[9] or '', 'original_quantity': r[10], 'original_date': r[11].isoformat() if r[11] else None, 'original_cost_price': float(r[12] or 0), 'original_selling_price': float(r[13] or 0), 'original_discount': float(r[14] or 0), 'claimed_quantity': r[15] or 0} for r in cursor.fetchall()]
+        cursor.execute("""
+            SELECT id, product_id, quantity, remaining_quantity, cost_price, selling_price,
+                   discount, date, action, source, original_quantity, original_date,
+                   original_cost_price, original_selling_price, original_discount, claimed_quantity
+            FROM purchase_batches ORDER BY id
+        """)
+        batches = [{
+            'id': r[0], 'product_id': r[1],
+            'quantity': int(r[2] or 0), 'remaining_quantity': int(r[3] or 0),
+            'cost_price': float(r[4] or 0), 'selling_price': float(r[5] or 0),
+            'discount': float(r[6] or 0),
+            'date': r[7].isoformat() if r[7] else None,
+            'action': r[8] or '', 'source': r[9] or '',
+            'original_quantity': int(r[10] or 0),
+            'original_date': r[11].isoformat() if r[11] else None,
+            'original_cost_price': float(r[12] or 0),
+            'original_selling_price': float(r[13] or 0),
+            'original_discount': float(r[14] or 0),
+            'claimed_quantity': int(r[15] or 0)
+        } for r in cursor.fetchall()]
 
-        cursor.execute("SELECT id, date, subtotal, discount, total, profit, reversed, payment_method, cheque_number, user_id FROM sales WHERE reversed = 0")
-        sales = [{'id': r[0], 'date': r[1].isoformat() if r[1] else None, 'subtotal': float(r[2]), 'discount': float(r[3]), 'total': float(r[4]), 'profit': float(r[5]), 'reversed': r[6], 'payment_method': r[7], 'cheque_number': r[8], 'user_id': r[9]} for r in cursor.fetchall()]
+        cursor.execute("""
+            SELECT id, date, subtotal, discount, total, profit, reversed,
+                   payment_method, cheque_number, user_id
+            FROM sales WHERE reversed = 0
+        """)
+        sales = [{
+            'id': r[0],
+            'date': r[1].isoformat() if r[1] else None,
+            'subtotal': float(r[2] or 0), 'discount': float(r[3] or 0),
+            'total': float(r[4] or 0), 'profit': float(r[5] or 0),
+            'reversed': int(r[6] or 0),
+            'payment_method': r[7] or 'cash',
+            'cheque_number': r[8] or '',
+            'user_id': r[9]
+        } for r in cursor.fetchall()]
 
-        cursor.execute("SELECT id, sale_id, product_id, batch_id, quantity, selling_price, cost_price, profit FROM sales_items")
-        items = [{'id': r[0], 'sale_id': r[1], 'product_id': r[2], 'batch_id': r[3], 'quantity': r[4], 'selling_price': float(r[5]), 'cost_price': float(r[6]), 'profit': float(r[7])} for r in cursor.fetchall()]
+        cursor.execute("""
+            SELECT id, sale_id, product_id, batch_id, quantity, selling_price, cost_price, profit
+            FROM sales_items
+        """)
+        items = [{
+            'id': r[0], 'sale_id': r[1], 'product_id': r[2], 'batch_id': r[3],
+            'quantity': int(r[4] or 0),
+            'selling_price': float(r[5] or 0), 'cost_price': float(r[6] or 0),
+            'profit': float(r[7] or 0)
+        } for r in cursor.fetchall()]
 
-        cursor.execute("SELECT id, product_id, batch_id, product_name, brand, category, issue_type, description, quantity, status, created_at, updated_at FROM claims")
-        claims = [{'id': r[0], 'product_id': r[1], 'batch_id': r[2], 'product_name': r[3], 'brand': r[4], 'category': r[5], 'issue_type': r[6], 'description': r[7], 'quantity': r[8], 'status': r[9], 'created_at': r[10].isoformat() if r[10] else None, 'updated_at': r[11].isoformat() if r[11] else None} for r in cursor.fetchall()]
+        cursor.execute("""
+            SELECT id, product_id, batch_id, product_name, brand, category,
+                   issue_type, description, quantity, status, created_at, updated_at
+            FROM claims
+        """)
+        claims = [{
+            'id': r[0], 'product_id': r[1], 'batch_id': r[2],
+            'product_name': r[3] or '', 'brand': r[4] or '', 'category': r[5] or '',
+            'issue_type': r[6] or '', 'description': r[7] or '',
+            'quantity': int(r[8] or 0), 'status': r[9] or '',
+            'created_at': r[10].isoformat() if r[10] else None,
+            'updated_at': r[11].isoformat() if r[11] else None
+        } for r in cursor.fetchall()]
 
-        cursor.execute("SELECT id, name, brand, category, cost_price, selling_price, stock, discount, action, deleted_at, batch_id, batch_quantity, batch_remaining, product_id, source FROM deleted_products ORDER BY deleted_at DESC")
-        deleted = [{'id': r[0], 'name': r[1], 'brand': r[2], 'category': r[3], 'cost_price': float(r[4]), 'selling_price': float(r[5]), 'stock': r[6], 'discount': float(r[7]), 'action': r[8], 'deleted_at': r[9].isoformat() if r[9] else None, 'batch_id': r[10], 'batch_quantity': r[11], 'batch_remaining': r[12], 'product_id': r[13], 'source': r[14]} for r in cursor.fetchall()]
+        cursor.execute("""
+            SELECT id, name, brand, category, cost_price, selling_price, stock, discount,
+                   action, deleted_at, batch_id, batch_quantity, batch_remaining, product_id, source
+            FROM deleted_products ORDER BY deleted_at DESC
+        """)
+        deleted = [{
+            'id': r[0], 'name': r[1] or '', 'brand': r[2] or '', 'category': r[3] or '',
+            'cost_price': float(r[4] or 0), 'selling_price': float(r[5] or 0),
+            'stock': int(r[6] or 0), 'discount': float(r[7] or 0),
+            'action': r[8] or '',
+            'deleted_at': r[9].isoformat() if r[9] else None,
+            'batch_id': r[10], 'batch_quantity': r[11], 'batch_remaining': r[12],
+            'product_id': r[13], 'source': r[14] or 'product'
+        } for r in cursor.fetchall()]
 
-        return jsonify({'products': prods, 'batches': batches, 'sales': sales, 'sales_items': items, 'claims': claims, 'deleted_products': deleted})
+        return jsonify({
+            'products': prods, 'batches': batches, 'sales': sales,
+            'sales_items': items, 'claims': claims, 'deleted_products': deleted
+        })
     except Exception as e:
+        import traceback
+        traceback.print_exc()   # ← surfaces the real error in your Gunicorn log
         return jsonify({'error': str(e)}), 500
     finally:
         conn.close()
-
 
 # ===================== IMPORT ENDPOINTS =====================
 import openpyxl

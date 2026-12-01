@@ -9,8 +9,8 @@ def create_claim(product_id, batch_id, product_name, brand, category, issue_type
     - Validates against good stock (remaining_quantity - claimed_quantity).
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         # Get batch with claimed quantity
         cursor.execute("""
             SELECT remaining_quantity, quantity, COALESCE(claimed_quantity, 0) as claimed_qty
@@ -20,14 +20,14 @@ def create_claim(product_id, batch_id, product_name, brand, category, issue_type
         batch = cursor.fetchone()
         if not batch:
             raise ValueError("Batch not found")
-        
+
         remaining_qty = batch[0]
         claimed_qty = batch[2] if len(batch) > 2 else 0
         good_stock = remaining_qty - claimed_qty
-        
+
         if good_stock < quantity:
             raise ValueError(f"Insufficient good stock. Available: {good_stock}, Requested: {quantity}")
-        
+
         # Create claim
         cursor.execute("""
             INSERT INTO claims 
@@ -35,9 +35,9 @@ def create_claim(product_id, batch_id, product_name, brand, category, issue_type
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
         """, (product_id, batch_id, product_name, brand, category, issue_type, description, quantity, good_stock - quantity, 'active'))
-        
+
         claim_id = cursor.fetchone()[0]
-        
+
         # Update batch - mark as faulty, increment claimed_quantity ONLY – do NOT change remaining_quantity
         cursor.execute("""
             UPDATE purchase_batches 
@@ -45,29 +45,30 @@ def create_claim(product_id, batch_id, product_name, brand, category, issue_type
                 is_faulty = TRUE
             WHERE id = %s
         """, (quantity, batch_id))
-        
+
         # Update product stock (claimed items are removed from available stock)
         cursor.execute("""
             UPDATE products 
             SET stock = stock - %s 
             WHERE id = %s
         """, (quantity, product_id))
-        
+
         conn.commit()
         return claim_id
-    except Exception as e:
-        conn.rollback()
-        raise e
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- GET ALL CLAIMS (with sold from sales_items) ---------------------------
 def get_all_claims():
     """Get all claims with product, batch, and sold quantity from sales_items"""
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 c.id,
@@ -97,7 +98,7 @@ def get_all_claims():
             ORDER BY c.created_at DESC
         """)
         rows = cursor.fetchall()
-        
+
         result = []
         for r in rows:
             batch_original = r[14] if len(r) > 14 else 0
@@ -105,9 +106,9 @@ def get_all_claims():
             claimed_qty = r[8]
             batch_claimed_total = r[16] if len(r) > 16 else 0
             sold = r[17] if len(r) > 17 else 0   # from sales_items
-            
+
             remaining_good_dynamic = batch_stock - claimed_qty
-            
+
             result.append({
                 "id": r[0],
                 "product_id": r[1],
@@ -128,7 +129,7 @@ def get_all_claims():
                 "batch_claimed": int(batch_claimed_total),
                 "sold": int(sold)   # directly from sales
             })
-        
+
         return result
     except Exception as e:
         print(f"❌ Error in get_all_claims: {str(e)}")
@@ -136,15 +137,19 @@ def get_all_claims():
         traceback.print_exc()
         return []
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- GET CLAIMS BY PRODUCT (with sold from sales_items) ---------------------------
 def get_claims_by_product(product_id):
     """Get all claims for a specific product, with sold from sales_items"""
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 c.id,
@@ -172,7 +177,7 @@ def get_claims_by_product(product_id):
             ORDER BY c.created_at DESC
         """, (product_id,))
         rows = cursor.fetchall()
-        
+
         result = []
         for r in rows:
             batch_original = r[12] if len(r) > 12 else 0
@@ -180,9 +185,9 @@ def get_claims_by_product(product_id):
             claimed_qty = r[7]
             batch_claimed_total = r[13] if len(r) > 13 else 0
             sold = r[14] if len(r) > 14 else 0
-            
+
             remaining_good_dynamic = batch_stock - claimed_qty
-            
+
             result.append({
                 "id": r[0],
                 "batch_id": r[1],
@@ -200,21 +205,25 @@ def get_claims_by_product(product_id):
                 "batch_claimed": int(batch_claimed_total),
                 "sold": int(sold)
             })
-        
+
         return result
     except Exception as e:
         print(f"❌ Error in get_claims_by_product: {str(e)}")
         return []
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- GET CLAIM BY ID (with sold from sales_items) ---------------------------
 def get_claim_by_id(claim_id):
     """Get a single claim by ID, with sold from sales_items"""
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 c.id,
@@ -250,9 +259,9 @@ def get_claim_by_id(claim_id):
             claimed_qty = row[8]
             batch_claimed_total = row[16] if len(row) > 16 else 0
             sold = row[17] if len(row) > 17 else 0
-            
+
             remaining_good_dynamic = batch_stock - claimed_qty
-            
+
             return {
                 "id": row[0],
                 "product_id": row[1],
@@ -278,7 +287,11 @@ def get_claim_by_id(claim_id):
         print(f"❌ Error in get_claim_by_id: {str(e)}")
         return None
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- UPDATE CLAIM ---------------------------
@@ -289,8 +302,8 @@ def update_claim(claim_id, issue_type, description, quantity):
     - Validates that we don't over-claim if quantity increases.
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         # Get current claim data
         cursor.execute("""
             SELECT product_id, batch_id, quantity, remaining_good
@@ -299,10 +312,10 @@ def update_claim(claim_id, issue_type, description, quantity):
         current = cursor.fetchone()
         if not current:
             raise ValueError("Claim not found")
-        
+
         old_quantity = current[2]
         diff = quantity - old_quantity
-        
+
         # If increasing, verify available good stock
         if diff > 0:
             cursor.execute("""
@@ -314,7 +327,7 @@ def update_claim(claim_id, issue_type, description, quantity):
                 good_stock = batch[0] - batch[1]
                 if good_stock < diff:
                     raise ValueError(f"Not enough good stock. Available: {good_stock}, requested increase: {diff}")
-        
+
         # Update claim
         cursor.execute("""
             UPDATE claims 
@@ -323,7 +336,7 @@ def update_claim(claim_id, issue_type, description, quantity):
                 updated_at = %s
             WHERE id = %s
         """, (issue_type, description, quantity, diff, datetime.now(), claim_id))
-        
+
         # Update batch claimed_quantity and product stock if quantity changed
         if diff != 0:
             batch_id = current[1]
@@ -332,21 +345,22 @@ def update_claim(claim_id, issue_type, description, quantity):
                 SET claimed_quantity = COALESCE(claimed_quantity, 0) + %s
                 WHERE id = %s
             """, (diff, batch_id))
-            
+
             # Adjust product stock (negative diff reduces stock, positive increases)
             cursor.execute("""
                 UPDATE products 
                 SET stock = stock - %s 
                 WHERE id = %s
             """, (diff, current[0]))
-        
+
         conn.commit()
         return True
-    except Exception as e:
-        conn.rollback()
-        raise e
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- DELETE CLAIM ---------------------------
@@ -356,8 +370,8 @@ def delete_claim(claim_id):
     - Does NOT change remaining_quantity – only decrements claimed_quantity.
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         # Get claim data
         cursor.execute("""
             SELECT product_id, batch_id, quantity
@@ -366,23 +380,23 @@ def delete_claim(claim_id):
         claim = cursor.fetchone()
         if not claim:
             raise ValueError("Claim not found")
-        
+
         product_id, batch_id, quantity = claim
-        
+
         # Restore stock to batch: only decrease claimed_quantity, do NOT touch remaining_quantity
         cursor.execute("""
             UPDATE purchase_batches 
             SET claimed_quantity = GREATEST(COALESCE(claimed_quantity, 0) - %s, 0)
             WHERE id = %s
         """, (quantity, batch_id))
-        
+
         # Check if any active claims remain for this batch
         cursor.execute("""
             SELECT COUNT(*) FROM claims 
             WHERE batch_id = %s AND status = 'active'
         """, (batch_id,))
         active_claims_count = cursor.fetchone()[0]
-        
+
         # If no active claims, reset faulty flag and set claimed_quantity to 0
         if active_claims_count == 0:
             cursor.execute("""
@@ -392,24 +406,25 @@ def delete_claim(claim_id):
                 WHERE id = %s
             """, (batch_id,))
             print(f"✅ Reset faulty flag for batch {batch_id} - no active claims remain")
-        
+
         # Restore product stock
         cursor.execute("""
             UPDATE products 
             SET stock = stock + %s 
             WHERE id = %s
         """, (quantity, product_id))
-        
+
         # Delete the claim
         cursor.execute("DELETE FROM claims WHERE id = %s", (claim_id,))
-        
+
         conn.commit()
         return True
-    except Exception as e:
-        conn.rollback()
-        raise e
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- RESOLVE CLAIM ---------------------------
@@ -418,8 +433,8 @@ def resolve_claim(claim_id):
     Mark a claim as resolved (stock stays deducted) and reset faulty flag if no active claims remain.
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         # Get the claim details
         cursor.execute("""
             SELECT batch_id, quantity FROM claims WHERE id = %s
@@ -427,23 +442,23 @@ def resolve_claim(claim_id):
         claim = cursor.fetchone()
         if not claim:
             raise ValueError("Claim not found")
-        
+
         batch_id, quantity = claim
-        
+
         # Update claim status to resolved
         cursor.execute("""
             UPDATE claims 
             SET status = 'resolved', updated_at = %s
             WHERE id = %s
         """, (datetime.now(), claim_id))
-        
+
         # Check if any active claims remain for this batch
         cursor.execute("""
             SELECT COUNT(*) FROM claims 
             WHERE batch_id = %s AND status = 'active'
         """, (batch_id,))
         active_claims_count = cursor.fetchone()[0]
-        
+
         # If no active claims, reset faulty flag and set claimed_quantity to 0
         if active_claims_count == 0:
             cursor.execute("""
@@ -453,14 +468,15 @@ def resolve_claim(claim_id):
                 WHERE id = %s
             """, (batch_id,))
             print(f"✅ Reset faulty flag for batch {batch_id} - no active claims remain")
-        
+
         conn.commit()
         return True
-    except Exception as e:
-        conn.rollback()
-        raise e
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- SEARCH PRODUCTS FOR CLAIMS ---------------------------
@@ -470,13 +486,13 @@ def search_products_for_claims(keyword):
     Shows ALL products, including those with 0 stock.
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         # First, check if we have any products
         cursor.execute("SELECT COUNT(*) FROM products")
         count = cursor.fetchone()[0]
         print(f"🔍 Total products in database: {count}")
-        
+
         # Build the search query
         if keyword and len(keyword) >= 2:
             cursor.execute("""
@@ -534,10 +550,10 @@ def search_products_for_claims(keyword):
                 ORDER BY p.name ASC
                 LIMIT 20
             """)
-        
+
         rows = cursor.fetchall()
         print(f"🔍 Found {len(rows)} products matching search")
-        
+
         results = []
         for r in rows:
             # Get batches for this product
@@ -554,7 +570,7 @@ def search_products_for_claims(keyword):
                 ORDER BY date ASC
             """, (r[0],))
             batches = cursor.fetchall()
-            
+
             batch_list = []
             for b in batches:
                 batch_list.append({
@@ -565,7 +581,7 @@ def search_products_for_claims(keyword):
                     "is_faulty": b[4] or False,
                     "claimed_quantity": b[5] or 0
                 })
-            
+
             results.append({
                 "id": r[0],
                 "name": r[1],
@@ -577,7 +593,7 @@ def search_products_for_claims(keyword):
                 "total_stock": r[7] or 0,
                 "batches": batch_list
             })
-        
+
         print(f"✅ Returning {len(results)} products with batches")
         return results
     except Exception as e:
@@ -586,15 +602,19 @@ def search_products_for_claims(keyword):
         traceback.print_exc()
         return []
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # --------------------------- GET PRODUCT BATCHES FOR CLAIM ---------------------------
 def get_product_batches_for_claim(product_id):
     """Get all batches for a product with claim info (good stock = remaining - claimed)"""
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 id,
@@ -616,13 +636,13 @@ def get_product_batches_for_claim(product_id):
             ORDER BY date ASC
         """, (product_id,))
         rows = cursor.fetchall()
-        
+
         result = []
         for r in rows:
             remaining_qty = int(r[2] or 0)
             claimed_qty = int(r[8] or 0)
             good_stock = remaining_qty - claimed_qty
-            
+
             result.append({
                 "batch_id": r[0],
                 "quantity": int(r[1] or 0),
@@ -636,10 +656,14 @@ def get_product_batches_for_claim(product_id):
                 "active_claims": int(r[9] or 0),
                 "good_stock": good_stock
             })
-        
+
         return result
     except Exception as e:
         print(f"❌ Error in get_product_batches_for_claim: {str(e)}")
         return []
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)

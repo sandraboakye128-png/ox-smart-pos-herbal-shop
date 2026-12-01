@@ -24,26 +24,38 @@ USE_POSTGRES = DATABASE_URL is not None
 
 # ---------- Connection Pool (for PostgreSQL) ----------
 connection_pool = None
+_pooled_conn_ids = set()   # tracks which connections came from the pool
 MAX_RETRIES = 3
 RETRY_DELAY = 1  # seconds
 
 if USE_POSTGRES:
     print("Using PostgreSQL (Supabase) with connection pooling")
-    
+
     # Ensure SSL is required
     if "sslmode" not in DATABASE_URL:
         if "?" in DATABASE_URL:
             DATABASE_URL += "&sslmode=require"
         else:
             DATABASE_URL += "?sslmode=require"
-    
+
     # Add timeout and keepalive parameters
     if "connect_timeout" not in DATABASE_URL:
         DATABASE_URL += "&connect_timeout=10"
-    
+
     print(f"PostgreSQL URL configured (SSL required)")
 
+    # NOTE: `users` MUST come before `sales` because sales.user_id has
+    # `REFERENCES users(id)`. On a fresh DB, Postgres requires the
+    # referenced table to exist at CREATE TABLE time.
     SCHEMA = """
+    CREATE TABLE IF NOT EXISTS users (
+        id SERIAL PRIMARY KEY,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role TEXT NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS products (
         id SERIAL PRIMARY KEY,
         name TEXT NOT NULL,
@@ -149,14 +161,6 @@ if USE_POSTGRES:
         selling_price REAL
     );
 
-    CREATE TABLE IF NOT EXISTS users (
-        id SERIAL PRIMARY KEY,
-        username TEXT UNIQUE NOT NULL,
-        password TEXT NOT NULL,
-        role TEXT NOT NULL,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    );
-
     -- Indexes
     CREATE INDEX IF NOT EXISTS idx_purchase_batches_product_id ON purchase_batches(product_id);
     CREATE INDEX IF NOT EXISTS idx_purchase_batches_remaining ON purchase_batches(remaining_quantity);
@@ -181,7 +185,7 @@ if USE_POSTGRES:
         "ALTER TABLE sales ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id)",
         "ALTER TABLE purchases ADD COLUMN IF NOT EXISTS selling_price REAL DEFAULT 0",
         "ALTER TABLE purchases ADD COLUMN IF NOT EXISTS remaining_stock INTEGER DEFAULT 0",
-        "ALTER TABLE purchases ADD COLUMN IF NOT EXISTS source TEXT", # <-- ADDED FOR POSTGRES
+        "ALTER TABLE purchases ADD COLUMN IF NOT EXISTS source TEXT",
         "ALTER TABLE purchase_batches ADD COLUMN IF NOT EXISTS selling_price REAL DEFAULT 0",
         "ALTER TABLE purchase_batches ADD COLUMN IF NOT EXISTS action TEXT DEFAULT 'created'",
         "ALTER TABLE purchase_batches ADD COLUMN IF NOT EXISTS source TEXT",
@@ -211,8 +215,44 @@ if USE_POSTGRES:
         "CREATE INDEX IF NOT EXISTS idx_sales_user_id ON sales(user_id)"
     ]
 
+    def _ensure_schema(conn):
+        """Idempotently create all tables and apply migrations.
+        Safe to run on every boot — everything is IF NOT EXISTS.
+        Each migration runs in its own transaction so one failure
+        doesn't poison the rest of the batch.
+        """
+        cursor = conn.cursor()
+
+        # 1. Base schema (one transaction)
+        try:
+            cursor.execute(SCHEMA)
+            conn.commit()
+        except Exception as e:
+            print(f"Schema creation failed: {e}")
+            try:
+                conn.rollback()
+            except:
+                pass
+            raise
+
+        # 2. Migrations — isolated transactions
+        for migration in POSTGRES_MIGRATIONS:
+            try:
+                cursor.execute(migration)
+                conn.commit()
+            except Exception as e:
+                print(f"Migration warning [{migration[:70]}...]: {e}")
+                try:
+                    conn.rollback()
+                except:
+                    pass
+        print("Schema + migrations applied successfully")
+
     def init_pool():
-        """Initialize or reinitialize the connection pool"""
+        """Initialize or reinitialize the connection pool.
+        Also ensures the DB schema exists — this is the fix that
+        prevents 'tables missing on fresh Supabase' from ever recurring.
+        """
         global connection_pool
         if connection_pool is not None:
             try:
@@ -220,7 +260,9 @@ if USE_POSTGRES:
             except:
                 pass
             connection_pool = None
-        
+        # clear tracking set when pool is rebuilt — old conn ids are meaningless
+        _pooled_conn_ids.clear()
+
         try:
             connection_pool = pool.SimpleConnectionPool(
                 2,                     # min connections
@@ -234,12 +276,16 @@ if USE_POSTGRES:
                 sslmode='require',
                 options='-c statement_timeout=30000'
             )
-            # Test the pool
+            # Test the pool + ensure schema
             test_conn = connection_pool.getconn()
-            cursor = test_conn.cursor()
-            cursor.execute("SELECT 1")
-            cursor.fetchone()
-            connection_pool.putconn(test_conn)
+            try:
+                cursor = test_conn.cursor()
+                cursor.execute("SELECT 1")
+                cursor.fetchone()
+                _ensure_schema(test_conn)
+            finally:
+                connection_pool.putconn(test_conn)
+
             print("PostgreSQL connection pool created successfully")
             return True
         except Exception as e:
@@ -250,18 +296,19 @@ if USE_POSTGRES:
     def get_connection():
         """Get a connection from the pool with retries and fallback"""
         global connection_pool
-        
+
         if connection_pool is None:
             if not init_pool():
                 print("Pool init failed, using direct connection")
                 return get_direct_connection()
-        
+
         for attempt in range(MAX_RETRIES):
             try:
                 conn = connection_pool.getconn()
                 cursor = conn.cursor()
                 cursor.execute("SELECT 1")
                 cursor.fetchone()
+                _pooled_conn_ids.add(id(conn))   # remember: this one came from the pool
                 return conn
             except Exception as e:
                 print(f"Error getting connection from pool (attempt {attempt+1}/{MAX_RETRIES}): {e}")
@@ -274,7 +321,12 @@ if USE_POSTGRES:
         return get_direct_connection()
 
     def get_direct_connection():
-        """Create a direct connection (no pooling) with retries"""
+        """Create a direct connection (no pooling) with retries.
+        Fallback path used only when the pool can't be established.
+        Runs _ensure_schema too, so a fresh DB still gets initialized.
+        NOTE: direct connections are NOT added to _pooled_conn_ids —
+        they must be closed (not putconn'd) by return_connection.
+        """
         for attempt in range(MAX_RETRIES):
             try:
                 conn = psycopg2.connect(
@@ -286,19 +338,7 @@ if USE_POSTGRES:
                     keepalives_interval=10,
                     keepalives_count=5
                 )
-                cursor = conn.cursor()
-                cursor.execute("SELECT EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'products')")
-                tables_exist = cursor.fetchone()[0]
-                if not tables_exist:
-                    print("Creating database schema...")
-                    cursor.execute(SCHEMA)
-                    for migration in POSTGRES_MIGRATIONS:
-                        try:
-                            cursor.execute(migration)
-                        except Exception as e:
-                            print(f"Migration warning: {e}")
-                    conn.commit()
-                    print("Database schema created successfully")
+                _ensure_schema(conn)
                 return conn
             except Exception as e:
                 print(f"Direct connection attempt {attempt+1} failed: {e}")
@@ -308,26 +348,48 @@ if USE_POSTGRES:
                     raise
 
     def return_connection(conn):
-        """Return connection to the pool, or close it if not pooled."""
+        """Return connection to the pool if it came from the pool,
+        otherwise close it. Uses _pooled_conn_ids to distinguish the two —
+        psycopg2 does NOT tag connections with a `_pool` attribute.
+        Rolls back before returning so a caller that never committed can't
+        leave an open transaction on a pooled connection.
+        """
         global connection_pool
         if conn is None:
             return
-        try:
-            if connection_pool and hasattr(conn, '_pool'):
-                connection_pool.putconn(conn)
-            else:
-                conn.close()
-        except Exception as e:
-            print(f"Error returning connection: {e}")
+
+        if connection_pool and id(conn) in _pooled_conn_ids:
+            _pooled_conn_ids.discard(id(conn))
+            # Ensure no leftover transaction survives into the pool.
+            # psycopg2 opens an implicit transaction on the first statement
+            # (including our SELECT 1 health check), so a read-only caller
+            # that never called commit() would otherwise hand back a conn
+            # stuck in "idle in transaction".
             try:
-                conn.close()
-            except:
-                pass
+                conn.rollback()
+            except Exception as e:
+                print(f"Error rolling back connection: {e}")
+                try:
+                    conn.close()
+                except:
+                    pass
+                return
+            try:
+                connection_pool.putconn(conn)
+                return
+            except Exception as e:
+                print(f"Error returning connection to pool: {e}")
+                # fall through and try to close
+
+        try:
+            conn.close()
+        except Exception as e:
+            print(f"Error closing connection: {e}")
 
 else:
     # ---------- SQLite (local development) ----------
     print("Using SQLite (local)")
-    
+
     SCHEMA = """
     CREATE TABLE IF NOT EXISTS products (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -383,7 +445,7 @@ else:
         selling_price REAL,
         date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         remaining_stock INTEGER DEFAULT 0,
-        source TEXT                               -- <-- ADDED FOR SQLITE
+        source TEXT
     );
 
     CREATE TABLE IF NOT EXISTS purchase_batches (
@@ -451,7 +513,7 @@ else:
         role TEXT NOT NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
-    
+
     CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
     """
 
@@ -491,15 +553,13 @@ else:
         except: pass
         try: cursor.execute("ALTER TABLE purchases ADD COLUMN remaining_stock INTEGER DEFAULT 0")
         except: pass
-        try: cursor.execute("ALTER TABLE purchases ADD COLUMN source TEXT")  # <-- ADDED SQLITE MIGRATION
+        try: cursor.execute("ALTER TABLE purchases ADD COLUMN source TEXT")
         except: pass
 
         try: cursor.execute("ALTER TABLE purchase_batches ADD COLUMN selling_price REAL DEFAULT 0")
         except: pass
         try: cursor.execute("ALTER TABLE purchase_batches ADD COLUMN action TEXT DEFAULT 'created'")
         except: pass
-        
-        # --- NEW MIGRATIONS FOR PURCHASE BATCHES ---
         try: cursor.execute("ALTER TABLE purchase_batches ADD COLUMN source TEXT")
         except: pass
         try: cursor.execute("ALTER TABLE purchase_batches ADD COLUMN original_quantity INTEGER")
@@ -551,7 +611,7 @@ else:
                 )
             """)
         except: pass
-        
+
         try:
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS batch_update_history (
@@ -563,7 +623,6 @@ else:
             """)
         except: pass
 
-        # Indexes
         try: cursor.execute("CREATE INDEX IF NOT EXISTS idx_purchase_batches_product_id ON purchase_batches(product_id)")
         except: pass
         try: cursor.execute("CREATE INDEX IF NOT EXISTS idx_sales_items_sale_id ON sales_items(sale_id)")
@@ -639,3 +698,4 @@ def close_all_connections():
             print(f"Error closing connection pool: {e}")
         finally:
             connection_pool = None
+    _pooled_conn_ids.clear()

@@ -1,5 +1,5 @@
 import os
-from database.db import get_connection, get_db_connection, get_param_style
+from database.db import get_connection, get_db_connection, get_param_style, return_connection
 from datetime import datetime
 from functools import wraps
 import time
@@ -27,16 +27,16 @@ def handle_timeout(func):
 # ---------------------------
 def get_products_for_sale():
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT p.id, p.name, p.brand, p.selling_price, p.stock, p.category
             FROM products p
             WHERE p.stock > 0
             AND NOT EXISTS (
-                SELECT 1 FROM deleted_products dp 
-                WHERE dp.product_id = p.id 
-                AND dp.action = 'PERMANENTLY DELETED' 
+                SELECT 1 FROM deleted_products dp
+                WHERE dp.product_id = p.id
+                AND dp.action = 'PERMANENTLY DELETED'
                 AND dp.source = 'product'
             )
             ORDER BY p.name ASC
@@ -54,7 +54,6 @@ def get_products_for_sale():
             for r in rows
         ]
     finally:
-        from database.db import return_connection
         return_connection(conn)
 
 # ---------------------------
@@ -69,8 +68,8 @@ def get_batches_for_product(product_id, limit=100):
     - If batch has no claims → shows "✅ Good"
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 pb.id, 
@@ -138,7 +137,6 @@ def get_batches_for_product(product_id, limit=100):
         
         return result
     finally:
-        from database.db import return_connection
         return_connection(conn)
 
 # ---------------------------
@@ -147,8 +145,8 @@ def get_batches_for_product(product_id, limit=100):
 def get_batch_by_id(batch_id):
     """Get a single batch by its ID with claim info"""
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 pb.id, 
@@ -180,7 +178,6 @@ def get_batch_by_id(batch_id):
             }
         return None
     finally:
-        from database.db import return_connection
         return_connection(conn)
 
 # ---------------------------
@@ -192,8 +189,8 @@ def get_batches_by_ids(batch_ids):
         return {}
     
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         result = {}
         for batch_id in batch_ids:
             cursor.execute("""
@@ -229,7 +226,6 @@ def get_batches_by_ids(batch_ids):
                 print(f"⚠️ Batch {batch_id} not found in database")
         return result
     finally:
-        from database.db import return_connection
         return_connection(conn)
 
 # ---------------------------
@@ -264,12 +260,12 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
     user_id: optional ID of the user making the sale (for tracking)
     """
     conn = get_connection()
-    cursor = conn.cursor()
-    
     try:
+        cursor = conn.cursor()
+
         # ✅ FIXED: Better date handling with multiple formats
         sale_date_str = None
-        
+
         if sale_datetime:
             # Try multiple date formats
             date_formats = [
@@ -282,7 +278,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                 "%d/%m/%Y %H:%M:%S",
                 "%d/%m/%Y %H:%M",
             ]
-            
+
             parsed = False
             for fmt in date_formats:
                 try:
@@ -293,7 +289,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                     break
                 except ValueError:
                     continue
-            
+
             if not parsed:
                 # If all parsing fails, try to extract date and time separately
                 try:
@@ -304,7 +300,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                     print(f"✅ ISO date parsed: {sale_datetime} -> {sale_date_str}")
                 except:
                     pass
-            
+
             if not parsed:
                 # Last resort: use the string as-is if it looks like a date
                 if len(sale_datetime) >= 10:
@@ -329,13 +325,13 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
         else:
             sale_date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             print(f"✅ No date provided, using current date: {sale_date_str}")
-        
+
         # Ensure we have a valid date string
         if not sale_date_str:
             sale_date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        
+
         print(f"📅 Final sale date: {sale_date_str}")
-        
+
         # 2. Insert sale record with payment fields AND user_id
         cursor.execute("""
             INSERT INTO sales (subtotal, discount, total, profit, date, payment_method, cheque_number, user_id)
@@ -343,7 +339,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
             RETURNING id
         """, (0, 0, 0, 0, sale_date_str, payment_method, cheque_number, user_id))
         sale_id = cursor.fetchone()[0]
-        
+
         # Prepare data structures
         all_sales_items = []
         batch_updates = []
@@ -352,7 +348,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
         total_gross_profit = 0
         receipt_data = []
         affected_products = set()
-        
+
         # 3. Pre-fetch all needed batches if using selected_batches
         batches_cache = {}
         if selected_batches:
@@ -361,25 +357,25 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
             print(f"🔍 Selected batches: {selected_batches}")
             print(f"🔍 Batch IDs: {batch_ids}")
             print(f"🔍 Batches cache keys: {list(batches_cache.keys())}")
-        
+
         # 4. Process each cart item
         for item in cart_items:
             product = item["product"]
             # ✅ FIX: Get product_id correctly - product has 'product_id' not 'id'
             product_id = product.get("product_id") or product.get("id")
-            
+
             if not product_id:
                 raise ValueError(f"Product has no ID: {product}")
-            
+
             quantity = int(item["qty"])
             discount = float(item.get("discount", 0))
             selling_price = float(product.get("selling_price", 0))
-            
+
             subtotal = 0
             profit = 0
             batches_used = []
             has_faulty_batch = False
-            
+
             if selected_batches:
                 # FIX: Filter selected batches for this specific product
                 product_batches = []
@@ -390,15 +386,15 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                         if not batch:
                             print(f"⚠️ Batch {sb['batch_id']} not found in cache for product {product['name']}")
                             continue
-                        
+
                         # Validate stock
                         if batch["remaining_quantity"] < sb["qty"]:
                             raise ValueError(f"Batch {sb['batch_id']} has only {batch['remaining_quantity']} left, requested {sb['qty']} for {product['name']}")
-                        
+
                         # ✅ Check if batch has ACTIVE claims (not resolved)
                         if batch.get("active_claims", 0) > 0 or batch.get("is_faulty", False):
                             has_faulty_batch = True
-                        
+
                         product_batches.append({
                             "batch_id": sb["batch_id"],
                             "qty": sb["qty"],
@@ -408,19 +404,19 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                             "claimed_quantity": batch.get("claimed_quantity", 0),
                             "active_claims": batch.get("active_claims", 0)
                         })
-                
+
                 # Verify quantity
                 total_assigned = sum(b["qty"] for b in product_batches)
                 if total_assigned != quantity:
                     raise ValueError(f"Quantity mismatch for {product['name']}. Assigned: {total_assigned}, Requested: {quantity}")
-                
+
                 for b in product_batches:
                     batch_total = b["selling_price"] * b["qty"]
                     batch_profit = (b["selling_price"] - b["cost_price"]) * b["qty"]
-                    
+
                     subtotal += batch_total
                     profit += batch_profit
-                    
+
                     # Queue updates
                     batch_updates.append((b["qty"], b["batch_id"]))
                     all_sales_items.append((
@@ -428,12 +424,12 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                         b["cost_price"], b["selling_price"], batch_profit
                     ))
                     batches_used.append({
-                        "batch_id": b["batch_id"], 
+                        "batch_id": b["batch_id"],
                         "qty": b["qty"],
                         "is_faulty": b.get("is_faulty", False)
                     })
                     affected_products.add(product_id)
-            
+
             else:
                 # FIFO: Get batches with claim info
                 cursor.execute("""
@@ -450,51 +446,51 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                     LIMIT 100
                 """, (product_id,))
                 batches = cursor.fetchall()
-                
+
                 remaining_qty = quantity
-                
+
                 for batch in batches:
                     if remaining_qty <= 0:
                         break
-                    
+
                     batch_id = batch[0]
                     batch_remaining = int(batch[1] or 0)
                     batch_cost = float(batch[2] or 0)
                     batch_selling = float(batch[3] or selling_price)
                     is_faulty = batch[4] or False
                     claimed_qty = batch[5] or 0
-                    
+
                     if is_faulty or claimed_qty > 0:
                         has_faulty_batch = True
-                    
+
                     sell_qty = min(batch_remaining, remaining_qty)
                     batch_total = batch_selling * sell_qty
                     batch_profit = (batch_selling - batch_cost) * sell_qty
-                    
+
                     subtotal += batch_total
                     profit += batch_profit
                     remaining_qty -= sell_qty
-                    
+
                     batch_updates.append((sell_qty, batch_id))
                     all_sales_items.append((
                         sale_id, product_id, batch_id, sell_qty,
                         batch_cost, batch_selling, batch_profit
                     ))
                     batches_used.append({
-                        "batch_id": batch_id, 
+                        "batch_id": batch_id,
                         "qty": sell_qty,
                         "is_faulty": is_faulty
                     })
                     affected_products.add(product_id)
-                
+
                 if remaining_qty > 0:
                     raise ValueError(f"Insufficient stock for {product['name']}. Needed {quantity}, available {quantity - remaining_qty}")
-            
+
             final_total = max(subtotal - discount, 0)
             total_subtotal += subtotal
             total_discount += discount
             total_gross_profit += profit
-            
+
             receipt_data.append({
                 "name": product["name"],
                 "qty": quantity,
@@ -505,7 +501,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                 "has_faulty": has_faulty_batch,
                 "product_id": product_id  # ✅ Include product_id in receipt data
             })
-        
+
         # 5. Execute batch updates
         if batch_updates:
             cursor.executemany("""
@@ -513,7 +509,7 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                 SET remaining_quantity = remaining_quantity - %s 
                 WHERE id = %s
             """, batch_updates)
-        
+
         # 6. Insert all sales items
         if all_sales_items:
             cursor.executemany("""
@@ -521,26 +517,25 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
                 (sale_id, product_id, batch_id, quantity, cost_price, selling_price, profit)
                 VALUES (%s, %s, %s, %s, %s, %s, %s)
             """, all_sales_items)
-        
+
         # 7. Update product stocks
-        for product_id in affected_products:
-            update_product_stock(cursor, product_id)
-        
+        for pid in affected_products:
+            update_product_stock(cursor, pid)
+
         # 8. Update sale totals
         net_profit = total_gross_profit - total_discount
         grand_total = max(total_subtotal - total_discount, 0)
-        
+
         cursor.execute("""
             UPDATE sales 
             SET subtotal = %s, discount = %s, total = %s, profit = %s 
             WHERE id = %s
         """, (total_subtotal, total_discount, grand_total, net_profit, sale_id))
-        
-        # IMPORTANT: Commit the transaction BEFORE returning connection
+
+        # Commit the transaction
         conn.commit()
-        
-        # Prepare the result with payment info and user_id
-        result = {
+
+        return {
             "sale_id": sale_id,
             "items": receipt_data,
             "subtotal": total_subtotal,
@@ -553,27 +548,24 @@ def create_multi_sale(cart_items, sale_datetime=None, selected_batches=None, pay
             "user_id": user_id,
             "has_faulty_items": any(item.get("has_faulty", False) for item in receipt_data)
         }
-        
-        # Return connection to pool AFTER preparing result
-        from database.db import return_connection
-        return_connection(conn)
-        
-        return result
-        
+
     except Exception as e:
-        conn.rollback()
-        from database.db import return_connection
-        return_connection(conn)
+        try:
+            conn.rollback()
+        except:
+            pass
         print(f"Sale creation failed: {str(e)}")
         raise e
+    finally:
+        return_connection(conn)
 
 # ---------------------------
 # GET SALE DETAILS (WITH PAYMENT INFO AND USERNAME)
 # ---------------------------
 def get_sale_details(sale_id):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         # Get sale header with payment info and username
         cursor.execute("""
             SELECT s.id, s.subtotal, s.discount, s.total, s.profit, s.date, 
@@ -583,10 +575,10 @@ def get_sale_details(sale_id):
             WHERE s.id = %s
         """, (sale_id,))
         sale = cursor.fetchone()
-        
+
         if not sale:
             return None
-        
+
         # Get sale items with product names and batch info
         cursor.execute("""
             SELECT 
@@ -604,10 +596,10 @@ def get_sale_details(sale_id):
             LEFT JOIN purchase_batches pb ON si.batch_id = pb.id
             WHERE si.sale_id = %s
         """, (sale_id,))
-        
+
         items = cursor.fetchall()
-        
-        result = {
+
+        return {
             "id": sale[0],
             "subtotal": float(sale[1] or 0),
             "discount": float(sale[2] or 0),
@@ -632,25 +624,19 @@ def get_sale_details(sale_id):
                 for item in items
             ]
         }
-        
-        from database.db import return_connection
-        return_connection(conn)
-        
-        return result
-        
     except Exception as e:
-        from database.db import return_connection
-        return_connection(conn)
         print(f"Get sale details failed: {str(e)}")
         raise e
+    finally:
+        return_connection(conn)
 
 # ---------------------------
 # GET TODAY'S SALES (WITH PAYMENT INFO AND USERNAME)
 # ---------------------------
 def get_todays_sales():
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT s.id, s.subtotal, s.discount, s.total, s.profit, s.date, 
                    s.payment_method, s.cheque_number, u.username
@@ -660,8 +646,8 @@ def get_todays_sales():
             ORDER BY s.date DESC
         """)
         rows = cursor.fetchall()
-        
-        result = [
+
+        return [
             {
                 "id": r[0],
                 "subtotal": float(r[1] or 0),
@@ -675,25 +661,19 @@ def get_todays_sales():
             }
             for r in rows
         ]
-        
-        from database.db import return_connection
-        return_connection(conn)
-        
-        return result
-        
     except Exception as e:
-        from database.db import return_connection
-        return_connection(conn)
         print(f"Get today's sales failed: {str(e)}")
         raise e
+    finally:
+        return_connection(conn)
 
 # ---------------------------
 # GET SALES BY DATE RANGE (WITH PAYMENT INFO AND USERNAME)
 # ---------------------------
 def get_sales_by_date_range(start_date, end_date):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT s.id, s.subtotal, s.discount, s.total, s.profit, s.date, 
                    s.payment_method, s.cheque_number, u.username
@@ -702,10 +682,10 @@ def get_sales_by_date_range(start_date, end_date):
             WHERE DATE(s.date) BETWEEN %s AND %s
             ORDER BY s.date DESC
         """, (start_date, end_date))
-        
+
         rows = cursor.fetchall()
-        
-        result = [
+
+        return [
             {
                 "id": r[0],
                 "subtotal": float(r[1] or 0),
@@ -719,17 +699,11 @@ def get_sales_by_date_range(start_date, end_date):
             }
             for r in rows
         ]
-        
-        from database.db import return_connection
-        return_connection(conn)
-        
-        return result
-        
     except Exception as e:
-        from database.db import return_connection
-        return_connection(conn)
         print(f"Get sales by date range failed: {str(e)}")
         raise e
+    finally:
+        return_connection(conn)
 
 # ============================================================================
 # IMPORT SALE (BULK, FIFO) WITH USER SUPPORT
@@ -743,9 +717,6 @@ def import_sale_bulk(product_name, quantity, selling_price, discount, sale_date,
     
     user_id: optional ID of the user to associate with the sale.
     """
-    from database.db import get_connection, return_connection
-    from services.purchase_service import update_product_stock  # reuse stock update
-
     conn = get_connection()
     try:
         cursor = conn.cursor()
@@ -820,7 +791,7 @@ def import_sale_bulk(product_name, quantity, selling_price, discount, sale_date,
                 WHERE id = %s
             """, (qty, batch_id))
 
-        # 6. Update product stock
+        # 6. Update product stock — uses the local update_product_stock defined above
         update_product_stock(cursor, product_id)
 
         # 7. Update sale profit
@@ -829,7 +800,10 @@ def import_sale_bulk(product_name, quantity, selling_price, discount, sale_date,
         conn.commit()
         return sale_id
     except Exception as e:
-        conn.rollback()
+        try:
+            conn.rollback()
+        except:
+            pass
         raise e
     finally:
         return_connection(conn)

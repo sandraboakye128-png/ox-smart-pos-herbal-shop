@@ -958,3 +958,55 @@ body.dark-theme .bg-blue-500:hover, body.dark-theme .bg-blue-600:hover { backgro
 body.dark-theme .border, body.dark-theme .border-b, body.dark-theme .border-t, body.dark-theme .border-gray-200, body.dark-theme .border-gray-300 {
     border-color: var(--border-color) !important;
 }
+
+/* ============================================================
+   GLOBAL CONTRAST SAFETY NET — v5 FINAL
+   Fixes all white-on-white text across every template.
+   Appended to end of style.css = highest cascade priority.
+   Preserves white text on colored/dark backgrounds.
+   ============================================================ */
+
+/* 1. Same element: text-white class + a light bg class → force dark */
+[class*="text-white"]:is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100, .card, .bg-card) {
+    color: #111827 !important;
+}
+
+/* 2. text-white CHILD of a light container — unless the child itself
+      has a colored/medium/dark bg (buttons, badges, tags stay white) */
+:is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-slate-50, .bg-slate-100, .card, .bg-card, .main-content)
+  [class*="text-white"]:not([class*="bg-blue"]):not([class*="bg-green"]):not([class*="bg-emerald"]):not([class*="bg-teal"]):not([class*="bg-red"]):not([class*="bg-orange"]):not([class*="bg-amber"]):not([class*="bg-yellow"]):not([class*="bg-lime"]):not([class*="bg-indigo"]):not([class*="bg-purple"]):not([class*="bg-pink"]):not([class*="bg-rose"]):not([class*="bg-cyan"]):not([class*="bg-sky"]):not([class*="bg-violet"]):not([class*="bg-fuchsia"]):not([class*="bg-gray-3"]):not([class*="bg-gray-4"]):not([class*="bg-gray-5"]):not([class*="bg-gray-6"]):not([class*="bg-gray-7"]):not([class*="bg-gray-8"]):not([class*="bg-gray-9"]):not([class*="bg-slate-4"]):not([class*="bg-slate-5"]):not([class*="bg-slate-6"]):not([class*="bg-slate-7"]):not([class*="bg-slate-8"]):not([class*="bg-slate-9"]):not([class*="bg-zinc-4"]):not([class*="bg-zinc-5"]):not([class*="bg-zinc-6"]):not([class*="bg-zinc-7"]):not([class*="bg-zinc-8"]):not([class*="bg-zinc-9"]):not([class*="bg-black"]):not([class*="bg-[#"]) {
+    color: #111827 !important;
+}
+
+/* 3. Near-white text utilities inside light containers → force dark */
+:is(.bg-white, .bg-gray-50, .bg-gray-100, .card, .bg-card)
+  :is(.text-gray-50, .text-gray-100, .text-slate-50, .text-slate-100, .text-zinc-50, .text-zinc-100, .text-neutral-50, .text-neutral-100) {
+    color: #111827 !important;
+}
+
+/* 4. Form fields inside light containers always readable */
+:is(.bg-white, .bg-gray-50, .bg-gray-100, .card, .bg-card)
+  :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]) {
+    color: #111827 !important;
+}
+
+/* 5. Dark theme inverse — keeps dark bg readable */
+body.dark-theme :is(.bg-white, .bg-gray-50, .bg-gray-100, .card, .bg-card)
+  :is(.text-gray-800, .text-gray-900, .text-black, .text-slate-800, .text-slate-900) {
+    color: #e2e8f0 !important;
+}
+body.dark-theme
+  :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) {
+    color: #e2e8f0 !important;
+}
+
+/* 6. Card default color — ensures any un-classed text is dark */
+body:not(.dark-theme) .card,
+body:not(.dark-theme) .bg-card {
+    color: var(--text-primary);
+}
+
+/* 7. LIGHT-THEME safety on the page itself — no inherited white */
+body:not(.dark-theme) {
+    color: var(--text-primary);
+}

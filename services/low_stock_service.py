@@ -16,8 +16,9 @@ LOW_STOCK_THRESHOLD = 10
 
 def get_low_stock_split(category=None):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
+
         # ---------- NORMALISE CATEGORY ----------
         cat = (category or 'all').strip()
         cat_filter = None        # exact match:  p.category = X

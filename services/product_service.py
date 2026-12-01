@@ -1,4 +1,4 @@
-from database.db import get_connection
+from database.db import get_connection, return_connection
 from datetime import datetime
 
 # ---------------- RECALCULATE STOCK ----------------
@@ -16,12 +16,11 @@ def recalc_stock(cursor, product_id):
 # ---------------- DELETE SINGLE BATCH (KEEPS HISTORY) ----------------
 def delete_batch(batch_id):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("SELECT product_id, quantity, remaining_quantity, cost_price, selling_price, discount FROM purchase_batches WHERE id = %s", (batch_id,))
         batch = cursor.fetchone()
         if not batch:
-            conn.close()
             return False
         product_id, batch_qty, batch_rem, cost_price, selling_price, discount = batch
 
@@ -37,23 +36,25 @@ def delete_batch(batch_id):
         cursor.execute("DELETE FROM purchase_batches WHERE id = %s", (batch_id,))
         new_stock = recalc_stock(cursor, product_id)
         conn.commit()
-        conn.close()
         return True
     except Exception as e:
-        conn.rollback()
-        conn.close()
         raise e
+    finally:
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ---------------- DELETE SINGLE BATCH (CLEAN EVERYTHING) ----------------
 def delete_batch_clean_all(batch_id):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("SELECT product_id, quantity, remaining_quantity, cost_price, selling_price, discount FROM purchase_batches WHERE id = %s", (batch_id,))
         batch = cursor.fetchone()
         if not batch:
-            conn.close()
             return False
         product_id, batch_qty, batch_rem, cost_price, selling_price, discount = batch
 
@@ -70,19 +71,22 @@ def delete_batch_clean_all(batch_id):
         cursor.execute("DELETE FROM purchase_batches WHERE id = %s", (batch_id,))
         new_stock = recalc_stock(cursor, product_id)
         conn.commit()
-        conn.close()
         return True
     except Exception as e:
-        conn.rollback()
-        conn.close()
         raise e
+    finally:
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ---------------- DELETE FULL PRODUCT (KEEPS HISTORY) ----------------
 def delete_product_keep_history(product_id):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("SELECT name, brand, cost_price, selling_price, stock, category, discount FROM products WHERE id = %s", (product_id,))
         product = cursor.fetchone()
         if product:
@@ -103,18 +107,21 @@ def delete_product_keep_history(product_id):
         cursor.execute("DELETE FROM purchase_batches WHERE product_id = %s", (product_id,))
         cursor.execute("DELETE FROM products WHERE id = %s", (product_id,))
         conn.commit()
-        conn.close()
     except Exception as e:
-        conn.rollback()
-        conn.close()
         raise e
+    finally:
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ---------------- DELETE PRODUCT (CLEAN EVERYTHING) ----------------
 def delete_product_clean_all(product_id):
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("SELECT name, brand, cost_price, selling_price, stock, category, discount FROM products WHERE id = %s", (product_id,))
         product = cursor.fetchone()
         if product:
@@ -127,11 +134,14 @@ def delete_product_clean_all(product_id):
         cursor.execute("DELETE FROM sales_items WHERE product_id = %s", (product_id,))
         cursor.execute("DELETE FROM products WHERE id = %s", (product_id,))
         conn.commit()
-        conn.close()
     except Exception as e:
-        conn.rollback()
-        conn.close()
         raise e
+    finally:
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ---------------- UPDATE BATCH (WITH SOURCE PARAMETER) ----------------
@@ -156,14 +166,14 @@ def update_product(batch_id, name, brand, category, quantity, cost_price, discou
             raise ValueError("Batch not found")
         (product_id, old_qty, old_rem, old_cost, old_selling, old_disc,
          old_name, old_brand, old_category, old_source) = old
-        
+
         # ✅ FIXED: Set source='batch' for batch updates
         cursor.execute("""
             INSERT INTO deleted_products
             (name, brand, cost_price, selling_price, stock, category, discount, action, source, batch_id, batch_quantity, batch_remaining, product_id)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (old_name, old_brand, old_cost, old_selling, old_rem, old_category, old_disc, "UPDATED", "batch", batch_id, old_qty, old_rem, product_id))
-        
+
         cursor.execute("""
             UPDATE purchase_batches
             SET quantity = %s, remaining_quantity = %s, cost_price = %s, selling_price = %s, discount = %s, date = %s, action = %s, source = %s
@@ -173,10 +183,13 @@ def update_product(batch_id, name, brand, category, quantity, cost_price, discou
         recalc_stock(cursor, product_id)
         conn.commit()
     except Exception as e:
-        conn.rollback()
         raise e
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ===================== OPTIMIZED GET ALL PRODUCTS (FIXED — real sold count) =====================
@@ -193,8 +206,8 @@ def get_all_products():
            update).
     """
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT 
                 p.id as product_id,
@@ -306,14 +319,18 @@ def get_all_products():
         traceback.print_exc()
         return {"products": [], "total_products": 0, "total_batches": 0}
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ---------------- GET DELETED PRODUCTS ----------------
 def get_deleted_products():
     conn = get_connection()
-    cursor = conn.cursor()
     try:
+        cursor = conn.cursor()
         cursor.execute("""
             SELECT id, name, brand, cost_price, selling_price, stock, category, discount, action, deleted_at,
                    batch_id, batch_quantity, batch_remaining, product_id, source
@@ -326,7 +343,11 @@ def get_deleted_products():
         print(f"❌ Error in get_deleted_products: {str(e)}")
         return []
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
 
 
 # ---------------- RESTORE ARCHIVED ----------------
@@ -475,7 +496,10 @@ def restore_archive(archive_id):
         conn.commit()
         return True
     except Exception as e:
-        conn.rollback()
         raise e
     finally:
-        conn.close()
+        try:
+            conn.rollback()
+        except:
+            pass
+        return_connection(conn)
