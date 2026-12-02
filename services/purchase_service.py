@@ -4,6 +4,13 @@ import json
 
 # NOTE: PostgreSQL / psycopg2 placeholders are %s (not ?).
 # psycopg2 has no cursor.lastrowid — every INSERT whose ID we need uses RETURNING id.
+#
+# CHANGES IN THIS VERSION
+#   1. get_all_purchases / get_purchases_by_date_range / get_batch_by_id now also return
+#      "product_id" (the real products.id). The purchases page needs it so its offline cache
+#      never has to guess a product id from the batch id.
+#   2. Suggestion / search queries use ILIKE so they really are case-insensitive on PostgreSQL
+#      (plain LIKE is case-sensitive there).
 
 # ============================================================
 #  HELPERS
@@ -616,7 +623,7 @@ def get_sold_history(batch_id):
 
 
 # ============================================================
-#  GET ALL PURCHASES (WITH ORIGINAL DATA + REAL SOLD)
+#  GET ALL PURCHASES (WITH ORIGINAL DATA + REAL SOLD + PRODUCT ID)
 # ============================================================
 
 def get_all_purchases():
@@ -636,7 +643,8 @@ def get_all_purchases():
                        SELECT SUM(si.quantity)
                        FROM sales_items si
                        WHERE si.batch_id = b.id
-                   ), 0) AS sold_quantity
+                   ), 0) AS sold_quantity,
+                   b.product_id
             FROM purchase_batches b
             JOIN products p ON p.id = b.product_id
             WHERE NOT EXISTS (
@@ -668,7 +676,8 @@ def get_all_purchases():
                 "original_date": r[15] if len(r) > 15 else r[10],
                 "original_cost_price": r[16] if len(r) > 16 else r[6],
                 "original_selling_price": r[17] if len(r) > 17 else r[8],
-                "sold_quantity": int(r[18] or 0)
+                "sold_quantity": int(r[18] or 0),
+                "product_id": r[19] if len(r) > 19 else None
             }
             for r in rows
         ]
@@ -720,7 +729,8 @@ def get_purchases_by_date_range(
                        SELECT SUM(si.quantity)
                        FROM sales_items si
                        WHERE si.batch_id = b.id
-                   ), 0) AS sold_quantity
+                   ), 0) AS sold_quantity,
+                   b.product_id
             FROM purchase_batches b
             JOIN products p ON p.id = b.product_id
             WHERE {date_column} BETWEEN %s AND %s
@@ -760,7 +770,8 @@ def get_purchases_by_date_range(
                 "original_date": r[15] if len(r) > 15 else r[10],
                 "original_cost_price": r[16] if len(r) > 16 else r[6],
                 "original_selling_price": r[17] if len(r) > 17 else r[8],
-                "sold_quantity": int(r[18] or 0)
+                "sold_quantity": int(r[18] or 0),
+                "product_id": r[19] if len(r) > 19 else None
             }
             for r in rows
         ]
@@ -812,7 +823,7 @@ def get_product_suggestions(keyword):
             cursor.execute("""
                 SELECT DISTINCT p.name, p.brand, p.category, NULL as batch_id
                 FROM products p
-                WHERE p.name LIKE %s 
+                WHERE p.name ILIKE %s 
                 AND NOT EXISTS (
                     SELECT 1 FROM deleted_products dp 
                     WHERE dp.product_id = p.id 
@@ -846,7 +857,7 @@ def get_category_suggestions(keyword):
         cursor.execute("""
             SELECT DISTINCT p.category
             FROM products p
-            WHERE p.category LIKE %s 
+            WHERE p.category ILIKE %s 
             AND NOT EXISTS (
                 SELECT 1 FROM deleted_products dp 
                 WHERE dp.product_id = p.id 
@@ -876,7 +887,7 @@ def get_source_suggestions(keyword):
         cursor.execute("""
             SELECT DISTINCT source
             FROM purchase_batches
-            WHERE source LIKE %s 
+            WHERE source ILIKE %s 
             AND source IS NOT NULL
             AND source != ''
             ORDER BY source ASC
@@ -909,7 +920,7 @@ def search_products_by_name_or_brand(keyword, category=None, exclude_category=No
         query = """
             SELECT DISTINCT p.name, p.brand, p.category
             FROM products p
-            WHERE (p.name LIKE %s OR p.brand LIKE %s)
+            WHERE (p.name ILIKE %s OR p.brand ILIKE %s)
             AND NOT EXISTS (
                 SELECT 1 FROM deleted_products dp
                 WHERE dp.product_id = p.id
@@ -963,7 +974,8 @@ def get_batch_by_id(batch_id):
                        SELECT SUM(si.quantity)
                        FROM sales_items si
                        WHERE si.batch_id = b.id
-                   ), 0) AS sold_quantity
+                   ), 0) AS sold_quantity,
+                   b.product_id
             FROM purchase_batches b
             JOIN products p ON p.id = b.product_id
             WHERE b.id = %s
@@ -995,7 +1007,8 @@ def get_batch_by_id(batch_id):
                 "original_date": row[15] if len(row) > 15 else row[10],
                 "original_cost_price": row[16] if len(row) > 16 else row[6],
                 "original_selling_price": row[17] if len(row) > 17 else row[8],
-                "sold_quantity": int(row[18] or 0)
+                "sold_quantity": int(row[18] or 0),
+                "product_id": row[19] if len(row) > 19 else None
             }
         return None
     except Exception as e:

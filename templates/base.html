@@ -70,424 +70,321 @@
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body { height: 100%; }
         body {
-            background: #F4F9F4;
+            background: #F2F7F2;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             overflow: hidden;
             transition: background 0.2s ease, color 0.2s ease;
         }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 8px; }
-        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
-
-        /* === SIDEBAR === */
-        .nav-link { transition: all 0.2s ease; border-radius: 8px; color: #E8F5E9; }
-        .nav-link:hover { background-color: #1A3F2B; color: #ffffff; }
-        .nav-link.active { background-color: #2E7D32; color: white; font-weight: 600; }
-        
-        .dropdown-toggle { cursor: pointer; user-select: none; border-radius: 8px; transition: all 0.2s; color: #E8F5E9; }
-        .dropdown-toggle:hover { background-color: #1A3F2B; color: white; }
-        .dropdown-toggle i.fa-chevron-down { transition: transform 0.2s ease; }
-        .dropdown-toggle.open i.fa-chevron-down { transform: rotate(180deg); }
-        .dropdown-menu { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
-        .dropdown-menu.open { max-height: 500px; }
-        .dropdown-menu a { padding-left: 2.5rem; }
-
-        .protected-badge {
-            background-color: #ef4444; color: white; font-size: 0.6rem;
-            padding: 1px 6px; border-radius: 10px; margin-left: 4px;
-        }
-        .sysadmin-badge {
-            background: linear-gradient(135deg, #F1C40F, #d97706);
-            color: #0D2B1D; font-size: 0.55rem; padding: 1px 8px;
-            border-radius: 10px; margin-left: 4px; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.5px;
-            border: 1px solid #fbbf24;
-        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c3d3c4; border-radius: 8px; }
+        :focus-visible { outline: 2px solid #F1C40F; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
         /* === LAYOUT === */
         .app-container { display: flex; height: 100vh; width: 100vw; overflow: hidden; }
-        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 40; }
+        .sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(5,16,7,0.55); backdrop-filter: blur(2px); z-index: 40; }
         .sidebar-overlay.active { display: block; }
+
+        /* === SIDEBAR === */
         .sidebar {
-            position: fixed; top: 0; left: 0; width: 260px; height: 100vh;
-            z-index: 50; background: #0D2B1D;
-            box-shadow: 4px 0 15px rgba(0,0,0,0.2);
-            overflow-y: auto; flex-shrink: 0;
+            position: fixed; top: 0; left: 0; width: 272px; height: 100vh;
+            z-index: 50; flex-shrink: 0;
+            display: flex; flex-direction: column;
+            background: linear-gradient(180deg, #0F3321 0%, #0A2316 100%);
+            box-shadow: 6px 0 24px rgba(0,0,0,0.22);
             transition: transform 0.3s ease; transform: translateX(-100%);
         }
         .sidebar.open { transform: translateX(0); }
 
-        /* Logo Typography */
-        .brand-title {
-            font-family: 'Georgia', serif;
-            color: #F1C40F;
-            text-align: center;
-            font-weight: bold;
-            letter-spacing: 1px;
+        .sb-brand { padding: 22px 16px 14px; text-align: center; flex-shrink: 0; }
+        .sb-brand-mark {
+            width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(241,196,15,0.12); border: 1px solid rgba(241,196,15,0.35);
+            color: #F1C40F; font-size: 1.5rem;
         }
-        .brand-sub {
-            color: #ffffff;
-            font-family: 'Georgia', serif;
-            font-style: italic;
-            font-size: 0.8rem;
-            text-align: center;
-            opacity: 0.9;
+        .brand-title { font-family: Georgia, 'Times New Roman', serif; color: #F1C40F; font-weight: bold; letter-spacing: 1px; line-height: 1.25; }
+        .brand-sub { color: #fff; font-family: Georgia, serif; font-style: italic; font-size: 0.78rem; opacity: 0.8; margin-top: 6px; }
+
+        .sb-user {
+            margin: 0 12px 10px; padding: 10px 12px; flex-shrink: 0;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 14px; color: #fff;
+        }
+        .sb-user-row { display: flex; align-items: center; gap: 10px; }
+        .sb-avatar {
+            width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+            background: #2E7D32; color: #fff; font-weight: 700; font-size: 0.9rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .sb-user-name { font-weight: 600; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .sb-user-role { font-size: 0.72rem; color: #81C784; text-transform: capitalize; }
+        .protected-badge { background: #ef4444; color: #fff; font-size: 0.6rem; padding: 1px 6px; border-radius: 10px; margin-left: 4px; }
+        .sysadmin-badge {
+            background: linear-gradient(135deg, #F1C40F, #d97706); color: #0D2B1D;
+            font-size: 0.55rem; padding: 1px 8px; border-radius: 10px; margin-left: 4px;
+            font-weight: 700; border: 1px solid #fbbf24;
         }
 
+        .sb-nav { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 2px; }
+        .sb-group { margin: 14px 4px 4px; font-size: 0.72rem; font-weight: 700; color: #6FAE73; }
+        .nav-link {
+            position: relative; display: flex; align-items: center; gap: 12px;
+            padding: 9px 12px; border-radius: 10px; font-size: 0.88rem;
+            color: #D5EAD6; text-decoration: none; transition: background 0.18s, color 0.18s;
+        }
+        .nav-link i { width: 20px; text-align: center; color: #8FC993; transition: color 0.18s; }
+        .nav-link:hover { background: rgba(255,255,255,0.07); color: #fff; }
+        .nav-link:hover i { color: #F1C40F; }
+        .nav-link.active { background: #2E7D32; color: #fff; font-weight: 600; }
+        .nav-link.active i { color: #fff; }
+        .nav-link.active::before {
+            content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px;
+            width: 4px; border-radius: 0 4px 4px 0; background: #F1C40F;
+        }
+        .nav-tag { margin-left: auto; font-size: 0.66rem; color: #81C784; font-weight: 500; }
+        .nav-link.active .nav-tag { color: #C8E6C9; }
+
+        .dropdown-toggle {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 9px 12px; border-radius: 10px; cursor: pointer; user-select: none;
+            font-size: 0.88rem; color: #D5EAD6; transition: background 0.18s, color 0.18s;
+        }
+        .dropdown-toggle .dd-left { display: flex; align-items: center; gap: 12px; }
+        .dropdown-toggle .dd-left i { width: 20px; text-align: center; color: #8FC993; }
+        .dropdown-toggle:hover { background: rgba(255,255,255,0.07); color: #fff; }
+        .dropdown-toggle i.fa-chevron-down { font-size: 0.7rem; transition: transform 0.2s ease; }
+        .dropdown-toggle.open i.fa-chevron-down { transform: rotate(180deg); }
+        .dropdown-menu { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; display: flex; flex-direction: column; gap: 2px; margin-left: 14px; padding-left: 8px; border-left: 1px solid rgba(255,255,255,0.1); }
+        .dropdown-menu.open { max-height: 500px; margin-top: 2px; }
+
+        .sb-actions { flex-shrink: 0; padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; }
+        .sb-btn {
+            width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
+            font-size: 0.82rem; font-weight: 600; color: #fff; transition: background 0.18s, transform 0.1s;
+        }
+        .sb-btn:active { transform: scale(0.98); }
+        .sb-sync    { background: #2E7D32; }
+        .sb-sync:hover { background: #388E3C; }
+        .sb-install { background: transparent; border: 1px solid #F1C40F; color: #F1C40F; }
+        .sb-install:hover { background: rgba(241,196,15,0.12); }
+        .sb-clear   { background: rgba(239,68,68,0.14); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+        .sb-clear:hover { background: rgba(239,68,68,0.28); color: #fff; }
+        .sb-logout  { background: #DC2626; }
+        .sb-logout:hover { background: #B91C1C; }
+        .sb-pending { display: none; font-size: 0.72rem; color: #fde68a; background: rgba(241,196,15,0.14); padding: 2px 10px; border-radius: 999px; align-self: flex-start; }
+        .sb-install[hidden] { display: none; }
+
+        .sidebar-close-btn {
+            position: absolute; top: 12px; right: 12px; z-index: 10; display: none;
+            background: none; border: none; color: #94a3b8; font-size: 1.4rem;
+            cursor: pointer; padding: 4px 8px; border-radius: 8px;
+        }
+        .sidebar-close-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
         @media (min-width: 768px) {
-            .sidebar {
-                position: relative; transform: translateX(0) !important;
-                width: 240px; min-height: 100vh; height: 100%;
-                border-radius: 0 1.5rem 1.5rem 0; flex-shrink: 0;
-            }
+            .sidebar { position: relative; transform: translateX(0) !important; width: 252px; height: 100%; border-radius: 0 24px 24px 0; }
             .sidebar-overlay { display: none !important; }
-            .sidebar-close-btn { display: none !important; }
             .app-container { flex-direction: row; }
-            .main-content-wrapper { flex: 1; }
             .main-content { padding: 1.5rem; }
+            .hamburger-btn { display: none !important; }
         }
         @media (max-width: 767px) {
             .app-container { flex-direction: column; }
-            .sidebar { transform: translateX(-100%); width: 280px; }
-            .sidebar.open { transform: translateX(0); }
-            .sidebar-close-btn { display: block !important; }
-            .hamburger-btn { display: block !important; }
+            .sidebar-close-btn { display: block; }
+            .hamburger-btn { display: flex !important; }
             .main-content { padding: 0.75rem; }
         }
 
-        .hamburger-btn {
-            background: none; border: none; cursor: pointer; padding: 8px;
-            color: #1E293B; font-size: 1.5rem;
-        }
-        .hamburger-btn:hover { color: #2E7D32; }
-        .sidebar-close-btn {
-            position: absolute; top: 12px; right: 12px;
-            background: none; border: none; color: #94a3b8; font-size: 1.5rem;
-            cursor: pointer; padding: 4px 8px; border-radius: 8px; display: none; z-index: 10;
-        }
-        .sidebar-close-btn:hover { color: white; background: #334155; }
-
         /* ===== TOP BAR ===== */
         .topbar {
-            display: flex; align-items: center; gap: 10px;
-            padding: 8px 12px;
-            background: #ffffff;
-            border-bottom: 1px solid #C8E6C9;
-            position: sticky; top: 0; z-index: 30;
-            flex-shrink: 0;
-            box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+            display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+            background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+            border-bottom: 1px solid #D5E8D6; position: sticky; top: 0; z-index: 30; flex-shrink: 0;
+            padding-top: calc(10px + env(safe-area-inset-top, 0px));
             transition: background 0.2s ease, border-color 0.2s ease;
         }
-        .topbar-brand { flex: 1; min-width: 0; }
-        .topbar-brand h1 {
-            font-size: 1.1rem; font-weight: 700; color: #1B5E20;
-            margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        @media (min-width: 768px) { .topbar { padding-left: 22px; padding-right: 22px; } }
+        .topbar-brand { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+        .topbar-brand h1 { font-size: 1.1rem; font-weight: 700; color: #1B5E20; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .net-pill {
+            display: inline-flex; align-items: center; gap: 6px; font-size: 0.7rem; font-weight: 600;
+            padding: 3px 10px; border-radius: 999px; background: #E8F5E9; color: #1B5E20;
         }
+        .net-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #2E7D32; }
+        .net-pill.offline { background: #FEF2F2; color: #B91C1C; }
+        .net-pill.offline::before { background: #DC2626; }
+        @media (max-width: 480px) { .net-pill { display: none; } }
         .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-        @media (min-width: 768px) {
-            .topbar { padding: 8px 20px; }
-            .hamburger-btn { display: none !important; }
+        .hamburger-btn {
+            background: #E8F5E9; border: 0; cursor: pointer; width: 40px; height: 40px;
+            border-radius: 10px; color: #1B5E20; font-size: 1.1rem; display: none;
+            align-items: center; justify-content: center;
         }
+        .hamburger-btn:hover { background: #C8E6C9; }
 
         /* ===== NOTIFICATION BELL ===== */
         .notif-wrapper { position: relative; }
         .notif-bell {
-            position: relative;
-            background: #E8F5E9; border: 0;
-            width: 40px; height: 40px; border-radius: 10px;
-            cursor: pointer; color: #1B5E20; font-size: 17px;
-            transition: background 0.15s, color 0.15s;
-            display: flex; align-items: center; justify-content: center;
+            position: relative; background: #E8F5E9; border: 0; width: 40px; height: 40px;
+            border-radius: 10px; cursor: pointer; color: #1B5E20; font-size: 17px;
+            transition: background 0.15s, color 0.15s; display: flex; align-items: center; justify-content: center;
         }
         .notif-bell:hover { background: #C8E6C9; color: #0D2B1D; }
         .notif-bell.active { background: #A5D6A7; color: #0D2B1D; }
         .notif-bell.ring { animation: bell-ring 0.7s ease-in-out; }
         @keyframes bell-ring {
-            0%, 100% { transform: rotate(0); }
-            15%, 45% { transform: rotate(-14deg); }
-            30%, 60% { transform: rotate(14deg); }
-            75% { transform: rotate(-6deg); }
+            0%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(-14deg); }
+            30%, 60% { transform: rotate(14deg); } 75% { transform: rotate(-6deg); }
         }
         .notif-badge {
-            position: absolute; top: -4px; right: -4px;
-            background: #ef4444; color: white;
-            font-size: 10px; font-weight: 700;
-            min-width: 18px; height: 18px; border-radius: 9px;
-            display: none; align-items: center; justify-content: center;
-            padding: 0 4px; border: 2px solid #ffffff; line-height: 1;
+            position: absolute; top: -4px; right: -4px; background: #ef4444; color: #fff;
+            font-size: 10px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 9px;
+            display: none; align-items: center; justify-content: center; padding: 0 4px;
+            border: 2px solid #fff; line-height: 1;
         }
-
-        /* ===== NOTIFICATION DROPDOWN ===== */
         .notif-dropdown {
-            position: absolute; top: calc(100% + 8px); right: 0;
-            width: 380px; max-width: calc(100vw - 24px);
-            background: white; border-radius: 14px;
-            box-shadow: 0 12px 40px rgba(15, 23, 42, 0.15), 0 2px 8px rgba(15, 23, 42, 0.06);
-            border: 1px solid #e5e7eb;
-            opacity: 0; visibility: hidden;
-            transform: translateY(-8px);
+            position: absolute; top: calc(100% + 8px); right: 0; width: 380px; max-width: calc(100vw - 24px);
+            background: #fff; border-radius: 16px; border: 1px solid #e5e7eb;
+            box-shadow: 0 16px 44px rgba(15,23,42,0.16), 0 2px 8px rgba(15,23,42,0.06);
+            opacity: 0; visibility: hidden; transform: translateY(-8px);
             transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
-            z-index: 100; overflow: hidden;
-            display: flex; flex-direction: column;
-            max-height: min(80vh, 560px);
+            z-index: 100; overflow: hidden; display: flex; flex-direction: column; max-height: min(80vh, 560px);
         }
         .notif-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0); }
-        .notif-header {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 14px 16px; border-bottom: 1px solid #f1f5f9;
-            background: #ffffff; flex-shrink: 0;
-        }
-        .notif-header-title {
-            font-weight: 700; font-size: 0.9rem; color: #0f172a;
-            display: flex; align-items: center; gap: 8px;
-        }
-        .notif-header-title .count {
-            background: #E8F5E9; color: #1B5E20;
-            font-size: 0.7rem; padding: 1px 7px; border-radius: 8px; font-weight: 600;
-        }
-        .notif-clear {
-            background: none; border: 0; color: #64748b;
-            font-size: 0.75rem; cursor: pointer;
-            padding: 4px 8px; border-radius: 6px;
-            transition: background 0.15s, color 0.15s; font-weight: 500;
-        }
+        .notif-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f1f5f9; background: #fff; flex-shrink: 0; }
+        .notif-header-title { font-weight: 700; font-size: 0.9rem; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+        .notif-header-title .count { background: #E8F5E9; color: #1B5E20; font-size: 0.7rem; padding: 1px 7px; border-radius: 8px; font-weight: 600; }
+        .notif-clear { background: none; border: 0; color: #64748b; font-size: 0.75rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; font-weight: 500; }
         .notif-clear:hover { background: #f1f5f9; color: #0f172a; }
-
         .notif-list { flex: 1; overflow-y: auto; min-height: 0; }
-        .notif-empty {
-            padding: 48px 24px; text-align: center; color: #94a3b8;
-            font-size: 0.85rem; display: flex; flex-direction: column;
-            align-items: center; gap: 10px;
-        }
+        .notif-empty { padding: 48px 24px; text-align: center; color: #94a3b8; font-size: 0.85rem; display: flex; flex-direction: column; align-items: center; gap: 10px; }
         .notif-empty i { font-size: 2.4rem; color: #cbd5e1; }
-
-        .notif-item {
-            display: flex; gap: 12px;
-            padding: 12px 40px 12px 14px;
-            border-bottom: 1px solid #f8fafc;
-            position: relative; transition: background 0.15s;
-        }
+        .notif-item { display: flex; gap: 12px; padding: 12px 40px 12px 14px; border-bottom: 1px solid #f8fafc; position: relative; transition: background 0.15s; }
         .notif-item:hover { background: #f8fafc; }
         .notif-item:last-child { border-bottom: 0; }
         .notif-item.unread { background: #F4F9F4; }
         .notif-item.unread:hover { background: #E8F5E9; }
-        .notif-item.unread::before {
-            content: ''; position: absolute; left: 0; top: 12px; bottom: 12px;
-            width: 3px; background: #2E7D32; border-radius: 0 3px 3px 0;
-        }
-
-        .notif-icon {
-            flex-shrink: 0; width: 36px; height: 36px;
-            border-radius: 50%; display: flex;
-            align-items: center; justify-content: center;
-            font-size: 16px; background: #f1f5f9; line-height: 1;
-        }
+        .notif-item.unread::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; background: #2E7D32; border-radius: 0 3px 3px 0; }
+        .notif-icon { flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; background: #f1f5f9; line-height: 1; }
         .notif-item.notif-success  .notif-icon { background: #dcfce7; }
         .notif-item.notif-warning  .notif-icon { background: #fef3c7; }
         .notif-item.notif-error    .notif-icon { background: #fee2e2; }
         .notif-item.notif-progress .notif-icon { background: #dbeafe; }
         .notif-item.notif-progress .notif-icon i { animation: spin-icon 1.1s linear infinite; }
         @keyframes spin-icon { to { transform: rotate(360deg); } }
-
         .notif-body { flex: 1; min-width: 0; }
-        .notif-title {
-            font-size: 0.85rem; font-weight: 600; color: #0f172a;
-            margin-bottom: 2px; line-height: 1.3;
-        }
-        .notif-msg {
-            font-size: 0.8rem; color: #475569; line-height: 1.4;
-            word-wrap: break-word;
-        }
+        .notif-title { font-size: 0.85rem; font-weight: 600; color: #0f172a; margin-bottom: 2px; line-height: 1.3; }
+        .notif-msg { font-size: 0.8rem; color: #475569; line-height: 1.4; word-wrap: break-word; }
         .notif-time { font-size: 0.68rem; color: #94a3b8; margin-top: 5px; }
-        .notif-progress {
-            margin-top: 8px; height: 4px;
-            background: #e2e8f0; border-radius: 2px; overflow: hidden;
-        }
-        .notif-progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #1B5E20, #4CAF50);
-            border-radius: 2px; transition: width 0.5s ease; width: 0;
-        }
-
+        .notif-progress { margin-top: 8px; height: 4px; background: #e2e8f0; border-radius: 2px; overflow: hidden; }
+        .notif-progress-fill { height: 100%; background: linear-gradient(90deg, #1B5E20, #4CAF50); border-radius: 2px; transition: width 0.5s ease; width: 0; }
         .notif-close {
-            position: absolute; top: 8px; right: 8px;
-            background: none; border: 0; color: #cbd5e1;
-            font-size: 18px; cursor: pointer; line-height: 1;
-            padding: 2px 6px; border-radius: 4px;
-            opacity: 0; transition: background 0.15s, color 0.15s, opacity 0.15s;
-            font-family: Arial, sans-serif;
+            position: absolute; top: 8px; right: 8px; background: none; border: 0; color: #cbd5e1;
+            font-size: 18px; cursor: pointer; line-height: 1; padding: 2px 6px; border-radius: 4px;
+            opacity: 0; transition: background 0.15s, color 0.15s, opacity 0.15s; font-family: Arial, sans-serif;
         }
-        .notif-item:hover .notif-close { opacity: 1; }
+        .notif-item:hover .notif-close, .notif-close:focus-visible { opacity: 1; }
         .notif-close:hover { background: #f1f5f9; color: #475569; }
-        @media (max-width: 480px) {
-            .notif-dropdown { width: calc(100vw - 16px); right: -4px; }
-        }
+        @media (max-width: 480px) { .notif-dropdown { width: calc(100vw - 16px); right: -4px; } }
 
         /* ===== USER CHIP ===== */
         .user-chip {
-            display: flex; align-items: center; gap: 6px;
-            padding: 6px 10px; background: #E8F5E9;
-            border-radius: 10px; font-size: 0.8rem;
-            color: #1B5E20; font-weight: 600; white-space: nowrap;
-            text-decoration: none;
-            cursor: pointer;
-            transition: background 0.15s, color 0.15s, transform 0.1s;
+            display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; background: #E8F5E9;
+            border-radius: 999px; font-size: 0.8rem; color: #1B5E20; font-weight: 600; white-space: nowrap;
+            text-decoration: none; cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.1s;
         }
         .user-chip:hover  { background: #C8E6C9; color: #0D2B1D; }
         .user-chip:active { transform: scale(0.97); }
-        .user-chip i { color: #2E7D32; font-size: 1.1rem; }
-        @media (max-width: 480px) {
-            .user-chip span { display: none; }
-            .user-chip { padding: 6px 8px; }
+        .user-chip .chip-avatar {
+            width: 28px; height: 28px; border-radius: 50%; background: #2E7D32; color: #fff;
+            display: flex; align-items: center; justify-content: center; font-size: 0.78rem; font-weight: 700;
         }
+        @media (max-width: 480px) { .user-chip span.chip-name { display: none; } .user-chip { padding: 4px; } }
 
         /* === CONTENT WRAPPER === */
-        .main-content-wrapper {
-            flex: 1; display: flex; flex-direction: column;
-            height: 100vh; width: 100%; min-width: 0; overflow: hidden;
-        }
-        .main-content {
-            flex: 1; padding: 1rem;
-            overflow-y: auto; overflow-x: hidden;
-            min-height: 0; width: 100%;
-        }
+        .main-content-wrapper { flex: 1; display: flex; flex-direction: column; height: 100vh; width: 100%; min-width: 0; overflow: hidden; }
+        .main-content { flex: 1; padding: 1rem; overflow-y: auto; overflow-x: hidden; min-height: 0; width: 100%; }
 
         /* === FOOTER === */
         footer {
-            background: #0D2B1D; color: #A5D6A7;
-            text-align: center; padding: 4px 8px;
-            font-size: 0.55rem; flex-shrink: 0;
-            border-top: 1px solid #1A3F2B;
-            line-height: 1.4; font-weight: 500; z-index: 5;
+            background: #0D2B1D; color: #A5D6A7; text-align: center; padding: 5px 8px;
+            padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+            font-size: 0.6rem; flex-shrink: 0; border-top: 1px solid #1A3F2B; line-height: 1.4; font-weight: 500; z-index: 5;
         }
         footer a { color: #F1C40F; text-decoration: underline; font-weight: 600; }
-        footer a:hover { color: #ffffff; }
-
-        .settings-link { border-left: 3px solid transparent; transition: all 0.3s ease; }
-        .settings-link:hover { border-left-color: #F1C40F; background: #1A3F2B; }
-        .settings-link i { color: #F1C40F; }
-        .settings-link .settings-badge {
-            background: linear-gradient(135deg, #F1C40F, #d97706);
-            color: #0D2B1D; font-size: 0.5rem; padding: 1px 6px;
-            border-radius: 8px; margin-left: auto;
-            font-weight: 700; text-transform: uppercase;
-        }
+        footer a:hover { color: #fff; }
 
         /* ===== INSTALL PASSWORD MODAL ===== */
-        #installPasswordModal {
-            display: none; position: fixed; inset: 0;
-            background: rgba(0,0,0,0.6); z-index: 1000;
-            align-items: center; justify-content: center; padding: 16px;
-        }
+        #installPasswordModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
         #installPasswordModal.active { display: flex; }
-        .install-modal-box {
-            background: white; border-radius: 1rem;
-            padding: 2rem; max-width: 400px; width: 100%;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-        }
-        .install-modal-box input {
-            width: 100%; padding: 0.75rem;
-            border: 1px solid #ccc; border-radius: 0.5rem; margin: 1rem 0;
-        }
-        .install-modal-box .btn-row { display: flex; gap: 1rem; justify-content: flex-end; }
-        .install-modal-box .btn-row button {
-            padding: 0.5rem 1.5rem; border: none;
-            border-radius: 0.5rem; cursor: pointer; font-weight: 600;
-        }
+        .install-modal-box { background: #fff; border-radius: 1.25rem; padding: 1.75rem; max-width: 400px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+        .install-modal-box input { width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 0.6rem; margin: 1rem 0; }
+        .install-modal-box .btn-row { display: flex; gap: 0.75rem; justify-content: flex-end; }
+        .install-modal-box .btn-row button { padding: 0.55rem 1.4rem; border: none; border-radius: 0.6rem; cursor: pointer; font-weight: 600; }
         .install-modal-box .btn-row .cancel-btn { background: #e5e7eb; color: #1f2937; }
-        .install-modal-box .btn-row .confirm-btn { background: #1B5E20; color: white; }
-        .install-modal-box .error-msg {
-            color: #ef4444; font-size: 0.875rem;
-            margin-top: -0.5rem; display: none;
-        }
+        .install-modal-box .btn-row .confirm-btn { background: #1B5E20; color: #fff; }
+        .install-modal-box .error-msg { color: #ef4444; font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 0.75rem; display: none; }
         .install-modal-box .error-msg.show { display: block; }
 
         /* ===== PIN LOCK ===== */
-        #pinLockScreen {
-            display: none; position: fixed; inset: 0;
-            background: rgba(0,0,0,0.85); z-index: 2000;
-            align-items: center; justify-content: center;
-            flex-direction: column; color: white;
-        }
+        #pinLockScreen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; flex-direction: column; color: #fff; }
         #pinLockScreen.active { display: flex; }
-        .pin-lock-box {
-            background: white; border-radius: 1.5rem;
-            padding: 2rem 1.5rem; max-width: 360px; width: 90%;
-            text-align: center; color: #1f2937;
-            box-shadow: 0 30px 80px rgba(0,0,0,0.5);
-        }
+        .pin-lock-box { background: #fff; border-radius: 1.5rem; padding: 2rem 1.5rem; max-width: 360px; width: 90%; text-align: center; color: #1f2937; box-shadow: 0 30px 80px rgba(0,0,0,0.5); }
         .pin-lock-box h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; color: #1B5E20; }
         .pin-lock-box p { color: #6b7280; font-size: 0.9rem; margin-bottom: 1.5rem; }
         .pin-dots { display: flex; gap: 0.75rem; justify-content: center; margin: 1.5rem 0; }
-        .pin-dot {
-            width: 16px; height: 16px; border-radius: 50%;
-            border: 2px solid #d1d5db; background: white; transition: all 0.2s;
-        }
+        .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #d1d5db; background: #fff; transition: all 0.2s; }
         .pin-dot.filled { background: #1B5E20; border-color: #1B5E20; }
         .pin-error { color: #ef4444; font-size: 0.875rem; min-height: 1.5rem; margin-bottom: 0.5rem; }
         .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 1rem; }
-        .pin-key {
-            padding: 1rem; background: #f3f4f6; border: none;
-            border-radius: 0.75rem; font-size: 1.5rem; font-weight: 600;
-            cursor: pointer; transition: background 0.15s; color: #1f2937;
-        }
+        .pin-key { padding: 1rem; background: #f3f4f6; border: none; border-radius: 0.75rem; font-size: 1.5rem; font-weight: 600; cursor: pointer; transition: background 0.15s; color: #1f2937; }
         .pin-key:hover  { background: #e5e7eb; }
         .pin-key:active { background: #d1d5db; }
         .pin-key.clear  { background: #fef2f2; color: #ef4444; }
         .pin-key.clear:hover { background: #fee2e2; }
-        .pin-key.empty  { background: transparent; pointer-events: none; }
 
         /* ============================================================
            DARK THEME OVERRIDES
            ============================================================ */
         body.dark-theme { background: #08120a !important; color: #e2e8f0 !important; }
-
-        body.dark-theme .topbar {
-            background: #0D2B1D !important;
-            border-color: #1A3F2B !important;
-        }
+        body.dark-theme .topbar { background: rgba(13,43,29,0.94) !important; border-color: #1A3F2B !important; }
         body.dark-theme .topbar-brand h1 { color: #A5D6A7 !important; }
-        body.dark-theme .hamburger-btn   { color: #e2e8f0 !important; }
-
-        body.dark-theme .notif-bell {
-            background: #1A3F2B !important;
-            color: #A5D6A7 !important;
-        }
-        body.dark-theme .notif-bell:hover  { background: #2E7D32 !important; color: #ffffff !important; }
-
-        body.dark-theme .notif-dropdown { background: #0D2B1D !important; border-color: #1A3F2B !important; }
-        body.dark-theme .notif-header { background: #0D2B1D !important; border-color: #1A3F2B !important; }
-        body.dark-theme .notif-header-title { color: #e2e8f0 !important; }
+        body.dark-theme .hamburger-btn { background: #1A3F2B !important; color: #A5D6A7 !important; }
+        body.dark-theme .net-pill { background: #1A3F2B !important; color: #A5D6A7 !important; }
+        body.dark-theme .net-pill.offline { background: #3b1414 !important; color: #fca5a5 !important; }
+        body.dark-theme .notif-bell { background: #1A3F2B !important; color: #A5D6A7 !important; }
+        body.dark-theme .notif-bell:hover { background: #2E7D32 !important; color: #fff !important; }
+        body.dark-theme .notif-badge { border-color: #0D2B1D !important; }
+        body.dark-theme .notif-dropdown, body.dark-theme .notif-header { background: #0D2B1D !important; border-color: #1A3F2B !important; }
+        body.dark-theme .notif-header-title, body.dark-theme .notif-title { color: #e2e8f0 !important; }
+        body.dark-theme .notif-msg { color: #94a3b8 !important; }
+        body.dark-theme .notif-item { border-color: #1A3F2B !important; }
+        body.dark-theme .notif-item:hover { background: #12341f !important; }
+        body.dark-theme .notif-item.unread { background: #10301d !important; }
         body.dark-theme .notif-clear:hover { background: #1A3F2B !important; }
-
-        body.dark-theme .user-chip {
-            background: #1A3F2B !important; color: #A5D6A7 !important;
-        }
-        body.dark-theme .user-chip:hover { background: #2E7D32 !important; color: #ffffff !important; }
-        body.dark-theme .user-chip i { color: #F1C40F !important; }
-
+        body.dark-theme .user-chip { background: #1A3F2B !important; color: #A5D6A7 !important; }
+        body.dark-theme .user-chip:hover { background: #2E7D32 !important; color: #fff !important; }
         body.dark-theme .main-content { background: #08120a !important; }
         body.dark-theme footer { background: #051007 !important; }
+        body.dark-theme .sidebar { background: #051007 !important; }
+        body.dark-theme .install-modal-box { background: #0D2B1D !important; color: #e2e8f0 !important; }
+        body.dark-theme .install-modal-box h3 { color: #e2e8f0 !important; }
+        body.dark-theme .install-modal-box .cancel-btn { background: #1A3F2B !important; color: #e2e8f0 !important; }
 
         body.dark-theme .bg-white, body.dark-theme .bg-gray-50, body.dark-theme .bg-gray-100 { background-color: #0D2B1D !important; color: #e2e8f0 !important; }
         body.dark-theme .text-gray-800, body.dark-theme .text-gray-700 { color: #e2e8f0 !important; }
         body.dark-theme .text-gray-600, body.dark-theme .text-gray-500 { color: #94a3b8 !important; }
         body.dark-theme .border, body.dark-theme .border-gray-100, body.dark-theme .border-gray-200 { border-color: #1A3F2B !important; }
-
-        body.dark-theme input, body.dark-theme select, body.dark-theme textarea {
-            background-color: #0D2B1D !important;
-            color: #e2e8f0 !important;
-            border-color: #1A3F2B !important;
-        }
+        body.dark-theme input, body.dark-theme select, body.dark-theme textarea { background-color: #0D2B1D !important; color: #e2e8f0 !important; border-color: #1A3F2B !important; }
         body.dark-theme table, body.dark-theme th, body.dark-theme td { color: #e2e8f0 !important; border-color: #1A3F2B !important; }
-        body.dark-theme .sidebar { background: #051007 !important; }
     </style>
 </head>
 <body>
 
-<!-- ============================================================ -->
-<!-- PIN LOCK SCREEN                                              -->
-<!-- ============================================================ -->
+<!-- ===== PIN LOCK SCREEN ===== -->
 <div id="pinLockScreen">
     <div class="pin-lock-box">
         <h2>🔐 Unlock App</h2>
@@ -516,191 +413,110 @@
     </div>
 </div>
 
-<!-- ============================================================ -->
-<!-- MAIN APP                                                     -->
-<!-- ============================================================ -->
+<!-- ===== MAIN APP ===== -->
 <div class="app-container">
 
     <div id="sidebarOverlay" class="sidebar-overlay" onclick="closeSidebar()"></div>
 
-    <div id="sidebar" class="sidebar">
+    <aside id="sidebar" class="sidebar">
         <button onclick="closeSidebar()" class="sidebar-close-btn" aria-label="Close sidebar">
             <i class="fas fa-times"></i>
         </button>
 
-        <!-- LOGO SECTION (Shop Name) -->
-        <div class="px-4 py-6 sidebar-content text-center">
-            <i class="fas fa-leaf text-4xl text-green-400 mb-2"></i>
+        <!-- Shop name -->
+        <div class="sb-brand">
+            <div class="sb-brand-mark"><i class="fas fa-leaf"></i></div>
             <h2 class="brand-title text-xl">KRISTODEA</h2>
             <h3 class="brand-title text-lg">- NNURO FIE</h3>
-            <p class="brand-sub mt-1">Herbs, Barks, Roots &<br>Spiritual Oils</p>
+            <p class="brand-sub">Herbs, Barks, Roots &amp;<br>Spiritual Oils</p>
         </div>
 
         {% if current_user %}
-        <div class="mx-3 mb-4 p-2 bg-[#1A3F2B] rounded-xl border border-green-800">
-            <div class="flex items-center gap-2 text-white text-sm">
-                <i class="fas fa-user-circle text-lg text-green-400"></i>
-                <span class="font-semibold truncate">{{ current_user.username }}</span>
-                {% if current_user.username.lower() == 'oxbee' %}
-                <span class="sysadmin-badge">⭐ Sys Admin</span>
-                {% endif %}
-                {% if current_user.username.lower() != 'oxbee' and current_user.role == 'admin' %}
-                <span class="protected-badge">Admin</span>
-                {% endif %}
+        <div class="sb-user">
+            <div class="sb-user-row">
+                <div class="sb-avatar">{{ current_user.username[:1]|upper }}</div>
+                <div style="min-width:0;">
+                    <div style="display:flex;align-items:center;">
+                        <span class="sb-user-name">{{ current_user.username }}</span>
+                        {% if current_user.username.lower() == 'oxbee' %}
+                        <span class="sysadmin-badge">⭐ Sys Admin</span>
+                        {% endif %}
+                        {% if current_user.username.lower() != 'oxbee' and current_user.role == 'admin' %}
+                        <span class="protected-badge">Admin</span>
+                        {% endif %}
+                    </div>
+                    <div class="sb-user-role">{{ current_user.role }}</div>
+                </div>
             </div>
-            <div class="text-xs text-green-400 mt-1 capitalize">Role: {{ current_user.role }}</div>
         </div>
         {% endif %}
 
-        <nav class="flex-1 px-3 space-y-1 overflow-y-auto pb-4">
+        <nav class="sb-nav">
             {% if current_user and current_user.role == 'admin' %}
-            <a href="/" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-home w-5 text-center"></i> Dashboard
-            </a>
+            <a href="/" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
             {% endif %}
 
-            <!-- ============================================================ -->
-            <!-- SECTION: SALES  (flat link = Others / dropdown = Oils)       -->
-            <!-- ============================================================ -->
-            <a href="/sales" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm mt-1">
-                <i class="fas fa-cash-register w-5 text-center"></i> Sales
-                <span class="text-[10px] text-green-400 ml-auto font-medium">Roots &amp; Barks</span>
-            </a>
+            <div class="sb-group">Roots &amp; Barks</div>
+            <a href="/sales" class="nav-link"><i class="fas fa-cash-register"></i> Sales</a>
+            <a href="/products" class="nav-link"><i class="fas fa-boxes"></i> Products</a>
+            <a href="/today-sales" class="nav-link"><i class="fas fa-chart-line"></i> Today's Sales</a>
 
-            <!-- ============================================================ -->
-            <!-- SECTION: PRODUCTS                                            -->
-            <!-- ============================================================ -->
-            <a href="/products" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-boxes w-5 text-center"></i> Products
-                <span class="text-[10px] text-green-400 ml-auto font-medium">Roots &amp; Barks</span>
-            </a>
-
-            <!-- ============================================================ -->
-            <!-- SECTION: TODAY'S SALES                                       -->
-            <!-- ============================================================ -->
-            <a href="/today-sales" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-chart-line w-5 text-center"></i> Today's Sales
-                <span class="text-[10px] text-green-400 ml-auto font-medium">Roots &amp; Barks</span>
-            </a>
-
-            <!-- ============================================================ -->
-            <!-- OILS DROPDOWN  (Sales Oils / Products Oils / Today's Sales)  -->
-            <!-- ============================================================ -->
-            <div class="mt-2">
-                <div class="dropdown-toggle flex items-center justify-between px-3 py-2 text-green-100 text-sm" onclick="toggleDropdown(this)">
-                    <span class="flex items-center gap-3">
-                        <i class="fas fa-flask w-5 text-center"></i> Oils
-                    </span>
-                    <i class="fas fa-chevron-down text-xs"></i>
+            <div class="sb-group">Spiritual Oils</div>
+            <div>
+                <div class="dropdown-toggle" onclick="toggleDropdown(this)">
+                    <span class="dd-left"><i class="fas fa-flask"></i> Oils</span>
+                    <i class="fas fa-chevron-down"></i>
                 </div>
-                <div class="dropdown-menu space-y-1 pl-2">
-                    <a href="/sales/oils" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                        <i class="fas fa-cash-register w-4"></i> Sales (Oils)
-                    </a>
-                    <a href="/products/oils" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                        <i class="fas fa-boxes w-4"></i> Products (Oils)
-                    </a>
-                    <a href="/today-sales/oils" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                        <i class="fas fa-chart-line w-4"></i> Today's Sales (Oils)
-                    </a>
+                <div class="dropdown-menu">
+                    <a href="/sales/oils" class="nav-link"><i class="fas fa-cash-register"></i> Sales (Oils)</a>
+                    <a href="/products/oils" class="nav-link"><i class="fas fa-boxes"></i> Products (Oils)</a>
+                    <a href="/today-sales/oils" class="nav-link"><i class="fas fa-chart-line"></i> Today's Sales (Oils)</a>
                 </div>
             </div>
-
-            <!-- ============================================================ -->
-            <!-- CLAIMS                                                       -->
-            <!-- ============================================================ -->
-            {% if current_user %}
-            <a href="/claims" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm mt-1">
-                <i class="fas fa-clipboard-list w-5 text-center"></i> Claims
-                <span class="text-xs text-yellow-400 ml-auto">⚠️</span>
-            </a>
-            {% endif %}
-
-            <!-- ============================================================ -->
-            <!-- ADMIN SECTION                                                -->
-            <!-- ============================================================ -->
-            {% if current_user and current_user.role == 'admin' %}
-            <div class="border-t border-green-900 my-2"></div>
-            <div class="text-xs text-green-600 uppercase px-3 py-1 font-bold">Admin</div>
-
-            <a href="/logs" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-history w-5 text-center"></i> User Logs
-                <span class="text-xs text-blue-400 ml-auto">📋</span>
-            </a>
-
-            <!-- PURCHASES — both pages visible -->
-            <a href="/purchases" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-shopping-cart w-5 text-center"></i> Purchases
-                <span class="text-[10px] text-green-400 ml-auto font-medium">Roots &amp; Barks</span>
-            </a>
-            <a href="/purchases/oils" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-flask w-5 text-center"></i> Purchases (Oils)
-                <span class="text-[10px] text-emerald-400 ml-auto font-medium">Oils</span>
-            </a>
-
-            <a href="/analytics" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-chart-pie w-5 text-center"></i> Analytics
-            </a>
-            <a href="/archive" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-archive w-5 text-center"></i> Archive
-            </a>
-            
-            <!-- REMOVED IMPORT DATA AS REQUESTED -->
-            
-            <a href="/admin/users" class="nav-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-users-cog w-5 text-center"></i> Users
-            </a>
-            
-            <!-- REMOVED MEDICAL HERBAL SHOP AS REQUESTED -->
-
-            {% endif %}
-
-            <!-- ============================================================ -->
-            <!-- SYSTEM ADMIN SECTION                                         -->
-            <!-- ============================================================ -->
-            {% if current_user and current_user.username.lower() == 'oxbee' %}
-            <div class="border-t border-green-900 my-2"></div>
-            <div class="text-xs text-[#F1C40F] uppercase px-3 py-1 font-bold">
-                <i class="fas fa-crown mr-1"></i> System Admin
-            </div>
-            <a href="/settings" class="nav-link settings-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-cog w-5 text-center"></i> Settings
-                <span class="settings-badge">⭐ System</span>
-            </a>
-            <a href="/activities" class="nav-link settings-link flex items-center gap-3 px-3 py-2 text-green-100 hover:text-white transition text-sm">
-                <i class="fas fa-activity w-5 text-center"></i> Activities
-                <span class="settings-badge">📊 Activity</span>
-            </a>
-            {% endif %}
 
             {% if current_user %}
-            <div class="mt-4 flex flex-col gap-2 px-1 py-1">
-                <div class="flex items-center gap-2">
-                    <span id="pending-badge" class="text-xs text-yellow-300 bg-green-900 px-2 py-0.5 rounded-full" style="display:none;"></span>
-                    <button id="syncOfflineBtn" onclick="syncAllPending()" class="text-xs bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1.5 rounded-md transition w-full font-medium">
-                        <i class="fas fa-cloud-upload-alt mr-1"></i> Sync Offline
-                    </button>
-                </div>
+            <div class="sb-group">Stock issues</div>
+            <a href="/claims" class="nav-link">
+                <i class="fas fa-clipboard-list"></i> Claims
+                <span class="nav-tag">⚠️</span>
+            </a>
+            {% endif %}
 
-                {% if current_user and current_user.username.lower() == 'oxbee' %}
-                <button id="installAppBtn" class="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1.5 rounded-md transition hidden w-full font-medium">
-                    <i class="fas fa-download mr-1"></i> Install App
-                </button>
-                {% endif %}
-
-                <button onclick="clearOfflineData()" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-md transition w-full font-medium">
-                    <i class="fas fa-trash mr-1"></i> Clear Offline Data
-                </button>
-            </div>
-
-            <div class="pt-4 pb-2">
-                <button onclick="logout()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-lg transition flex items-center justify-center gap-2 text-sm">
-                    <i class="fas fa-sign-out-alt"></i> Logout
-                </button>
-            </div>
+            {% if current_user and current_user.role == 'admin' %}
+            <div class="sb-group">Admin</div>
+            <a href="/logs" class="nav-link"><i class="fas fa-history"></i> User Logs</a>
+            <a href="/purchases" class="nav-link">
+                <i class="fas fa-shopping-cart"></i> Purchases
+                <span class="nav-tag">Roots &amp; Barks</span>
+            </a>
+            <a href="/purchases/oils" class="nav-link">
+                <i class="fas fa-flask"></i> Purchases (Oils)
+                <span class="nav-tag">Oils</span>
+            </a>
+            <a href="/analytics" class="nav-link"><i class="fas fa-chart-pie"></i> Analytics</a>
+            <a href="/archive" class="nav-link"><i class="fas fa-archive"></i> Archive</a>
+            <a href="/admin/users" class="nav-link"><i class="fas fa-users-cog"></i> Users</a>
             {% endif %}
         </nav>
-    </div>
+
+        {% if current_user %}
+        <div class="sb-actions">
+            <span id="pending-badge" class="sb-pending"></span>
+            <button id="syncOfflineBtn" onclick="syncAllPending()" class="sb-btn sb-sync">
+                <i class="fas fa-cloud-upload-alt"></i> Sync Offline
+            </button>
+            <button id="installAppBtn" class="sb-btn sb-install">
+                <i class="fas fa-download"></i> Install App
+            </button>
+            <button onclick="clearOfflineData()" class="sb-btn sb-clear">
+                <i class="fas fa-trash"></i> Clear Offline Data
+            </button>
+            <button onclick="logout()" class="sb-btn sb-logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+        {% endif %}
+    </aside>
 
     <!-- MAIN CONTENT -->
     <div class="main-content-wrapper">
@@ -708,12 +524,12 @@
         <!-- ===== TOP BAR ===== -->
         <div class="topbar">
             <button onclick="toggleSidebar()" class="hamburger-btn" aria-label="Toggle sidebar">
-                <i class="fas fa-bars text-2xl"></i>
+                <i class="fas fa-bars"></i>
             </button>
 
-            <!-- SYSTEM NAME IN HEADER -->
             <div class="topbar-brand">
                 <h1>OX Smart POS</h1>
+                <span id="netPill" class="net-pill">Online</span>
             </div>
 
             <div class="topbar-actions">
@@ -747,8 +563,8 @@
                 <a href="{{ ('/admin/users/' ~ session.user_id ~ '/edit') if _is_admin_user else '/settings' }}"
                    class="user-chip"
                    title="{{ 'Edit my profile' if _is_admin_user else 'Open settings' }}">
-                    <i class="fas fa-user-circle"></i>
-                    <span>{{ current_user.username }}</span>
+                    <span class="chip-avatar">{{ current_user.username[:1]|upper }}</span>
+                    <span class="chip-name">{{ current_user.username }}</span>
                     {% if current_user.username.lower() == 'oxbee' %}
                     <span class="sysadmin-badge" style="font-size:0.5rem;padding:1px 4px;">⭐</span>
                     {% endif %}
@@ -762,16 +578,12 @@
         </div>
 
         <footer>
-            <div class="px-2">
-                KRISTODEA - NNURO FIE | Herbs, Barks, Roots & Spiritual Oils
-            </div>
-            <div class="mt-1">
-                Developed by HUMMNINGBIRD DIGITAL SOLUTIONS © <span id="footerYear">2026</span> - All Rights Reserved
-            </div>
+            <div class="px-2">KRISTODEA - NNURO FIE | Herbs, Barks, Roots &amp; Spiritual Oils</div>
+            <div class="mt-1">Developed by HUMMNINGBIRD DIGITAL SOLUTIONS © <span id="footerYear">2026</span> - All Rights Reserved</div>
             <div class="mt-1">
                 <a href="/offline">📶 Offline</a>
                 {% if current_user and current_user.username.lower() == 'oxbee' %}
-                <span class="ml-2 text-xs text-[#F1C40F]">⚙️ System Admin</span>
+                <span class="ml-2 text-xs" style="color:#F1C40F;">⚙️ System Admin</span>
                 {% endif %}
             </div>
         </footer>
@@ -993,7 +805,6 @@
     const INSTALL_PASSWORD = 'oxsmart2050';
     const PIN_CODE = '2050';
 
-    // 8 real pages — 4 sections × 2 groups (Others + Oils)
     const PROTECTED_ROUTES = [
         '/',
         '/sales',          '/sales/oils',
@@ -1007,7 +818,6 @@
         '/admin/users',
         '/settings',
         '/activities'
-        // Removed '/inventory/import' and '/herbal-shop' as requested
     ];
 
     async function cacheAllPages() {
@@ -1211,7 +1021,8 @@
     }
 
     // ============================================================
-    //  INSTALL PROMPT
+    //  INSTALL PROMPT  (button is now shown to every logged-in user;
+    //  it is hidden only when the app is already installed)
     // ============================================================
     let deferredPrompt = null;
     const installButton = document.getElementById('installAppBtn');
@@ -1220,7 +1031,7 @@
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredPrompt = e;
-            installButton.classList.remove('hidden');
+            installButton.hidden = false;
         });
         installButton.addEventListener('click', () => {
             if (!deferredPrompt) {
@@ -1250,7 +1061,7 @@
                     if (result.outcome === 'accepted') {
                         Notifications.success('App installed', 'Open Kristodea from your home screen.');
                         localStorage.setItem('app_version', APP_VERSION);
-                        installButton.classList.add('hidden');
+                        installButton.hidden = true;
                     }
                     deferredPrompt = null;
                 }
@@ -1272,10 +1083,10 @@
         window.addEventListener('appinstalled', () => {
             Notifications.success('App installed', 'Open Kristodea from your home screen.');
             localStorage.setItem('app_version', APP_VERSION);
-            installButton.classList.add('hidden');
+            installButton.hidden = true;
             deferredPrompt = null;
         });
-        if (isAppMode()) installButton.classList.add('hidden');
+        if (isAppMode()) installButton.hidden = true;
     }
 
     // ============================================================
@@ -1316,6 +1127,30 @@
             });
         }
     });
+
+    // Highlight the current page in the sidebar (opens the Oils menu when needed)
+    function markActiveNav() {
+        const path = (window.location.pathname.replace(/\/+$/, '') || '/');
+        document.querySelectorAll('#sidebar a.nav-link').forEach(a => {
+            const href = (a.getAttribute('href') || '').replace(/\/+$/, '') || '/';
+            if (href !== path) return;
+            a.classList.add('active');
+            const menu = a.closest('.dropdown-menu');
+            if (menu) {
+                menu.classList.add('open');
+                if (menu.previousElementSibling) menu.previousElementSibling.classList.add('open');
+            }
+        });
+    }
+
+    // Online / offline pill in the top bar
+    function updateNetPill() {
+        const pill = document.getElementById('netPill');
+        if (!pill) return;
+        const online = navigator.onLine;
+        pill.textContent = online ? 'Online' : 'Offline';
+        pill.classList.toggle('offline', !online);
+    }
 
     // ============================================================
     //  LOGOUT
@@ -1385,6 +1220,9 @@
     document.addEventListener('DOMContentLoaded', function () {
         const yearSpan = document.getElementById('footerYear');
         if (yearSpan) yearSpan.textContent = new Date().getFullYear();
+
+        markActiveNav();
+        updateNetPill();
 
         const pinUnlocked = checkPinLock();
         if (!pinUnlocked) {
@@ -1466,11 +1304,13 @@
     //  ONLINE / OFFLINE
     // ============================================================
     window.addEventListener('online', function () {
+        updateNetPill();
         Notifications.add({ type: 'online', title: 'Back online', message: 'Refreshing data…', duration: 4000 });
         performFullSync(true);
         cacheAllPages();
     });
     window.addEventListener('offline', function () {
+        updateNetPill();
         Notifications.add({
             type: 'offline', title: 'You are offline',
             message: 'Changes will be saved locally and synced when you reconnect.',

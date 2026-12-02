@@ -1,636 +1,826 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached archive data. Changes will be synced when you reconnect.
-</div>
+<style>
+/* ============================================================
+   ARCHIVE PAGE — self-contained styles (no Tailwind arbitrary classes)
+   Everything is scoped to #archivePage and prefixed "ar-"
+   ============================================================ */
+#archivePage {
+    --ar-green: #2E7D32;
+    --ar-green-dark: #1B5E20;
+    --ar-head: #1B5E20;
+    --ar-surface: var(--bg-secondary, #ffffff);
+    --ar-line: rgba(128, 128, 128, 0.25);
+    --ar-tint: rgba(46, 125, 50, 0.10);
+    color: inherit;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 4px 2px 40px;
+}
+#archivePage *, #archivePage *::before, #archivePage *::after { box-sizing: border-box; }
 
-<!-- Header & Filter + Search -->
-<div class="flex flex-wrap justify-between items-center gap-4 mb-6">
-    <h1 class="text-3xl font-bold text-[#1B5E20]">📁 Product Archive</h1>
-    <div class="flex flex-wrap items-center gap-3">
-        <div>
-            <input type="text" id="searchInput" placeholder="🔍 Search product/brand..." 
-                   class="border border-gray-300 rounded-lg px-3 py-2 w-48 md:w-64 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+/* Dark theme (covers the common ways a theme can be switched) */
+[data-theme="dark"] #archivePage,
+.dark #archivePage,
+.dark-theme #archivePage,
+.dark-mode #archivePage {
+    --ar-head: #A5D6A7;
+    --ar-green: #43A047;
+    --ar-green-dark: #2E7D32;
+    --ar-tint: rgba(102, 187, 106, 0.14);
+}
+
+#archivePage .ar-hidden { display: none !important; }
+#archivePage .ar-muted { opacity: 0.72; }
+
+/* ---------- Offline banner ---------- */
+#archivePage .ar-banner {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px; padding: 12px 16px;
+    border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+    background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;
+}
+
+/* ---------- Header ---------- */
+#archivePage .ar-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 18px;
+}
+#archivePage .ar-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#archivePage .ar-title-icon {
+    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+    background: var(--ar-tint); border: 1px solid var(--ar-line);
+}
+#archivePage .ar-title h1 {
+    margin: 0; font-size: 1.6rem; line-height: 1.2; font-weight: 800; color: var(--ar-head);
+}
+#archivePage .ar-title p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.7; }
+
+#archivePage .ar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#archivePage .ar-search { position: relative; }
+#archivePage .ar-search i {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 0.8rem; opacity: 0.55; pointer-events: none;
+}
+#archivePage .ar-input,
+#archivePage .ar-select {
+    height: 40px; padding: 0 12px; border-radius: 10px; font-size: 0.9rem;
+    border: 1px solid var(--ar-line) !important;
+    background: var(--ar-surface) !important;
+    color: inherit !important;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+}
+#archivePage .ar-input { padding-left: 34px; width: 250px; max-width: 100%; }
+#archivePage .ar-input:focus,
+#archivePage .ar-select:focus {
+    border-color: var(--ar-green) !important;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.18);
+}
+
+/* ---------- Buttons ---------- */
+#archivePage .ar-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 40px; padding: 0 16px; border-radius: 10px; border: 0 !important;
+    font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: filter .15s, transform .1s, opacity .15s;
+}
+#archivePage .ar-btn:hover { filter: brightness(1.08); }
+#archivePage .ar-btn:active { transform: translateY(1px); }
+#archivePage .ar-btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; }
+#archivePage .ar-btn-sm { height: 34px; padding: 0 12px; font-size: 0.8rem; }
+#archivePage .ar-btn-primary { background: #2E7D32 !important; color: #ffffff !important; }
+#archivePage .ar-btn-danger  { background: #DC2626 !important; color: #ffffff !important; }
+#archivePage .ar-btn-amber   { background: #D97706 !important; color: #ffffff !important; }
+#archivePage .ar-btn-gray    { background: #6B7280 !important; color: #ffffff !important; }
+
+/* ---------- Stats bar ---------- */
+#archivePage .ar-stats {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 14px; font-size: 0.85rem;
+}
+#archivePage .ar-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    border: 1px solid var(--ar-line);
+}
+#archivePage .ar-src-live  { background: rgba(46,125,50,.14); color: var(--ar-green); border-color: rgba(46,125,50,.35); }
+#archivePage .ar-src-cache { background: rgba(217,119,6,.14); color: #D97706; border-color: rgba(217,119,6,.35); }
+
+/* ---------- Cards ---------- */
+#archivePage .ar-list { display: flex; flex-direction: column; gap: 14px; }
+#archivePage .ar-card {
+    background: var(--ar-surface); color: inherit;
+    border: 1px solid var(--ar-line); border-left: 5px solid var(--st, #999);
+    border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.05);
+    transition: box-shadow .2s, transform .2s;
+}
+#archivePage .ar-card:hover { box-shadow: 0 8px 20px rgba(0,0,0,.09); transform: translateY(-1px); }
+#archivePage .ar-card-top {
+    display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px;
+}
+#archivePage .ar-name { font-size: 1.05rem; font-weight: 800; color: var(--ar-head); }
+#archivePage .ar-brand { font-weight: 600; opacity: 0.7; }
+#archivePage .ar-status {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 800; letter-spacing: .03em;
+    color: var(--st, #999); border: 1px solid var(--st, #999);
+    background: rgba(128,128,128,.08);
+}
+#archivePage .ar-badge-claim {
+    display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px;
+    font-size: 0.7rem; font-weight: 700; background: #FEE2E2; color: #991B1B;
+}
+#archivePage .ar-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#archivePage .ar-chip {
+    display: flex; flex-direction: column; padding: 6px 12px; border-radius: 10px; min-width: 88px;
+    background: rgba(128,128,128,.07); border: 1px solid var(--ar-line);
+}
+#archivePage .ar-chip-k { font-size: 0.66rem; text-transform: uppercase; letter-spacing: .06em; opacity: 0.65; font-weight: 700; }
+#archivePage .ar-chip-v { font-size: 0.9rem; font-weight: 700; }
+#archivePage .ar-note { margin-top: 10px; font-size: 0.8rem; opacity: 0.8; line-height: 1.5; }
+#archivePage .ar-warn { margin-top: 8px; font-size: 0.8rem; font-weight: 600; color: #DC2626; }
+#archivePage .ar-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* ---------- States ---------- */
+#archivePage .ar-state { text-align: center; padding: 44px 16px; opacity: 0.85; }
+#archivePage .ar-state i { font-size: 2rem; margin-bottom: 10px; display: block; opacity: .8; }
+#archivePage .ar-state p { margin: 4px 0; }
+#archivePage .ar-state .ar-sub { font-size: 0.8rem; opacity: 0.7; }
+#archivePage .ar-state-err { color: #DC2626; opacity: 1; }
+#archivePage .ar-skel {
+    height: 118px; border-radius: 14px; border: 1px solid var(--ar-line);
+    background: linear-gradient(90deg, rgba(128,128,128,.08) 25%, rgba(128,128,128,.16) 50%, rgba(128,128,128,.08) 75%);
+    background-size: 200% 100%; animation: arShimmer 1.3s linear infinite;
+}
+@keyframes arShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+#archivePage .ar-end { text-align: center; font-size: 0.78rem; opacity: 0.6; padding: 6px 0; }
+#archivePage .ar-more { text-align: center; margin-top: 18px; }
+
+/* ---------- Modals ---------- */
+#archivePage .ar-overlay {
+    position: fixed; inset: 0; z-index: 1000; display: none;
+    align-items: center; justify-content: center; padding: 16px;
+    background: rgba(0, 0, 0, 0.55);
+}
+#archivePage .ar-overlay.ar-open { display: flex; }
+#archivePage .ar-modal {
+    width: 100%; max-width: 680px; max-height: 84vh; display: flex; flex-direction: column;
+    background: var(--ar-surface); color: inherit;
+    border: 1px solid var(--ar-line); border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.35); overflow: hidden;
+}
+#archivePage .ar-modal-sm { max-width: 440px; }
+#archivePage .ar-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--ar-line);
+}
+#archivePage .ar-modal-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ar-head); }
+#archivePage .ar-x {
+    width: 34px; height: 34px; border-radius: 10px; border: 0 !important; cursor: pointer;
+    font-size: 1.4rem; line-height: 1; background: rgba(128,128,128,.14) !important; color: inherit !important;
+}
+#archivePage .ar-modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+#archivePage .ar-modal-foot { padding: 12px 18px; border-top: 1px solid var(--ar-line); display: flex; justify-content: flex-end; gap: 8px; }
+#archivePage .ar-msg { white-space: pre-line; line-height: 1.55; font-size: 0.92rem; }
+
+#archivePage .ar-sub-card { border: 1px solid var(--ar-line); border-radius: 12px; padding: 12px 14px; background: rgba(128,128,128,.05); }
+#archivePage .ar-sub-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-bottom: 8px; font-weight: 700; }
+#archivePage .ar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; font-size: 0.82rem; }
+#archivePage .ar-grid b { display: block; font-size: 0.66rem; text-transform: uppercase; letter-spacing: .06em; opacity: .62; }
+#archivePage .ar-faulty { color: #DC2626; font-size: 0.75rem; font-weight: 800; }
+
+/* ---------- Toasts ---------- */
+#archivePage .ar-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
+#archivePage .ar-toast {
+    padding: 11px 16px; border-radius: 12px; font-size: 0.88rem; font-weight: 600; color: #fff;
+    box-shadow: 0 10px 25px rgba(0,0,0,.25); max-width: 340px;
+    background: #2E7D32; animation: arToastIn .2s ease-out;
+}
+#archivePage .ar-toast.ar-toast-err { background: #DC2626; }
+@keyframes arToastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 560px) {
+    #archivePage .ar-input { width: 100%; }
+    #archivePage .ar-search { flex: 1 1 100%; }
+    #archivePage .ar-tools > * { flex: 1 1 auto; }
+    #archivePage .ar-actions .ar-btn { flex: 1 1 auto; }
+}
+</style>
+
+<div id="archivePage">
+
+    <!-- Offline banner -->
+    <div id="offlineBanner" class="ar-banner ar-hidden">
+        <i class="fas fa-wifi"></i>
+        <span>You are offline – showing cached archive data. Changes will be synced when you reconnect.</span>
+    </div>
+
+    <!-- Header, search and filter -->
+    <div class="ar-head">
+        <div class="ar-title">
+            <div class="ar-title-icon">📁</div>
+            <div>
+                <h1>Product Archive</h1>
+                <p>History of updated, deleted and restorable items</p>
+            </div>
         </div>
-        <label class="text-gray-700">Filter:</label>
-        <select id="statusFilter" class="border border-gray-300 rounded-lg px-3 py-2 bg-white focus:border-[#2E7D32] outline-none">
-            <option value="ALL">ALL</option>
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="UPDATED">UPDATED</option>
-            <option value="DELETED">DELETED</option>
-            <option value="PRODUCT DELETED">PRODUCT DELETED</option>
-            <option value="BATCH DELETED">BATCH DELETED</option>
-            <option value="PERMANENTLY DELETED">PERMANENTLY DELETED</option>
-        </select>
-        <button onclick="resetAndLoad()" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-2 rounded-lg text-sm flex items-center gap-1 font-medium transition">
-            <i class="fas fa-sync-alt"></i> Refresh
+        <div class="ar-tools">
+            <div class="ar-search">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" class="ar-input" placeholder="Search product / brand..." autocomplete="off">
+            </div>
+            <select id="statusFilter" class="ar-select" aria-label="Filter by status">
+                <option value="ALL">ALL</option>
+                <option value="ACTIVE">ACTIVE</option>
+                <option value="UPDATED">UPDATED</option>
+                <option value="DELETED">DELETED</option>
+                <option value="PRODUCT DELETED">PRODUCT DELETED</option>
+                <option value="BATCH DELETED">BATCH DELETED</option>
+                <option value="PERMANENTLY DELETED">PERMANENTLY DELETED</option>
+            </select>
+            <button type="button" id="refreshBtn" class="ar-btn ar-btn-primary">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div id="statsBar" class="ar-stats ar-hidden">
+        <span>Showing <strong id="shownCount">0</strong> of <strong id="totalCount">0</strong> items</span>
+        <span id="dataSource" class="ar-pill ar-src-live">● Live data</span>
+    </div>
+
+    <!-- Archive list -->
+    <div id="archiveList" class="ar-list" aria-live="polite">
+        <div class="ar-skel"></div><div class="ar-skel"></div><div class="ar-skel"></div>
+    </div>
+
+    <!-- Load more -->
+    <div id="loadMoreContainer" class="ar-more ar-hidden">
+        <button type="button" id="loadMoreBtn" class="ar-btn ar-btn-primary">
+            <i class="fas fa-chevron-down"></i> <span id="loadMoreLabel">Load more</span>
         </button>
     </div>
-</div>
 
-<!-- Stats -->
-<div id="statsBar" class="mb-4 text-sm text-gray-600 hidden">
-    Showing <span id="shownCount">0</span> of <span id="totalCount">0</span> items
-</div>
-
-<!-- Archive List -->
-<div id="archiveList" class="space-y-4">
-    <div class="text-center text-gray-400 py-8">
-        <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
-        <p>Loading archive data...</p>
-    </div>
-</div>
-
-<!-- Load More Button -->
-<div id="loadMoreContainer" class="text-center mt-6 hidden">
-    <button id="loadMoreBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-2 rounded-lg transition-colors flex items-center gap-2 mx-auto font-medium">
-        <i class="fas fa-chevron-down"></i> Load More
-    </button>
-</div>
-
-<!-- Modal: View Batches -->
-<div id="batchModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
-    <div class="bg-white rounded-xl shadow-xl w-11/12 max-w-2xl max-h-[80vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
-            <h3 class="text-xl font-bold text-[#1B5E20]" id="batchModalTitle">Batches</h3>
-            <button onclick="closeBatchModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-        </div>
-        <div id="batchList" class="p-4 space-y-3"></div>
-        <div class="sticky bottom-0 bg-white p-4 border-t text-right">
-            <button onclick="closeBatchModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded transition">Close</button>
+    <!-- Modal: batches -->
+    <div id="batchModal" class="ar-overlay" role="dialog" aria-modal="true" aria-labelledby="batchModalTitle">
+        <div class="ar-modal">
+            <div class="ar-modal-head">
+                <h3 id="batchModalTitle">Batches</h3>
+                <button type="button" class="ar-x" data-close-modal="batchModal" aria-label="Close">&times;</button>
+            </div>
+            <div id="batchList" class="ar-modal-body"></div>
+            <div class="ar-modal-foot">
+                <button type="button" class="ar-btn ar-btn-gray" data-close-modal="batchModal">Close</button>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Modal: View Claims -->
-<div id="claimsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
-    <div class="bg-white rounded-xl shadow-xl w-11/12 max-w-2xl max-h-[80vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
-            <h3 class="text-xl font-bold text-[#1B5E20]" id="claimsModalTitle">Claims</h3>
-            <button onclick="closeClaimsModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-        </div>
-        <div id="claimsList" class="p-4 space-y-3"></div>
-        <div class="sticky bottom-0 bg-white p-4 border-t text-right">
-            <button onclick="closeClaimsModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded transition">Close</button>
+    <!-- Modal: claims -->
+    <div id="claimsModal" class="ar-overlay" role="dialog" aria-modal="true" aria-labelledby="claimsModalTitle">
+        <div class="ar-modal">
+            <div class="ar-modal-head">
+                <h3 id="claimsModalTitle">Claims</h3>
+                <button type="button" class="ar-x" data-close-modal="claimsModal" aria-label="Close">&times;</button>
+            </div>
+            <div id="claimsList" class="ar-modal-body"></div>
+            <div class="ar-modal-foot">
+                <button type="button" class="ar-btn ar-btn-gray" data-close-modal="claimsModal">Close</button>
+            </div>
         </div>
     </div>
+
+    <!-- Modal: confirm / info dialog -->
+    <div id="arDialog" class="ar-overlay" role="alertdialog" aria-modal="true" aria-labelledby="arDialogTitle">
+        <div class="ar-modal ar-modal-sm">
+            <div class="ar-modal-head"><h3 id="arDialogTitle">Confirm</h3></div>
+            <div class="ar-modal-body"><div id="arDialogMsg" class="ar-msg"></div></div>
+            <div class="ar-modal-foot">
+                <button type="button" id="arDialogCancel" class="ar-btn ar-btn-gray">Cancel</button>
+                <button type="button" id="arDialogOk" class="ar-btn ar-btn-primary">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="arToasts" class="ar-toasts" aria-live="polite"></div>
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        console.log("DOM loaded – initializing Archive with Dexie");
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) {
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
-            }
-        }
-        window.addEventListener('online', updateOfflineBanner);
-        window.addEventListener('offline', updateOfflineBanner);
+    const $ = (id) => document.getElementById(id);
+    const PER_PAGE = 50;
+    const CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours
 
-        // ========== DEXIE CACHE HELPERS (Unified) ==========
-        const CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours
+    // ---------- State ----------
+    const pages = new Map();     // page number -> items (prevents duplicates when cache + network both answer)
+    let allItems = [];
+    let total = 0;
+    let hasMore = false;
+    let lastPage = 0;
+    let isLoading = false;
+    let reqId = 0;               // lets us ignore answers to outdated requests
+    let dataSource = 'live';
 
-        async function getCacheTable() {
-            if (!db) return null;
-            try {
-                return db.cache || db.table('cache');
-            } catch (e) {
+    // ---------- Helpers ----------
+    function esc(v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
+
+    function formatMoney(amount) {
+        return '₵' + (parseFloat(amount) || 0).toFixed(2);
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return '';
+        const d = new Date(dateStr);
+        return isNaN(d.getTime()) ? String(dateStr) : d.toLocaleString();
+    }
+
+    function getStatusColor(action) {
+        const colors = {
+            'ACTIVE': '#2E7D32',
+            'UPDATED': '#F59E0B',
+            'DELETED': '#EF4444',
+            'PRODUCT DELETED': '#EF4444',
+            'BATCH DELETED': '#F87171',
+            'PERMANENTLY DELETED': '#6B7280'
+        };
+        return colors[action] || '#999999';
+    }
+
+    function getClaimStatusColor(status) {
+        const colors = { 'active': '#EF4444', 'resolved': '#2E7D32', 'pending': '#F59E0B' };
+        return colors[String(status || '').toLowerCase()] || '#6B7280';
+    }
+
+    // ---------- Offline banner ----------
+    function updateOfflineBanner() {
+        $('offlineBanner').classList.toggle('ar-hidden', navigator.onLine);
+    }
+
+    // ---------- Cache (Dexie "cache" table, falls back to localStorage) ----------
+    function getDb() {
+        try { return (typeof db !== 'undefined' && db) ? db : null; } catch (e) { return null; }
+    }
+    async function getCacheTable() {
+        const d = getDb();
+        if (!d) return null;
+        try { return d.cache || d.table('cache'); } catch (e) { return null; }
+    }
+    function lsSet(key, value) {
+        try { localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() })); } catch (e) {}
+    }
+    function lsGet(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (Date.now() - (parsed.timestamp || 0) > CACHE_MAX_AGE) {
+                localStorage.removeItem(key);
                 return null;
             }
+            return parsed.data;
+        } catch (e) { return null; }
+    }
+    async function putCache(key, value) {
+        const table = await getCacheTable();
+        if (table) {
+            try { await table.put({ key: key, value: value, timestamp: Date.now() }); return; }
+            catch (e) { console.warn('Dexie cache put failed, using localStorage', e); }
         }
-
-        async function putCache(key, value) {
-            if (!db) {
-                try {
-                    localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() }));
-                } catch (e) {}
-                return;
-            }
+        lsSet(key, value);
+    }
+    async function getCache(key) {
+        const table = await getCacheTable();
+        if (table) {
             try {
-                const table = await getCacheTable();
-                if (table) {
-                    await table.put({ key, value, timestamp: Date.now() });
-                } else {
-                    localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() }));
-                }
-            } catch (e) {
-                console.warn('Cache put failed, using localStorage', e);
-                localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() }));
-            }
-        }
-
-        async function getCache(key) {
-            if (db) {
-                try {
-                    const table = await getCacheTable();
-                    if (table) {
-                        const entry = await table.get(key);
-                        if (entry && entry.value) {
-                            const age = Date.now() - (entry.timestamp || 0);
-                            if (age < CACHE_MAX_AGE) {
-                                return entry.value;
-                            } else {
-                                await table.delete(key);
-                                return null;
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Cache read failed', e);
-                }
-            }
-            try {
-                const raw = localStorage.getItem(key);
-                if (!raw) return null;
-                const parsed = JSON.parse(raw);
-                if (Date.now() - parsed.timestamp > CACHE_MAX_AGE) {
-                    localStorage.removeItem(key);
+                const entry = await table.get(key);
+                if (entry && entry.value) {
+                    if (Date.now() - (entry.timestamp || 0) < CACHE_MAX_AGE) return entry.value;
+                    await table.delete(key);
                     return null;
                 }
-                return parsed.data;
-            } catch (e) {
-                return null;
-            }
+            } catch (e) { console.warn('Dexie cache read failed', e); }
         }
+        return lsGet(key);
+    }
 
-        // ========== Specific caching functions ==========
-        function getArchiveCacheKey(status, search) {
-            return `archive_${status}_${search || 'all'}`;
-        }
+    // Page number is part of the key so "load more" never overwrites page 1
+    function archiveCacheKey(status, search, page) {
+        return 'archive_' + status + '_' + (search || 'all') + '_p' + page;
+    }
+    function batchesCacheKey(name, brand) {
+        return 'batches_' + name + '_' + brand;
+    }
 
-        function getBatchesCacheKey(name, brand) {
-            return `batches_${name}_${brand}`;
-        }
+    // ---------- Toast + dialog ----------
+    function toast(message, isError) {
+        const el = document.createElement('div');
+        el.className = 'ar-toast' + (isError ? ' ar-toast-err' : '');
+        el.textContent = message;
+        $('arToasts').appendChild(el);
+        setTimeout(function () { el.remove(); }, 4200);
+    }
 
-        // ---------- Main variables ----------
-        let allItems = [];
-        let currentPage = 1;
-        let totalItems = 0;
-        let totalPages = 1;
-        let isLoading = false;
-        let hasMore = true;
-        const PER_PAGE = 50;
-
-        function formatMoney(amount) {
-            return '₵' + (parseFloat(amount) || 0).toFixed(2);
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>]/g, function(m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
-                return m;
-            });
-        }
-
-        // Get status color — only ACTIVE changed to herbal green; others kept semantic
-        function getStatusColor(action) {
-            const colors = {
-                'ACTIVE': '#2E7D32',
-                'UPDATED': '#F59E0B',
-                'DELETED': '#EF4444',
-                'PRODUCT DELETED': '#EF4444',
-                'BATCH DELETED': '#F87171',
-                'PERMANENTLY DELETED': '#6B7280'
+    let dialogResolve = null;
+    function askConfirm(opts) {
+        return new Promise(function (resolve) {
+            const ok = $('arDialogOk');
+            const cancel = $('arDialogCancel');
+            $('arDialogTitle').textContent = opts.title || 'Confirm';
+            $('arDialogMsg').textContent = opts.message || '';
+            ok.textContent = opts.confirmText || 'Confirm';
+            cancel.textContent = opts.cancelText || 'Cancel';
+            cancel.classList.toggle('ar-hidden', !!opts.info);
+            ok.className = 'ar-btn ' + (opts.tone === 'danger' ? 'ar-btn-danger' : 'ar-btn-primary');
+            const done = function (value) {
+                closeModal('arDialog');
+                ok.onclick = null; cancel.onclick = null; dialogResolve = null;
+                resolve(value);
             };
-            return colors[action] || '#999';
-        }
-
-        function formatDate(dateStr) {
-            if (!dateStr) return '';
-            try {
-                const d = new Date(dateStr);
-                return d.toLocaleString();
-            } catch(e) {
-                return dateStr;
-            }
-        }
-
-        // Get claim status color — resolved → herbal green; active/pending kept semantic
-        function getClaimStatusColor(status) {
-            const colors = {
-                'active': '#EF4444',
-                'resolved': '#2E7D32',
-                'pending': '#F59E0B'
-            };
-            return colors[status] || '#6B7280';
-        }
-
-        function resetAndLoad() {
-            currentPage = 1;
-            allItems = [];
-            document.getElementById('loadMoreContainer').classList.add('hidden');
-            loadArchive(true);
-        }
-
-        async function loadArchive(reset = true) {
-            if (isLoading) return;
-            isLoading = true;
-            
-            updateOfflineBanner();
-            const status = document.getElementById('statusFilter').value;
-            const searchTerm = document.getElementById('searchInput').value.trim();
-            const cacheKey = getArchiveCacheKey(status, searchTerm);
-            
-            if (reset) {
-                currentPage = 1;
-                allItems = [];
-                document.getElementById('loadMoreContainer').classList.add('hidden');
-                const container = document.getElementById('archiveList');
-                container.innerHTML = `
-                    <div class="text-center text-gray-400 py-8">
-                        <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
-                        <p>Loading archive data...</p>
-                    </div>
-                `;
-                document.getElementById('statsBar').classList.add('hidden');
-            }
-
-            let data = null;
-            let fromCache = false;
-
-            data = await getCache(cacheKey);
-            if (data && data.items && data.items.length > 0) {
-                fromCache = true;
-                applyData(data);
-            }
-
-            if (navigator.onLine) {
-                try {
-                    const url = `/api/archive?status=${status}&page=${currentPage}&per_page=${PER_PAGE}&search=${encodeURIComponent(searchTerm)}`;
-                    const res = await fetch(url);
-                    if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-                    data = await res.json();
-                    await putCache(cacheKey, data);
-                    fromCache = false;
-                    applyData(data);
-                } catch (error) {
-                    console.warn('API failed, using cached data if available', error);
-                    if (!data) {
-                        const container = document.getElementById('archiveList');
-                        container.innerHTML = `
-                            <div class="text-center text-red-500 py-8">
-                                <i class="fas fa-exclamation-circle text-2xl mb-2"></i>
-                                <p>Failed to load archive data.</p>
-                                <p class="text-xs text-gray-400 mt-1">${error.message}</p>
-                            </div>
-                        `;
-                    }
-                }
-            } else if (!data) {
-                const container = document.getElementById('archiveList');
-                container.innerHTML = `
-                    <div class="text-center text-gray-400 py-8">
-                        <i class="fas fa-wifi-slash text-2xl mb-2"></i>
-                        <p>No cached archive data available offline.</p>
-                        <p class="text-xs text-gray-400 mt-1">Please connect to the internet to load data.</p>
-                    </div>
-                `;
-            }
-
-            isLoading = false;
-        }
-
-        function applyData(data) {
-            if (data && data.items && data.items.length > 0) {
-                totalItems = data.total || 0;
-                totalPages = data.total_pages || 1;
-                hasMore = data.has_more || false;
-                
-                if (currentPage === 1) {
-                    allItems = data.items || [];
-                } else {
-                    allItems = [...allItems, ...(data.items || [])];
-                }
-                
-                renderArchive(allItems);
-                
-                document.getElementById('shownCount').textContent = allItems.length;
-                document.getElementById('totalCount').textContent = totalItems;
-                document.getElementById('statsBar').classList.remove('hidden');
-                
-                if (hasMore && allItems.length < totalItems) {
-                    document.getElementById('loadMoreContainer').classList.remove('hidden');
-                    document.getElementById('loadMoreBtn').textContent = `📥 Load More (${allItems.length}/${totalItems})`;
-                } else {
-                    document.getElementById('loadMoreContainer').classList.add('hidden');
-                    if (allItems.length > 0 && allItems.length === totalItems) {
-                        const container = document.getElementById('archiveList');
-                        const note = document.createElement('div');
-                        note.className = 'text-xs text-gray-400 text-center mt-2';
-                        note.innerText = `✅ All ${totalItems} items loaded`;
-                        container.appendChild(note);
-                    }
-                }
-            } else {
-                const container = document.getElementById('archiveList');
-                container.innerHTML = `
-                    <div class="text-center text-gray-400 py-8">
-                        <i class="fas fa-search text-2xl mb-2"></i>
-                        <p>No archive data available.</p>
-                        <p class="text-xs text-gray-400 mt-1">Try adjusting your search or filter.</p>
-                    </div>
-                `;
-            }
-        }
-
-        function loadMore() {
-            if (!hasMore || isLoading) return;
-            currentPage++;
-            loadArchive(false);
-        }
-
-        function renderArchive(items) {
-            const container = document.getElementById('archiveList');
-            const loadMoreContainer = document.getElementById('loadMoreContainer');
-            
-            if (!items || !items.length) {
-                container.innerHTML = `
-                    <div class="text-center text-gray-400 py-8">
-                        <i class="fas fa-search text-2xl mb-2"></i>
-                        <p>No archive data available.</p>
-                        <p class="text-xs text-gray-400 mt-1">Try adjusting your search or filter.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            if (currentPage === 1) {
-                container.innerHTML = '';
-            } else {
-                const notes = container.querySelectorAll('.text-xs.text-gray-400.text-center.mt-2');
-                notes.forEach(n => n.remove());
-            }
-
-            const fragment = document.createDocumentFragment();
-            
-            items.forEach(item => {
-                const card = document.createElement('div');
-                card.className = 'bg-white rounded-xl shadow-md border border-[#E8F5E9] p-4';
-
-                const headerDiv = document.createElement('div');
-                headerDiv.className = 'flex justify-between items-start mb-2';
-                
-                let claimsBadge = '';
-                if (item.has_claims && item.total_claimed > 0) {
-                    claimsBadge = `<span class="ml-2 text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded-full">⚠️ ${item.total_claimed} Claimed</span>`;
-                }
-                
-                headerDiv.innerHTML = `
-                    <div>
-                        <span class="font-bold text-lg text-[#1B5E20]">${escapeHtml(item.name)} (${escapeHtml(item.brand)})</span>
-                        ${claimsBadge}
-                    </div>
-                    <div>
-                        <span class="text-sm font-semibold" style="color: ${getStatusColor(item.action)}">● ${item.action}</span>
-                    </div>
-                `;
-                card.appendChild(headerDiv);
-
-                const detailsDiv = document.createElement('div');
-                detailsDiv.className = 'text-gray-700 text-sm mb-3';
-                if (item.action === 'ACTIVE') {
-                    detailsDiv.innerHTML = `
-                        📦 Stock: ${item.stock} | ${formatMoney(item.cost)} | ${formatMoney(item.price)} | 💰 Disc: ${formatMoney(item.discount)} | 📂 ${escapeHtml(item.category)}
-                        ${item.has_claims ? `<br><span class="text-red-500">⚠️ ${item.total_claimed} units claimed as faulty</span>` : ''}
-                    `;
-                } else {
-                    let details = `
-                        Category: ${escapeHtml(item.category)} | Stock: ${item.stock}<br>
-                        Cost: ${formatMoney(item.cost)} | Selling: ${formatMoney(item.price)} | Discount: ${formatMoney(item.discount)}<br>
-                        Date: ${formatDate(item.date)}
-                    `;
-                    if (item.action === 'BATCH DELETED' && item.batch_id) {
-                        details += `<br>Batch #${item.batch_id} | Original Qty: ${item.batch_quantity} | Remaining at deletion: ${item.batch_remaining}`;
-                    }
-                    if (item.action === 'PRODUCT DELETED' && item.product_id) {
-                        details += `<br>Product ID: #${item.product_id} | All batches archived`;
-                    }
-                    if (item.has_claims) {
-                        details += `<br><span class="text-red-500">⚠️ ${item.total_claimed} units were claimed as faulty</span>`;
-                    }
-                    detailsDiv.innerHTML = details;
-                }
-                card.appendChild(detailsDiv);
-
-                const btnDiv = document.createElement('div');
-                btnDiv.className = 'flex justify-end gap-2 flex-wrap';
-                
-                if (item.has_claims && item.claims && item.claims.length > 0) {
-                    const claimsBtn = document.createElement('button');
-                    claimsBtn.textContent = `⚠️ View Claims (${item.total_claimed})`;
-                    claimsBtn.className = 'bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition-colors';
-                    claimsBtn.onclick = () => viewClaims(item.claims, item.name, item.brand);
-                    btnDiv.appendChild(claimsBtn);
-                }
-                
-                if (item.action === 'ACTIVE') {
-                    const viewBtn = document.createElement('button');
-                    viewBtn.textContent = '📋 View Batches';
-                    viewBtn.className = 'bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 rounded text-sm transition-colors';
-                    viewBtn.onclick = () => viewBatches(item.name, item.brand);
-                    btnDiv.appendChild(viewBtn);
-                }
-                
-                const canRestore = ['DELETED', 'BATCH DELETED', 'PRODUCT DELETED'].includes(item.action);
-                const isPermanent = item.action === 'PERMANENTLY DELETED';
-                
-                if (isPermanent) {
-                    const disabledBtn = document.createElement('button');
-                    disabledBtn.textContent = '❌ Cannot Restore';
-                    disabledBtn.className = 'bg-gray-400 text-white px-3 py-1 rounded text-sm cursor-not-allowed';
-                    disabledBtn.disabled = true;
-                    btnDiv.appendChild(disabledBtn);
-                } else if (canRestore && item.id && !item.is_permanent) {
-                    const restoreBtn = document.createElement('button');
-                    restoreBtn.textContent = '↻ Restore';
-                    restoreBtn.className = 'bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 rounded text-sm transition-colors';
-                    restoreBtn.onclick = () => restoreItem(item.id);
-                    btnDiv.appendChild(restoreBtn);
-                } else if (item.action === 'UPDATED') {
-                    const infoBtn = document.createElement('button');
-                    infoBtn.textContent = 'ℹ️ Update History';
-                    infoBtn.className = 'bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded text-sm transition-colors';
-                    infoBtn.onclick = () => alert('This is an update history record.\n\nIt tracks changes made to products and cannot be restored.\n\n✅ The actual product is still active in inventory.');
-                    btnDiv.appendChild(infoBtn);
-                }
-                
-                card.appendChild(btnDiv);
-                fragment.appendChild(card);
-            });
-
-            container.appendChild(fragment);
-            
-            if (!hasMore && allItems.length > 0 && allItems.length === totalItems) {
-                const note = document.createElement('div');
-                note.className = 'text-xs text-gray-400 text-center mt-2';
-                note.innerText = `✅ All ${totalItems} items loaded`;
-                container.appendChild(note);
-            }
-        }
-
-        function viewClaims(claims, productName, brand) {
-            const modalTitle = document.getElementById('claimsModalTitle');
-            const container = document.getElementById('claimsList');
-            container.innerHTML = '<div class="text-center text-gray-400 py-4"><i class="fas fa-spinner fa-spin"></i> Loading claims...</div>';
-            modalTitle.innerText = `Claims – ${productName} (${brand})`;
-            document.getElementById('claimsModal').classList.remove('hidden');
-
-            if (!claims || claims.length === 0) {
-                container.innerHTML = '<div class="text-gray-400 text-center py-4">No claims found.</div>';
-                return;
-            }
-
-            container.innerHTML = '';
-            claims.forEach(claim => {
-                const div = document.createElement('div');
-                div.className = 'border border-[#E8F5E9] rounded p-3 mb-2';
-                const statusColor = getClaimStatusColor(claim.status);
-                div.innerHTML = `
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span class="font-semibold">Claim #${claim.claim_id}</span>
-                            <span class="text-xs ml-2" style="color: ${statusColor}">● ${claim.status}</span>
-                        </div>
-                        <span class="text-xs text-gray-500">${formatDate(claim.created_at)}</span>
-                    </div>
-                    <div class="mt-1">
-                        <span class="font-medium">Issue:</span> ${escapeHtml(claim.issue_type)}
-                    </div>
-                    <div>
-                        <span class="font-medium">Quantity:</span> ${claim.quantity} units
-                    </div>
-                    ${claim.batch_id ? `<div><span class="font-medium">Batch:</span> #${claim.batch_id}</div>` : ''}
-                    ${claim.description ? `<div class="text-sm text-gray-600 mt-1">📝 ${escapeHtml(claim.description)}</div>` : ''}
-                    ${claim.batch_identifier ? `<div class="text-xs text-gray-400 mt-1">Batch Identifier: ${claim.batch_identifier}</div>` : ''}
-                `;
-                container.appendChild(div);
-            });
-        }
-
-        function closeClaimsModal() {
-            document.getElementById('claimsModal').classList.add('hidden');
-        }
-
-        async function viewBatches(name, brand) {
-            const modalTitle = document.getElementById('batchModalTitle');
-            const container = document.getElementById('batchList');
-            container.innerHTML = '<div class="text-center text-gray-400 py-4"><i class="fas fa-spinner fa-spin"></i> Loading batches...</div>';
-            modalTitle.innerText = `Batches – ${name} (${brand})`;
-            document.getElementById('batchModal').classList.remove('hidden');
-
-            const cacheKey = getBatchesCacheKey(name, brand);
-            let batches = [];
-            let fromCache = false;
-
-            batches = await getCache(cacheKey);
-            if (batches) {
-                fromCache = true;
-                renderBatches(batches);
-            }
-
-            if (navigator.onLine) {
-                try {
-                    const res = await fetch(`/api/archive/batches?name=${encodeURIComponent(name)}&brand=${encodeURIComponent(brand)}`);
-                    if (!res.ok) throw new Error('Failed to load batches');
-                    batches = await res.json();
-                    if (batches && batches.length > 0) {
-                        await putCache(cacheKey, batches);
-                        fromCache = false;
-                        renderBatches(batches);
-                    }
-                } catch (error) {
-                    console.warn('Batch API failed, using cached data if available', error);
-                    if (!batches || batches.length === 0) {
-                        container.innerHTML = '<div class="text-gray-400 text-center py-4">Failed to load batches. Please try again.</div>';
-                    }
-                }
-            } else if (!batches || batches.length === 0) {
-                container.innerHTML = '<div class="text-gray-400 text-center py-4">No cached batch data available offline.</div>';
-            }
-        }
-
-        function renderBatches(batches) {
-            const container = document.getElementById('batchList');
-            if (!batches || batches.length === 0) {
-                container.innerHTML = '<div class="text-gray-400 text-center py-4">No batches found.</div>';
-                return;
-            }
-            container.innerHTML = '';
-            batches.forEach(b => {
-                const div = document.createElement('div');
-                div.className = 'border border-[#E8F5E9] rounded p-2 mb-2';
-                const faultyBadge = (b.is_faulty || b.claimed_quantity > 0) 
-                    ? `<span class="text-red-500 text-xs font-bold ml-2">⚠️ FAULTY (${b.claimed_quantity || 0} claimed)</span>` 
-                    : '';
-                div.innerHTML = `
-                    <strong>Batch #${b.batch_id}</strong> ${faultyBadge}<br>
-                    Qty: ${b.quantity} | Remaining: ${b.remaining_quantity}<br>
-                    Cost: ${formatMoney(b.cost_price)} | Selling: ${formatMoney(b.selling_price)} | Disc: ${formatMoney(b.discount)}<br>
-                    Date: ${formatDate(b.date)}
-                `;
-                container.appendChild(div);
-            });
-            if (!navigator.onLine) {
-                const note = document.createElement('div');
-                note.className = 'text-xs text-gray-400 text-center mt-2';
-                note.innerText = '⚠️ Data may be outdated (offline)';
-                container.appendChild(note);
-            }
-        }
-
-        function closeBatchModal() {
-            document.getElementById('batchModal').classList.add('hidden');
-        }
-
-        async function restoreItem(archiveId) {
-            if (!navigator.onLine) {
-                alert('Restoring requires internet. Please connect and try again.');
-                return;
-            }
-            if (!confirm('Are you sure you want to restore this item?\n\n• Product will be added back to inventory\n• Batches will be restored\n• Stock levels will be recalculated')) {
-                return;
-            }
-            try {
-                const res = await fetch('/api/archive/restore', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ archive_id: archiveId })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    alert('✅ Item restored successfully!\n\nIt has been added back to your inventory.');
-                    resetAndLoad();
-                } else {
-                    alert('❌ Restore failed: ' + data.error);
-                }
-            } catch (err) {
-                alert('❌ Error: ' + err.message);
-            }
-        }
-
-        // ---------- Event listeners ----------
-        document.getElementById('statusFilter').addEventListener('change', resetAndLoad);
-        document.getElementById('searchInput').addEventListener('input', function() {
-            clearTimeout(this._searchTimeout);
-            this._searchTimeout = setTimeout(resetAndLoad, 500);
+            ok.onclick = function () { done(true); };
+            cancel.onclick = function () { done(false); };
+            dialogResolve = done;
+            openModal('arDialog');
+            ok.focus();
         });
-        document.getElementById('loadMoreBtn').addEventListener('click', loadMore);
+    }
 
-        window.addEventListener('online', function() {
-            resetAndLoad();
-        });
+    // ---------- Modals ----------
+    function openModal(id) {
+        $(id).classList.add('ar-open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeModal(id) {
+        $(id).classList.remove('ar-open');
+        if (!document.querySelector('#archivePage .ar-overlay.ar-open')) {
+            document.body.style.overflow = '';
+        }
+    }
 
-        resetAndLoad();
+    document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () { closeModal(btn.getAttribute('data-close-modal')); });
     });
+    document.querySelectorAll('#archivePage .ar-overlay').forEach(function (ov) {
+        ov.addEventListener('mousedown', function (e) {
+            if (e.target !== ov) return;
+            if (ov.id === 'arDialog' && dialogResolve) dialogResolve(false);
+            else closeModal(ov.id);
+        });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (dialogResolve) { dialogResolve(false); return; }
+        ['claimsModal', 'batchModal'].forEach(function (id) {
+            if ($(id).classList.contains('ar-open')) closeModal(id);
+        });
+    });
+
+    // ---------- Rendering ----------
+    function stateBlock(icon, line1, line2, isErr) {
+        return '<div class="ar-state' + (isErr ? ' ar-state-err' : '') + '">' +
+            '<i class="fas ' + icon + '"></i><p>' + esc(line1) + '</p>' +
+            (line2 ? '<p class="ar-sub">' + esc(line2) + '</p>' : '') + '</div>';
+    }
+
+    function showSkeleton() {
+        $('archiveList').innerHTML = '<div class="ar-skel"></div><div class="ar-skel"></div><div class="ar-skel"></div>';
+        $('statsBar').classList.add('ar-hidden');
+        $('loadMoreContainer').classList.add('ar-hidden');
+    }
+
+    function chip(label, value) {
+        return '<div class="ar-chip"><span class="ar-chip-k">' + esc(label) + '</span>' +
+               '<span class="ar-chip-v">' + esc(value) + '</span></div>';
+    }
+
+    function cardHtml(item, idx) {
+        const action = String(item.action || '');
+        const color = getStatusColor(action);
+        const hasClaims = !!(item.has_claims && item.total_claimed > 0);
+
+        const chips = [
+            chip('Stock', item.stock),
+            chip('Cost', formatMoney(item.cost)),
+            chip('Selling', formatMoney(item.price)),
+            chip('Discount', formatMoney(item.discount)),
+            chip('Category', item.category || '—')
+        ];
+        if (action !== 'ACTIVE' && item.date) chips.push(chip('Date', formatDate(item.date)));
+
+        const notes = [];
+        if (action === 'BATCH DELETED' && item.batch_id) {
+            notes.push('Batch #' + esc(item.batch_id) + ' · Original qty: ' + esc(item.batch_quantity) +
+                       ' · Remaining at deletion: ' + esc(item.batch_remaining));
+        }
+        if (action === 'PRODUCT DELETED' && item.product_id) {
+            notes.push('Product ID #' + esc(item.product_id) + ' · All batches archived');
+        }
+
+        const buttons = [];
+        if (hasClaims && item.claims && item.claims.length > 0) {
+            buttons.push('<button type="button" class="ar-btn ar-btn-sm ar-btn-danger" data-act="claims" data-i="' + idx + '">⚠️ View Claims (' + esc(item.total_claimed) + ')</button>');
+        }
+        if (action === 'ACTIVE') {
+            buttons.push('<button type="button" class="ar-btn ar-btn-sm ar-btn-primary" data-act="batches" data-i="' + idx + '">📋 View Batches</button>');
+        }
+        const canRestore = ['DELETED', 'BATCH DELETED', 'PRODUCT DELETED'].indexOf(action) !== -1;
+        if (action === 'PERMANENTLY DELETED') {
+            buttons.push('<button type="button" class="ar-btn ar-btn-sm ar-btn-gray" disabled>❌ Cannot Restore</button>');
+        } else if (canRestore && item.id && !item.is_permanent) {
+            buttons.push('<button type="button" class="ar-btn ar-btn-sm ar-btn-primary" data-act="restore" data-i="' + idx + '">↻ Restore</button>');
+        } else if (action === 'UPDATED') {
+            buttons.push('<button type="button" class="ar-btn ar-btn-sm ar-btn-amber" data-act="info" data-i="' + idx + '">ℹ️ Update History</button>');
+        }
+
+        return '<div class="ar-card" style="--st:' + color + '">' +
+            '<div class="ar-card-top">' +
+                '<div><span class="ar-name">' + esc(item.name) + ' <span class="ar-brand">(' + esc(item.brand) + ')</span></span>' +
+                (hasClaims ? '<span class="ar-badge-claim">⚠️ ' + esc(item.total_claimed) + ' Claimed</span>' : '') + '</div>' +
+                '<span class="ar-status">● ' + esc(action) + '</span>' +
+            '</div>' +
+            '<div class="ar-chips">' + chips.join('') + '</div>' +
+            (notes.length ? '<div class="ar-note">' + notes.join('<br>') + '</div>' : '') +
+            (hasClaims ? '<div class="ar-warn">⚠️ ' + esc(item.total_claimed) + ' units ' + (action === 'ACTIVE' ? 'claimed as faulty' : 'were claimed as faulty') + '</div>' : '') +
+            (buttons.length ? '<div class="ar-actions">' + buttons.join('') + '</div>' : '') +
+        '</div>';
+    }
+
+    function setSource(src) {
+        const el = $('dataSource');
+        dataSource = src;
+        el.className = 'ar-pill ' + (src === 'cache' ? 'ar-src-cache' : 'ar-src-live');
+        el.textContent = src === 'cache' ? '⏳ Cached data' : '● Live data';
+    }
+
+    function renderArchive() {
+        const list = $('archiveList');
+        const stats = $('statsBar');
+        const moreBox = $('loadMoreContainer');
+
+        if (!allItems.length) {
+            list.innerHTML = stateBlock('fa-search', 'No archive data available.', 'Try adjusting your search or filter.');
+            stats.classList.add('ar-hidden');
+            moreBox.classList.add('ar-hidden');
+            return;
+        }
+
+        const totalKnown = total > 0 ? total : allItems.length;
+        const more = hasMore && allItems.length < totalKnown;
+
+        list.innerHTML = allItems.map(cardHtml).join('') +
+            (!more ? '<div class="ar-end">✅ All ' + esc(totalKnown) + ' items loaded</div>' : '');
+
+        $('shownCount').textContent = allItems.length;
+        $('totalCount').textContent = totalKnown;
+        stats.classList.remove('ar-hidden');
+        setSource(dataSource);
+
+        moreBox.classList.toggle('ar-hidden', !more);
+        $('loadMoreLabel').textContent = 'Load more (' + allItems.length + '/' + totalKnown + ')';
+        $('loadMoreBtn').disabled = isLoading;
+    }
+
+    function applyPage(page, data, src) {
+        pages.set(page, Array.isArray(data.items) ? data.items : []);
+        total = Number(data.total) || 0;
+        if (data.has_more !== undefined) hasMore = !!data.has_more;
+        else hasMore = page < (Number(data.total_pages) || 1);
+        lastPage = Math.max(lastPage, page);
+        dataSource = src;
+        allItems = [];
+        Array.from(pages.keys()).sort(function (a, b) { return a - b; }).forEach(function (k) {
+            pages.get(k).forEach(function (it) { allItems.push(it); });
+        });
+        renderArchive();
+    }
+
+    // ---------- Loading ----------
+    async function loadArchive(page, reset) {
+        const myReq = ++reqId;
+        isLoading = true;
+        updateOfflineBanner();
+
+        if (reset) {
+            pages.clear(); allItems = []; total = 0; hasMore = false; lastPage = 0;
+            showSkeleton();
+        } else {
+            $('loadMoreBtn').disabled = true;
+        }
+
+        const status = $('statusFilter').value;
+        const searchTerm = $('searchInput').value.trim();
+        const key = archiveCacheKey(status, searchTerm, page);
+        let shownFromCache = false;
+
+        const cached = await getCache(key);
+        if (myReq !== reqId) return;
+        if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
+            applyPage(page, cached, 'cache');
+            shownFromCache = true;
+        }
+
+        if (navigator.onLine) {
+            try {
+                const url = '/api/archive?status=' + encodeURIComponent(status) +
+                            '&page=' + page + '&per_page=' + PER_PAGE +
+                            '&search=' + encodeURIComponent(searchTerm);
+                const res = await fetch(url, { credentials: 'include' });
+                if (!res.ok) throw new Error('HTTP error ' + res.status);
+                const data = await res.json();
+                if (myReq !== reqId) return;
+                await putCache(key, data);
+                applyPage(page, data, 'live');
+            } catch (error) {
+                if (myReq !== reqId) return;
+                console.warn('Archive API failed, using cached data if available', error);
+                if (!shownFromCache) {
+                    $('archiveList').innerHTML = stateBlock('fa-exclamation-circle', 'Failed to load archive data.', error.message, true);
+                    $('statsBar').classList.add('ar-hidden');
+                }
+            }
+        } else if (!shownFromCache) {
+            $('archiveList').innerHTML = stateBlock('fa-plug', 'No cached archive data available offline.', 'Please connect to the internet to load data.');
+            $('statsBar').classList.add('ar-hidden');
+        }
+
+        if (myReq === reqId) {
+            isLoading = false;
+            $('loadMoreBtn').disabled = false;
+        }
+    }
+
+    function resetAndLoad() { loadArchive(1, true); }
+    function loadMore() {
+        if (!hasMore || isLoading) return;
+        loadArchive(lastPage + 1, false);
+    }
+
+    // ---------- Claims modal ----------
+    function viewClaims(claims, productName, brand) {
+        const container = $('claimsList');
+        $('claimsModalTitle').textContent = 'Claims – ' + productName + ' (' + brand + ')';
+        openModal('claimsModal');
+
+        if (!claims || claims.length === 0) {
+            container.innerHTML = stateBlock('fa-inbox', 'No claims found.');
+            return;
+        }
+        container.innerHTML = claims.map(function (claim) {
+            const color = getClaimStatusColor(claim.status);
+            return '<div class="ar-sub-card">' +
+                '<div class="ar-sub-top"><span>Claim #' + esc(claim.claim_id) +
+                    ' <span style="color:' + color + ';font-size:.75rem">● ' + esc(claim.status) + '</span></span>' +
+                    '<span class="ar-muted" style="font-size:.75rem;font-weight:500">' + esc(formatDate(claim.created_at)) + '</span></div>' +
+                '<div class="ar-grid">' +
+                    '<div><b>Issue</b>' + esc(claim.issue_type) + '</div>' +
+                    '<div><b>Quantity</b>' + esc(claim.quantity) + ' units</div>' +
+                    (claim.batch_id ? '<div><b>Batch</b>#' + esc(claim.batch_id) + '</div>' : '') +
+                '</div>' +
+                (claim.description ? '<div class="ar-note">📝 ' + esc(claim.description) + '</div>' : '') +
+                (claim.batch_identifier ? '<div class="ar-note ar-muted">Batch identifier: ' + esc(claim.batch_identifier) + '</div>' : '') +
+            '</div>';
+        }).join('');
+    }
+
+    // ---------- Batches modal ----------
+    let batchReq = 0;
+    function renderBatches(batches) {
+        const container = $('batchList');
+        if (!batches || batches.length === 0) {
+            container.innerHTML = stateBlock('fa-box-open', 'No batches found.');
+            return;
+        }
+        container.innerHTML = batches.map(function (b) {
+            const faulty = (b.is_faulty || b.claimed_quantity > 0)
+                ? '<span class="ar-faulty">⚠️ FAULTY (' + esc(b.claimed_quantity || 0) + ' claimed)</span>' : '';
+            return '<div class="ar-sub-card">' +
+                '<div class="ar-sub-top"><span>Batch #' + esc(b.batch_id) + '</span>' + faulty + '</div>' +
+                '<div class="ar-grid">' +
+                    '<div><b>Quantity</b>' + esc(b.quantity) + '</div>' +
+                    '<div><b>Remaining</b>' + esc(b.remaining_quantity) + '</div>' +
+                    '<div><b>Cost</b>' + formatMoney(b.cost_price) + '</div>' +
+                    '<div><b>Selling</b>' + formatMoney(b.selling_price) + '</div>' +
+                    '<div><b>Discount</b>' + formatMoney(b.discount) + '</div>' +
+                    '<div><b>Date</b>' + esc(formatDate(b.date)) + '</div>' +
+                '</div></div>';
+        }).join('') + (!navigator.onLine ? '<div class="ar-end">⚠️ Data may be outdated (offline)</div>' : '');
+    }
+
+    async function viewBatches(name, brand) {
+        const myReq = ++batchReq;
+        const container = $('batchList');
+        $('batchModalTitle').textContent = 'Batches – ' + name + ' (' + brand + ')';
+        container.innerHTML = '<div class="ar-skel" style="height:90px"></div><div class="ar-skel" style="height:90px"></div>';
+        openModal('batchModal');
+
+        const key = batchesCacheKey(name, brand);
+        const cached = await getCache(key);
+        if (myReq !== batchReq) return;
+        let shown = false;
+        if (Array.isArray(cached) && cached.length > 0) { renderBatches(cached); shown = true; }
+
+        if (navigator.onLine) {
+            try {
+                const res = await fetch('/api/archive/batches?name=' + encodeURIComponent(name) + '&brand=' + encodeURIComponent(brand), { credentials: 'include' });
+                if (!res.ok) throw new Error('Failed to load batches');
+                const batches = await res.json();
+                if (myReq !== batchReq) return;
+                if (Array.isArray(batches) && batches.length > 0) {
+                    await putCache(key, batches);
+                    renderBatches(batches);
+                } else if (!shown) {
+                    renderBatches([]);
+                }
+            } catch (error) {
+                console.warn('Batch API failed, using cached data if available', error);
+                if (myReq === batchReq && !shown) {
+                    container.innerHTML = stateBlock('fa-exclamation-circle', 'Failed to load batches.', 'Please try again.', true);
+                }
+            }
+        } else if (!shown) {
+            container.innerHTML = stateBlock('fa-plug', 'No cached batch data available offline.');
+        }
+    }
+
+    // ---------- Restore ----------
+    async function restoreItem(archiveId) {
+        if (!navigator.onLine) {
+            toast('Restoring requires internet. Please connect and try again.', true);
+            return;
+        }
+        const yes = await askConfirm({
+            title: 'Restore this item?',
+            message: '• Product will be added back to inventory\n• Batches will be restored\n• Stock levels will be recalculated',
+            confirmText: '↻ Restore'
+        });
+        if (!yes) return;
+        try {
+            const res = await fetch('/api/archive/restore', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ archive_id: archiveId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                toast('✅ Item restored and added back to your inventory.');
+                resetAndLoad();
+            } else {
+                toast('❌ Restore failed: ' + (data.error || 'Unknown error'), true);
+            }
+        } catch (err) {
+            toast('❌ Error: ' + err.message, true);
+        }
+    }
+
+    // ---------- Events ----------
+    $('archiveList').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-act]');
+        if (!btn || btn.disabled) return;
+        const item = allItems[Number(btn.getAttribute('data-i'))];
+        if (!item) return;
+        switch (btn.getAttribute('data-act')) {
+            case 'claims':  viewClaims(item.claims, item.name, item.brand); break;
+            case 'batches': viewBatches(item.name, item.brand); break;
+            case 'restore': restoreItem(item.id); break;
+            case 'info':
+                askConfirm({
+                    title: 'Update history record',
+                    message: 'This record tracks changes made to a product and cannot be restored.\n\n✅ The actual product is still active in inventory.',
+                    confirmText: 'OK', info: true
+                });
+                break;
+        }
+    });
+
+    $('statusFilter').addEventListener('change', resetAndLoad);
+    $('refreshBtn').addEventListener('click', resetAndLoad);
+    $('loadMoreBtn').addEventListener('click', loadMore);
+
+    let searchTimer = null;
+    $('searchInput').addEventListener('input', function () {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(resetAndLoad, 400);
+    });
+    $('searchInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { clearTimeout(searchTimer); resetAndLoad(); }
+    });
+
+    window.addEventListener('online', function () { updateOfflineBanner(); resetAndLoad(); });
+    window.addEventListener('offline', updateOfflineBanner);
+
+    updateOfflineBanner();
+    resetAndLoad();
+});
 </script>
 {% endblock %}

@@ -1,115 +1,100 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div id="claimsPage">
+
 <!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached claims. Changes will be saved locally and synced when you reconnect.
+<div id="offlineBanner" class="cp-banner cp-banner-red hidden">
+    <i class="fas fa-wifi"></i> <strong>You are offline</strong> – showing cached claims. Changes will be saved locally and synced when you reconnect.
 </div>
 
 <!-- Header -->
-<div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-    <div class="flex items-center gap-2 flex-wrap">
+<div class="cp-header">
+    <div class="cp-row" style="align-items:flex-start;flex-wrap:wrap">
         <div>
-            <h1 class="text-2xl md:text-3xl font-bold text-[#1B5E20]">🔧 Claim Issues</h1>
-            <p class="text-gray-500 text-sm">Manage product claims for faulty or damaged items</p>
+            <h1 class="cp-title"><i class="fas fa-tools"></i> Claim Issues</h1>
+            <p class="cp-sub">Manage product claims for faulty or damaged items</p>
         </div>
-        <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded self-start mt-2" id="claimsGroupBadge">All</span>
+        <span class="cp-badge" id="claimsGroupBadge">All</span>
     </div>
-    <button id="newClaimBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm md:text-base font-medium transition">
-        <i class="fas fa-plus"></i> New Claim
-    </button>
+    <button type="button" id="newClaimBtn" class="cp-btn cp-btn-primary cp-btn-lg"><i class="fas fa-plus"></i> <span>New Claim</span></button>
 </div>
 
-<!-- Search & Filter -->
-<div class="bg-white rounded-xl shadow-md p-4 mb-6 border border-[#E8F5E9]">
-    <div class="flex flex-wrap gap-4 items-end">
-        <div class="flex-1 min-w-[200px]">
-            <label class="block text-sm font-medium text-gray-700">Search Claims</label>
-            <input type="text" id="searchInput" placeholder="🔍 Search by product, brand, or batch..." 
-                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+<!-- Search & filter -->
+<div class="cp-card">
+    <div class="cp-filters">
+        <div style="flex:1;min-width:220px">
+            <label class="cp-label" for="searchInput">Search Claims</label>
+            <input type="text" id="searchInput" class="cp-input" autocomplete="off" placeholder="🔍 Search by product, brand, or batch...">
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700">Status Filter</label>
-            <select id="statusFilter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
+            <label class="cp-label" for="statusFilter">Status Filter</label>
+            <select id="statusFilter" class="cp-input">
                 <option value="all">All</option>
                 <option value="active">Active</option>
                 <option value="resolved">Resolved</option>
             </select>
         </div>
-        <button id="applyFilterBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg text-sm font-medium transition">Apply Filter</button>
-        <button id="clearFilterBtn" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded-lg text-sm transition">Clear</button>
-        <button id="refreshBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg text-sm font-medium transition">🔄 Refresh</button>
-    </div>
-</div>
-
-<!-- Claims Summary -->
-<div id="claimsSummary" class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6">
-    <div class="bg-white rounded-xl shadow-md p-3 md:p-4 text-center border border-[#E8F5E9]">
-        <p class="text-xs text-gray-500">Total Claims</p>
-        <p id="totalClaims" class="text-xl md:text-2xl font-bold text-[#1B5E20]">0</p>
-    </div>
-    <div class="bg-white rounded-xl shadow-md p-3 md:p-4 text-center border border-[#E8F5E9]">
-        <p class="text-xs text-gray-500">Active Claims</p>
-        <p id="activeClaims" class="text-xl md:text-2xl font-bold text-red-600">0</p>
-    </div>
-    <div class="bg-white rounded-xl shadow-md p-3 md:p-4 text-center border border-[#E8F5E9]">
-        <p class="text-xs text-gray-500">Resolved</p>
-        <p id="resolvedClaims" class="text-xl md:text-2xl font-bold text-[#2E7D32]">0</p>
-    </div>
-    <div class="bg-white rounded-xl shadow-md p-3 md:p-4 text-center border border-[#E8F5E9]">
-        <p class="text-xs text-gray-500">Items Claimed</p>
-        <p id="totalItemsClaimed" class="text-xl md:text-2xl font-bold text-[#F1C40F]">0</p>
-    </div>
-</div>
-
-<!-- Claims List -->
-<div id="claimsList" class="space-y-3 md:space-y-4">
-    <div class="text-center text-gray-400 py-8">Loading claims...</div>
-</div>
-
-<!-- ===== MODAL: NEW CLAIM ===== -->
-<div id="claimModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
-            <h3 class="text-xl font-bold text-[#1B5E20]" id="claimModalTitle">New Claim</h3>
-            <button onclick="closeClaimModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+        <div class="cp-row">
+            <button type="button" id="applyFilterBtn" class="cp-btn cp-btn-primary"><span>Apply Filter</span></button>
+            <button type="button" id="clearFilterBtn" class="cp-btn cp-btn-gray"><span>Clear</span></button>
+            <button type="button" id="refreshBtn" class="cp-btn cp-btn-soft"><i class="fas fa-sync-alt"></i> <span>Refresh</span></button>
         </div>
-        <div class="p-4 space-y-4">
-            <!-- Search Product -->
+    </div>
+</div>
+
+<!-- Summary -->
+<div id="claimsSummary" class="cp-stats">
+    <div class="cp-stat"><div class="cp-stat-label">Total Claims</div><div id="totalClaims" class="cp-stat-value cp-c-title">0</div></div>
+    <div class="cp-stat"><div class="cp-stat-label">Active Claims</div><div id="activeClaims" class="cp-stat-value cp-c-red">0</div></div>
+    <div class="cp-stat"><div class="cp-stat-label">Resolved</div><div id="resolvedClaims" class="cp-stat-value cp-c-green">0</div></div>
+    <div class="cp-stat"><div class="cp-stat-label">Items Claimed</div><div id="totalItemsClaimed" class="cp-stat-value cp-c-gold">0</div></div>
+</div>
+
+<!-- Claims list -->
+<div id="claimsList" class="cp-list">
+    <div class="cp-empty">Loading claims...</div>
+</div>
+
+<!-- ===== MODAL: NEW / EDIT CLAIM ===== -->
+<div id="claimModal" class="cp-modal hidden">
+    <div class="cp-modal-box">
+        <div class="cp-modal-head">
+            <h3 class="cp-modal-title" id="claimModalTitle">New Claim</h3>
+            <button type="button" onclick="closeClaimModal()" class="cp-x" aria-label="Close">&times;</button>
+        </div>
+        <div class="cp-modal-body">
+            <!-- Search product -->
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Search Product</label>
-                <div class="relative">
-                    <input type="text" id="claimProductSearch" placeholder="Type product name, brand, or category..." 
-                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
-                    <div id="claimSearchResults" class="absolute z-10 w-full bg-white border rounded-lg shadow-lg hidden max-h-60 overflow-y-auto"></div>
+                <label class="cp-label" for="claimProductSearch">Search Product</label>
+                <div style="position:relative">
+                    <input type="text" id="claimProductSearch" class="cp-input" autocomplete="off" placeholder="Type product name, brand, or category...">
+                    <div id="claimSearchResults" class="cp-results hidden"></div>
                 </div>
             </div>
-            
-            <!-- Selected Product -->
-            <div id="selectedProductDisplay" class="hidden bg-[#E8F5E9] p-3 rounded-lg">
-                <div class="flex justify-between items-start">
+
+            <!-- Selected product -->
+            <div id="selectedProductDisplay" class="cp-selected hidden">
+                <div class="cp-row" style="justify-content:space-between;align-items:flex-start">
                     <div>
-                        <p class="font-bold text-[#1B5E20]" id="selectedProductName"></p>
-                        <p class="text-sm text-gray-600" id="selectedProductDetails"></p>
-                        <p class="text-sm text-gray-500">Available Stock: <span id="selectedProductStock">0</span></p>
+                        <div class="cp-selected-name" id="selectedProductName"></div>
+                        <div class="cp-muted" id="selectedProductDetails"></div>
+                        <div class="cp-muted">Available Stock: <strong id="selectedProductStock">0</strong></div>
                     </div>
-                    <button onclick="clearSelectedProduct()" class="text-red-500 hover:text-red-700">✕</button>
+                    <button type="button" onclick="clearSelectedProduct()" class="cp-x" aria-label="Clear product" style="font-size:1.1rem">✕</button>
                 </div>
             </div>
-            
-            <!-- Batch Selection -->
+
+            <!-- Batch -->
             <div id="batchSelectionContainer" class="hidden">
-                <label class="block text-sm font-medium text-gray-700 mb-1">Select Batch</label>
-                <select id="claimBatchSelect" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
-                    <option value="">Select a batch...</option>
-                </select>
-                <div id="batchInfoDisplay" class="mt-2 text-sm text-gray-500 hidden"></div>
+                <label class="cp-label" for="claimBatchSelect">Select Batch</label>
+                <select id="claimBatchSelect" class="cp-input"><option value="">Select a batch...</option></select>
+                <div id="batchInfoDisplay" class="cp-muted hidden" style="margin-top:.4rem"></div>
             </div>
-            
-            <!-- Issue Details -->
+
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Issue Type</label>
-                <select id="claimIssueType" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="cp-label" for="claimIssueType">Issue Type</label>
+                <select id="claimIssueType" class="cp-input">
                     <option value="Damaged">Damaged</option>
                     <option value="Faulty">Faulty / Defective</option>
                     <option value="Expired">Expired</option>
@@ -118,888 +103,763 @@
                     <option value="Other">Other</option>
                 </select>
             </div>
-            
+
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Quantity to Claim</label>
-                <input type="number" id="claimQuantity" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none" min="1" placeholder="Enter quantity">
-                <p class="text-xs text-gray-500 mt-1">⚠️ This will be deducted from the batch's good stock</p>
-            </div>
-            
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <textarea id="claimDescription" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none" rows="3" placeholder="Describe the issue..."></textarea>
+                <label class="cp-label" for="claimQuantity">Quantity to Claim</label>
+                <input type="number" id="claimQuantity" class="cp-input" min="1" placeholder="Enter quantity">
+                <div class="cp-hint">⚠️ This will be deducted from the batch's good stock</div>
             </div>
 
-            <!-- Stock Impact Preview -->
-            <div id="stockImpact" class="hidden bg-amber-50 p-3 rounded-lg border border-amber-200">
-                <p class="text-sm font-medium text-amber-800">📊 Stock Impact Preview</p>
-                <div class="grid grid-cols-2 gap-2 mt-2 text-sm">
-                    <div>
-                        <span class="text-gray-600">Current Good Stock:</span>
-                        <span id="currentStockDisplay" class="font-bold">0</span>
-                    </div>
-                    <div>
-                        <span class="text-gray-600">After Claim:</span>
-                        <span id="afterStockDisplay" class="font-bold text-red-600">0</span>
-                    </div>
+            <div>
+                <label class="cp-label" for="claimDescription">Description</label>
+                <textarea id="claimDescription" class="cp-input" rows="3" placeholder="Describe the issue..."></textarea>
+            </div>
+
+            <!-- Impact preview -->
+            <div id="stockImpact" class="cp-impact hidden">
+                <div class="cp-impact-title">📊 Stock Impact Preview</div>
+                <div class="cp-impact-grid">
+                    <div>Current Good Stock: <strong id="currentStockDisplay">0</strong></div>
+                    <div>After Claim: <strong id="afterStockDisplay">0</strong></div>
                 </div>
-                <p class="text-xs text-amber-600 mt-1">💡 Claimed items are removed from good stock</p>
+                <div class="cp-hint">💡 Claimed items are removed from good stock</div>
             </div>
         </div>
-        <div class="sticky bottom-0 bg-white p-4 border-t flex justify-end gap-3">
-            <button onclick="closeClaimModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded-lg transition">Cancel</button>
-            <button id="saveClaimBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg font-medium transition">Save Claim</button>
+        <div class="cp-modal-foot">
+            <button type="button" onclick="closeClaimModal()" class="cp-btn cp-btn-gray">Cancel</button>
+            <button type="button" id="saveClaimBtn" class="cp-btn cp-btn-primary">Save Claim</button>
         </div>
     </div>
 </div>
 
 <!-- ===== MODAL: VIEW CLAIM ===== -->
-<div id="viewClaimModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
-            <h3 class="text-xl font-bold text-[#1B5E20]" id="viewClaimTitle">Claim Details</h3>
-            <button onclick="closeViewClaimModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+<div id="viewClaimModal" class="cp-modal hidden">
+    <div class="cp-modal-box">
+        <div class="cp-modal-head">
+            <h3 class="cp-modal-title" id="viewClaimTitle">Claim Details</h3>
+            <button type="button" onclick="closeViewClaimModal()" class="cp-x" aria-label="Close">&times;</button>
         </div>
-        <div id="viewClaimContent" class="p-4 space-y-4">
-            <!-- dynamically loaded -->
-        </div>
-        <div class="sticky bottom-0 bg-white p-4 border-t flex justify-end gap-3">
-            <button onclick="closeViewClaimModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded-lg transition">Close</button>
+        <div id="viewClaimContent" class="cp-modal-body"></div>
+        <div class="cp-modal-foot">
+            <button type="button" onclick="closeViewClaimModal()" class="cp-btn cp-btn-gray">Close</button>
         </div>
     </div>
 </div>
 
+<div id="cpToast" class="cp-toast hidden"></div>
+
+</div><!-- /#claimsPage -->
+
 <style>
-    .stock-breakdown {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 0.25rem;
+    /* =========================================================
+       CLAIMS — self-contained, theme-aware styles
+       ========================================================= */
+    #claimsPage {
+        --cp-g1:#1B5E20; --cp-g2:#2E7D32;
+        --cp-surface:var(--bg-card,#fff);
+        --cp-text:var(--text-primary,#1E293B);
+        --cp-muted:var(--text-secondary,#4B5563);
+        --cp-border:var(--border-color,#e5e7eb);
+        --cp-title:#1B5E20; --cp-tint:#E8F5E9; --cp-tint2:#C8E6C9; --cp-soft:#f8fafc;
+        --cp-red:#dc2626; --cp-red-bg:#fef2f2; --cp-red-bd:#fecaca;
+        --cp-ok:#16a34a; --cp-ok-bg:#ecfdf5;
+        --cp-amber:#b45309; --cp-amber-bg:#fffbeb; --cp-amber-bd:#fcd34d;
+        --cp-blue:#1d4ed8; --cp-blue-bg:#eff6ff;
+        color:var(--cp-text);
     }
-    .stock-item {
-        padding: 0.125rem 0.25rem;
-        border-radius: 0.25rem;
-        text-align: center;
-        font-size: 0.65rem;
+    body.dark-theme #claimsPage {
+        --cp-title:#A5D6A7; --cp-tint:#1A3F2B; --cp-tint2:#2E7D32; --cp-soft:#0a1f14;
+        --cp-red:#fca5a5; --cp-red-bg:#2a1414; --cp-red-bd:#7f1d1d;
+        --cp-ok:#6ee7b7; --cp-ok-bg:#0d2818;
+        --cp-amber:#fcd34d; --cp-amber-bg:#2a1e0a; --cp-amber-bd:#78350f;
+        --cp-blue:#93c5fd; --cp-blue-bg:#14263f;
     }
-    .stock-total    { background: #f3f4f6; }
-    .stock-sold     { background: #E8F5E9; }
-    .stock-physical { background: #C8E6C9; }
-    .stock-claimed  { background: #fee2e2; }
-    .stock-good     { background: #d1fae5; }
-    
-    @media (max-width: 640px) {
-        .stock-breakdown {
-            grid-template-columns: repeat(2, 1fr);
-        }
-    }
-    
-    .claim-card {
-        transition: all 0.2s ease;
-    }
-    .claim-card:hover {
-        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-    }
-    .claim-card .claim-header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    .claim-card .claim-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-    }
-    .claim-card .claim-actions button {
-        white-space: nowrap;
-        font-size: 0.7rem;
-        padding: 0.15rem 0.5rem;
-    }
-    
-    @media (min-width: 768px) {
-        .claim-card .claim-actions {
-            flex-direction: row;
-            flex-wrap: wrap;
-        }
-        .claim-card .claim-actions button {
-            font-size: 0.75rem;
-            padding: 0.25rem 0.75rem;
-        }
-    }
+    #claimsPage * { box-sizing:border-box; }
+    #claimsPage .hidden { display:none !important; }
+    #claimsPage .cp-row { display:flex; align-items:center; gap:.6rem; }
+    #claimsPage .cp-banner { margin-bottom:1rem; padding:.75rem 1rem; border-radius:.75rem; border:1px solid; font-size:.9rem; }
+    #claimsPage .cp-banner-red { background:var(--cp-red-bg); border-color:var(--cp-red-bd); color:var(--cp-red); }
+
+    #claimsPage .cp-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:1.2rem; }
+    #claimsPage .cp-title { font-size:1.6rem; font-weight:800; color:var(--cp-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #claimsPage .cp-title i { color:var(--cp-g2); }
+    #claimsPage .cp-sub { color:var(--cp-muted); font-size:.9rem; margin:.3rem 0 0; }
+    #claimsPage .cp-badge { background:var(--cp-tint); color:var(--cp-title); border:1px solid var(--cp-tint2); font-size:.75rem; font-weight:700; padding:.2rem .65rem; border-radius:.5rem; margin-top:.4rem; }
+    #claimsPage .cp-muted { color:var(--cp-muted); font-size:.82rem; }
+    #claimsPage .cp-hint { color:var(--cp-muted); font-size:.74rem; margin-top:.3rem; }
+
+    #claimsPage .cp-card { background:var(--cp-surface); border:1px solid var(--cp-border); border-radius:1rem; padding:1.1rem 1.25rem; margin-bottom:1.2rem; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+    #claimsPage .cp-filters { display:flex; flex-wrap:wrap; gap:1rem; align-items:flex-end; }
+    #claimsPage .cp-label { display:block; font-size:.75rem; font-weight:700; color:var(--cp-muted); margin-bottom:.25rem; }
+    #claimsPage .cp-input { width:100%; border:1px solid var(--input-border,#d1d5db); border-radius:.7rem; padding:.6rem .85rem; font-size:.9rem; outline:none; transition:all .15s; }
+    #claimsPage .cp-input:focus { border-color:var(--cp-g2); box-shadow:0 0 0 3px rgba(46,125,50,.2); }
+    #claimsPage select.cp-input { width:auto; min-width:9rem; }
+    #claimsPage #claimModal select.cp-input, #claimsPage .cp-modal-body select.cp-input { width:100%; }
+
+    /* buttons */
+    #claimsPage .cp-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid transparent; border-radius:.65rem; font-weight:700; font-size:.85rem; padding:.55rem 1rem; cursor:pointer; transition:all .15s; white-space:nowrap; line-height:1.15; }
+    #claimsPage .cp-btn i, #claimsPage .cp-btn span { color:inherit !important; }
+    #claimsPage .cp-btn-lg { padding:.7rem 1.2rem; font-size:.9rem; }
+    #claimsPage .cp-btn-xs { padding:.3rem .65rem; font-size:.72rem; border-radius:.5rem; }
+    #claimsPage .cp-btn-primary { background:var(--cp-g2) !important; color:#fff !important; box-shadow:0 2px 6px rgba(46,125,50,.3); }
+    #claimsPage .cp-btn-primary:hover { background:var(--cp-g1) !important; }
+    #claimsPage .cp-btn-amber { background:#f59e0b !important; color:#fff !important; }
+    #claimsPage .cp-btn-amber:hover { background:#d97706 !important; }
+    #claimsPage .cp-btn-danger { background:#dc2626 !important; color:#fff !important; }
+    #claimsPage .cp-btn-danger:hover { background:#b91c1c !important; }
+    #claimsPage .cp-btn-gray { background:#9ca3af !important; color:#fff !important; }
+    #claimsPage .cp-btn-gray:hover { background:#6b7280 !important; }
+    #claimsPage .cp-btn-soft { background:var(--cp-tint) !important; color:var(--cp-title) !important; border-color:var(--cp-tint2); }
+    #claimsPage .cp-btn-soft:hover { background:var(--cp-tint2) !important; }
+    #claimsPage .cp-x { background:none; border:none; font-size:1.8rem; line-height:1; cursor:pointer; color:var(--cp-muted); padding:0 .3rem; }
+    #claimsPage .cp-x:hover { color:var(--cp-red); }
+
+    /* summary */
+    #claimsPage .cp-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.2rem; }
+    @media (max-width:640px){ #claimsPage .cp-stats { grid-template-columns:repeat(2,1fr); } }
+    #claimsPage .cp-stat { background:var(--cp-surface); border:1px solid var(--cp-border); border-radius:1rem; padding:.9rem .6rem; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+    #claimsPage .cp-stat-label { font-size:.72rem; font-weight:700; color:var(--cp-muted); }
+    #claimsPage .cp-stat-value { font-size:1.7rem; font-weight:800; margin-top:.1rem; }
+    #claimsPage .cp-c-title { color:var(--cp-title); } #claimsPage .cp-c-red { color:var(--cp-red); }
+    #claimsPage .cp-c-green { color:var(--cp-g2); } #claimsPage .cp-c-gold { color:#d4a50a; }
+    body.dark-theme #claimsPage .cp-c-green { color:#6ee7b7; }
+
+    /* claim cards */
+    #claimsPage .cp-list { display:flex; flex-direction:column; gap:.9rem; }
+    #claimsPage .cp-empty { text-align:center; color:var(--cp-muted); padding:2.5rem 1rem; font-weight:600; }
+    #claimsPage .cp-empty.err { color:var(--cp-red); }
+    #claimsPage .cp-claim { background:var(--cp-surface); border:1px solid var(--cp-border); border-left:5px solid #ef4444; border-radius:1rem; padding:1rem 1.15rem; box-shadow:0 1px 3px rgba(0,0,0,.06); transition:all .15s; display:flex; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
+    #claimsPage .cp-claim:hover { box-shadow:0 6px 16px rgba(0,0,0,.1); }
+    #claimsPage .cp-claim.resolved { border-left-color:var(--cp-g2); }
+    #claimsPage .cp-claim.pending { border-style:dashed; border-left-color:#f59e0b; }
+    #claimsPage .cp-claim-main { flex:1 1 320px; min-width:0; }
+    #claimsPage .cp-claim-head { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-bottom:.35rem; }
+    #claimsPage .cp-claim-name { font-size:1.05rem; font-weight:800; color:var(--cp-title) !important; margin:0; }
+    #claimsPage .cp-claim-line { font-size:.82rem; color:var(--cp-muted); margin-top:.15rem; }
+    #claimsPage .cp-claim-line strong { color:var(--cp-text); }
+    #claimsPage .cp-claim-line .q { color:var(--cp-red); }
+    #claimsPage .cp-pill { display:inline-flex; align-items:center; font-size:.7rem; font-weight:700; padding:.1rem .55rem; border-radius:.4rem; border:1px solid; }
+    #claimsPage .cp-pill.active { background:var(--cp-red-bg); color:var(--cp-red); border-color:var(--cp-red-bd); }
+    #claimsPage .cp-pill.resolved { background:var(--cp-tint); color:var(--cp-title); border-color:var(--cp-tint2); }
+    #claimsPage .cp-pill.pend { background:var(--cp-amber-bg); color:var(--cp-amber); border-color:var(--cp-amber-bd); }
+    #claimsPage .cp-pill.issue { background:var(--cp-soft); color:var(--cp-text); border-color:var(--cp-border); }
+    #claimsPage .cp-pill.i-Damaged { background:#fff7ed; color:#c2410c; border-color:#fed7aa; }
+    #claimsPage .cp-pill.i-Faulty { background:var(--cp-red-bg); color:var(--cp-red); border-color:var(--cp-red-bd); }
+    #claimsPage .cp-pill.i-Expired { background:#fefce8; color:#a16207; border-color:#fde68a; }
+    #claimsPage .cp-pill.i-Wrong { background:var(--cp-blue-bg); color:var(--cp-blue); border-color:#bfdbfe; }
+    #claimsPage .cp-pill.i-Quality { background:var(--cp-amber-bg); color:var(--cp-amber); border-color:var(--cp-amber-bd); }
+    body.dark-theme #claimsPage .cp-pill.i-Damaged { background:#2a1a0a; color:#fdba74; border-color:#7c2d12; }
+    body.dark-theme #claimsPage .cp-pill.i-Expired { background:#2a2506; color:#fde047; border-color:#713f12; }
+
+    #claimsPage .cp-breakdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.4rem; margin-top:.6rem; }
+    @media (max-width:560px){ #claimsPage .cp-breakdown { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    #claimsPage .cp-cell { text-align:center; border-radius:.55rem; padding:.3rem .2rem; background:var(--cp-soft); border:1px solid var(--cp-border); font-size:.65rem; font-weight:700; color:var(--cp-muted); text-transform:uppercase; letter-spacing:.03em; }
+    #claimsPage .cp-cell strong { display:block; font-size:.95rem; color:var(--cp-text); letter-spacing:0; }
+    #claimsPage .cp-cell.sold { background:var(--cp-tint); } #claimsPage .cp-cell.sold strong { color:var(--cp-title); }
+    #claimsPage .cp-cell.phys { background:var(--cp-tint); border-color:var(--cp-tint2); } #claimsPage .cp-cell.phys strong { color:var(--cp-g2); }
+    #claimsPage .cp-cell.good { background:var(--cp-ok-bg); } #claimsPage .cp-cell.good strong { color:var(--cp-ok); }
+    #claimsPage .cp-flow { font-size:.72rem; color:var(--cp-muted); margin-top:.4rem; }
+    #claimsPage .cp-desc { font-size:.82rem; color:var(--cp-text); margin-top:.4rem; }
+    #claimsPage .cp-date { font-size:.72rem; color:var(--cp-muted); margin-top:.3rem; }
+    #claimsPage .cp-actions { display:flex; flex-direction:row; flex-wrap:wrap; gap:.4rem; align-content:flex-start; justify-content:flex-end; }
+    #claimsPage .cp-done { font-size:.75rem; font-weight:700; color:var(--cp-ok); align-self:center; }
+
+    /* modals */
+    #claimsPage .cp-modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    #claimsPage .cp-modal-box { background:var(--cp-surface); color:var(--cp-text); border:1px solid var(--cp-border); border-radius:1rem; box-shadow:0 25px 50px rgba(0,0,0,.35); width:100%; max-width:42rem; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; }
+    #claimsPage .cp-modal-head { flex:0 0 auto; display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:1rem; border-bottom:1px solid var(--cp-border); }
+    #claimsPage .cp-modal-title { font-size:1.15rem; font-weight:800; color:var(--cp-title) !important; margin:0; }
+    #claimsPage .cp-modal-body { flex:1 1 auto; min-height:0; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:1rem; }
+    #claimsPage .cp-modal-foot { flex:0 0 auto; display:flex; justify-content:flex-end; gap:.6rem; padding:1rem; border-top:1px solid var(--cp-border); }
+    #claimsPage .cp-results { position:absolute; z-index:10; left:0; right:0; top:100%; margin-top:.25rem; background:var(--cp-surface); border:1px solid var(--cp-border); border-radius:.7rem; box-shadow:0 10px 24px rgba(0,0,0,.2); max-height:15rem; overflow-y:auto; }
+    #claimsPage .cp-result { padding:.55rem .8rem; cursor:pointer; border-bottom:1px solid var(--cp-border); }
+    #claimsPage .cp-result:last-child { border-bottom:0; }
+    #claimsPage .cp-result:hover { background:var(--cp-tint); }
+    #claimsPage .cp-result strong { color:var(--cp-title); display:block; font-size:.9rem; }
+    #claimsPage .cp-result span { font-size:.75rem; color:var(--cp-muted); }
+    #claimsPage .cp-selected { background:var(--cp-tint); border:1px solid var(--cp-tint2); border-radius:.8rem; padding:.8rem; }
+    #claimsPage .cp-selected-name { font-weight:800; color:var(--cp-title); }
+    #claimsPage .cp-impact { background:var(--cp-amber-bg); border:1px solid var(--cp-amber-bd); border-radius:.8rem; padding:.8rem; }
+    #claimsPage .cp-impact-title { font-size:.85rem; font-weight:800; color:var(--cp-amber); }
+    #claimsPage .cp-impact-grid { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:.5rem; font-size:.85rem; color:var(--cp-text); }
+    #claimsPage .cp-box { background:var(--cp-soft); border:1px solid var(--cp-border); border-radius:.7rem; padding:.7rem; }
+    #claimsPage .cp-box .k { font-size:.7rem; font-weight:700; color:var(--cp-muted); text-transform:uppercase; letter-spacing:.04em; }
+    #claimsPage .cp-box .v { font-weight:800; margin-top:.15rem; }
+    #claimsPage .cp-two { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+    #claimsPage .cp-note { background:var(--cp-tint); border:1px solid var(--cp-tint2); color:var(--cp-title); border-radius:.7rem; padding:.7rem; font-size:.78rem; }
+
+    #claimsPage .cp-toast { position:fixed; right:1rem; bottom:1rem; z-index:80; max-width:22rem; padding:.7rem 1rem; border-radius:.75rem; font-size:.85rem; font-weight:700; color:#fff; background:#2E7D32; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+    #claimsPage .cp-toast.error { background:#dc2626; }
+    @media (max-width:640px){ #claimsPage .cp-modal { padding:0; } #claimsPage .cp-modal-box { max-width:100%; max-height:100vh; height:100vh; border-radius:0; } #claimsPage .cp-two { grid-template-columns:1fr; } }
 </style>
 
 <script>
     // ============================================================
     //  GROUP CONFIGURATION — set by app.py when rendering
-    //  'others' → Roots, Barks, Leaves & Seeds (default if passed)
+    //  'others' → Roots, Barks, Leaves & Seeds
     //  'oils'   → Spiritual / Anointing / Essential Oils
-    //  'all'    → no filtering (backward-compatible default)
+    //  'all'    → no filtering (default)
     // ============================================================
     const GROUP        = '{{ group|default("all") }}';
     const OIL_CATS     = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
     const NON_OIL_CATS = ['Tree Roots', 'Tree Barks', 'Leaves', 'Seeds'];
 
-    const GROUP_LABEL  = GROUP === 'oils' ? 'Oils'
-                       : GROUP === 'others' ? 'Roots, Barks & Others'
-                       : 'All Categories';
-    const GROUP_BADGE  = GROUP === 'oils' ? 'Oils'
-                       : GROUP === 'others' ? 'Others'
-                       : 'All';
+    const GROUP_LABEL  = GROUP === 'oils' ? 'Oils' : GROUP === 'others' ? 'Roots, Barks & Others' : 'All Categories';
+    const GROUP_BADGE  = GROUP === 'oils' ? 'Oils' : GROUP === 'others' ? 'Others' : 'All';
 
     function isInGroup(category) {
         if (GROUP === 'all') return true;
         const cat = (category || '').trim();
         if (GROUP === 'oils') return OIL_CATS.includes(cat);
-        // 'others'
         if (OIL_CATS.includes(cat)) return false;
         if (cat === 'Screen') return false;
         return true;
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log(`DOM loaded – initializing Claims (${GROUP_LABEL}) with Dexie (db.claims)`);
+    document.addEventListener('DOMContentLoaded', function () {
+        const $ = id => document.getElementById(id);
+        const hasDb = () => typeof db !== 'undefined' && !!db;
+        const isTemp = id => String(id).startsWith('temp_');
+
+        // ---------- State ----------
+        let currentClaims = [];
+        let editClaimId = null;
+        let editOriginal = null;          // the claim being edited (to allow keeping its own quantity)
+        let selectedProduct = null;
+        let selectedBatch = null;
+        let searchResultsCache = [];
+        let searchTimer = null;
+        let toastTimer = null;
+        let syncing = false;
 
         // ---------- Group badge ----------
-        const groupBadgeEl = document.getElementById('claimsGroupBadge');
-        if (groupBadgeEl) {
-            groupBadgeEl.textContent = GROUP_BADGE;
-            if (GROUP === 'all') groupBadgeEl.classList.add('hidden');
-        }
+        $('claimsGroupBadge').textContent = GROUP_BADGE;
+        if (GROUP === 'all') $('claimsGroupBadge').classList.add('hidden');
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) {
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
-            }
+        // ---------- Helpers ----------
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
         }
-        window.addEventListener('online', updateOfflineBanner);
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const d = new Date(dateStr);
+            return isNaN(d) ? String(dateStr) : d.toLocaleString();
+        }
+        function toast(message, isError) {
+            const el = $('cpToast');
+            el.textContent = message;
+            el.classList.toggle('error', !!isError);
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 6000 : 3500);
+        }
+        function updateOfflineBanner() { $('offlineBanner').classList.toggle('hidden', navigator.onLine); }
         window.addEventListener('offline', updateOfflineBanner);
 
-        // ========== DEXIE HELPERS (using db.claims directly) ==========
+        function issueClass(t) {
+            if (t === 'Wrong Item') return 'i-Wrong';
+            if (t === 'Quality Issue') return 'i-Quality';
+            return ['Damaged', 'Faulty', 'Expired'].includes(t) ? 'i-' + t : '';
+        }
+        const statusBadge = (s, pending) => pending
+            ? '<span class="cp-pill pend">⏳ Pending sync</span>'
+            : (s === 'resolved' ? '<span class="cp-pill resolved">✅ Resolved</span>' : '<span class="cp-pill active">⚠️ Active</span>');
+        const issueBadge = t => `<span class="cp-pill issue ${issueClass(t)}">${escapeHtml(t)}</span>`;
+
+        // ========== DEXIE pending-ops helpers ==========
         async function ensurePendingOps() {
-            if (!db) return false;
-            try {
-                await db.pending_ops.count();
-                return true;
-            } catch (e) {
+            if (!hasDb()) return false;
+            try { await db.pending_ops.count(); return true; }
+            catch (e) {
                 try {
                     db.version(db.verno).stores({ pending_ops: '++id, table, operation, record_id, payload, timestamp, attempts, synced' });
-                    console.log('✅ pending_ops table created (fallback)');
                     return true;
-                } catch (e2) {
-                    console.warn('Failed to create pending_ops table', e2);
-                    return false;
-                }
+                } catch (e2) { console.warn('pending_ops table unavailable', e2); return false; }
             }
         }
-
         async function savePendingClaimOperation(table, operation, recordId, payload) {
-            if (!db) return;
-            await ensurePendingOps();
+            if (!hasDb() || !(await ensurePendingOps())) { toast('Offline storage unavailable – change not saved.', true); return false; }
             try {
-                await db.pending_ops.add({
-                    table: table,
-                    operation: operation,
-                    record_id: recordId,
-                    payload: payload,
-                    timestamp: new Date().toISOString(),
-                    attempts: 0,
-                    synced: 0
-                });
-                console.log(`💾 Pending claim ${operation} saved for record ${recordId}`);
-                updatePendingBadge();
-            } catch (e) {
-                console.error('Failed to save pending operation', e);
-            }
+                await db.pending_ops.add({ table, operation, record_id: recordId, payload, timestamp: new Date().toISOString(), attempts: 0, synced: 0 });
+                refreshPendingBadge();
+                return true;
+            } catch (e) { console.error('Failed to save pending operation', e); return false; }
         }
-
         async function getPendingClaimOps() {
-            if (!db) return [];
-            await ensurePendingOps();
+            if (!hasDb() || !(await ensurePendingOps())) return [];
+            try { return await db.pending_ops.where('table').equals('claims').and(op => op.synced === 0).toArray(); }
+            catch (e) { return []; }
+        }
+        async function removePendingOps(predicate) {
+            const ops = await getPendingClaimOps();
+            for (const op of ops) if (predicate(op)) { try { await db.pending_ops.delete(op.id); } catch (e) {} }
+            refreshPendingBadge();
+        }
+        async function refreshPendingBadge() {
+            if (typeof window.updatePendingBadge === 'function') { try { window.updatePendingBadge(); return; } catch (e) {} }
+            if (!hasDb()) return;
             try {
-                return await db.pending_ops.where('table').equals('claims').and(op => op.synced === 0).toArray();
-            } catch (e) {
-                console.warn('Failed to get pending ops', e);
-                return [];
-            }
-        }
-
-        async function markPendingSynced(opId) {
-            if (!db) return;
-            try { await db.pending_ops.update(opId, { synced: 1 }); } catch (e) {}
-        }
-
-        async function deletePendingOp(opId) {
-            if (!db) return;
-            try { await db.pending_ops.delete(opId); } catch (e) {}
-        }
-
-        async function updatePendingBadge() {
-            if (!db) return;
-            try {
-                const count = await db.pending_ops.where('table').equals('claims').and(op => op.synced === 0).count();
-                const badge = document.getElementById('pending-badge');
-                if (badge) {
-                    if (count > 0) {
-                        badge.textContent = `${count} pending`;
-                        badge.style.display = 'inline';
-                    } else {
-                        badge.textContent = '';
-                        badge.style.display = 'none';
-                    }
-                }
+                const count = (await getPendingClaimOps()).length;
+                const badge = $('pending-badge');
+                if (badge) { badge.textContent = count > 0 ? `${count} pending` : ''; badge.style.display = count > 0 ? 'inline' : 'none'; }
             } catch (e) {}
         }
 
-        // ---------- Load claims (Dexie-first, group-filtered) ----------
+        // ---------- Load claims (cache first, then API) ----------
         async function loadClaims() {
             updateOfflineBanner();
-            const container = document.getElementById('claimsList');
-            container.innerHTML = '<div class="text-center text-gray-400 py-8">Loading claims...</div>';
+            const container = $('claimsList');
+            container.innerHTML = '<div class="cp-empty">Loading claims...</div>';
 
             let claims = [];
-
-            // 1. Read from Dexie first
-            if (db) {
-                try {
-                    claims = await db.claims.toArray();
-                    // Group filter
-                    claims = claims.filter(c => isInGroup(c.category));
-                    console.log(`📦 Loaded ${claims.length} ${GROUP_LABEL} claims from Dexie`);
-                } catch (e) {
-                    console.warn('Failed to read claims from Dexie', e);
-                }
+            if (hasDb()) {
+                try { claims = (await db.claims.toArray()).filter(c => isInGroup(c.category)); }
+                catch (e) { console.warn('Failed to read claims from Dexie', e); }
             }
+            currentClaims = claims;
+            if (claims.length) applyFilters();
+            else container.innerHTML = `<div class="cp-empty">${navigator.onLine ? 'Loading claims...' : `No ${escapeHtml(GROUP_LABEL)} claims available offline. Please connect to the internet.`}</div>`;
+            updateSummary();
 
-            // 2. Render immediately with cached data
-            if (claims.length > 0) {
-                currentClaims = claims;
-                applyFilters();
-                updateSummary();
-            } else {
-                container.innerHTML = `<div class="text-center text-gray-400 py-8">No ${GROUP_LABEL} claims available offline. Please connect to the internet.</div>`;
-                currentClaims = [];
-                updateSummary();
-            }
-
-            // 3. If online, refresh from API
-            if (navigator.onLine) {
-                refreshClaimsFromAPI().catch(err => console.warn('Background refresh failed:', err));
-            }
+            if (navigator.onLine) await refreshClaimsFromAPI();
         }
 
-        // ---------- Refresh from API (group-filtered) ----------
         async function refreshClaimsFromAPI() {
             try {
                 const url = GROUP === 'all' ? '/api/claims' : `/api/claims?group=${GROUP}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error('Network error');
+                const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
-                if (data.success) {
-                    // Client-side group filter (safety net even if server supports ?group=)
-                    const freshClaims = (data.claims || []).filter(c => isInGroup(c.category));
+                if (!data.success) throw new Error(data.error || 'API error');
 
-                    if (db) {
-                        for (const claim of freshClaims) {
-                            await db.claims.put(claim);
-                        }
-                        console.log(`✅ ${freshClaims.length} ${GROUP_LABEL} claims stored in Dexie`);
-                    }
-                    currentClaims = freshClaims;
-                    applyFilters();
-                    updateSummary();
+                const fresh = (data.claims || []).filter(c => isInGroup(c.category));
+                if (hasDb()) {
+                    try {
+                        // keep temp claims that still have an unsynced pending op; drop everything else that's gone
+                        const unsynced = new Set((await getPendingClaimOps()).map(op => String(op.record_id)));
+                        const freshIds = new Set(fresh.map(c => String(c.id)));
+                        const existing = (await db.claims.toArray()).filter(c => isInGroup(c.category));
+                        const stale = existing.map(c => c.id).filter(id => !freshIds.has(String(id)) && !unsynced.has(String(id)));
+                        if (stale.length) await db.claims.bulkDelete(stale);
+                        await db.claims.bulkPut(fresh);
+                    } catch (e) { console.warn('Claims cache update failed', e); }
                 }
+                // show unsynced temp claims alongside server claims
+                const temps = currentClaims.filter(c => isTemp(c.id) && !fresh.some(f => String(f.id) === String(c.id)));
+                currentClaims = [...fresh, ...temps];
+                applyFilters();
+                updateSummary();
             } catch (e) {
                 console.warn('Failed to refresh claims from API', e);
-                if (currentClaims.length === 0) {
-                    document.getElementById('claimsList').innerHTML = '<div class="text-center text-red-500 py-8">Failed to load claims. Please try again.</div>';
-                }
+                if (!currentClaims.length) $('claimsList').innerHTML = '<div class="cp-empty err">Failed to load claims. Please try again.</div>';
             }
         }
 
-        // ---------- Update summary ----------
         function updateSummary() {
-            const total = currentClaims.length;
-            const active = currentClaims.filter(c => c.status === 'active').length;
-            const resolved = currentClaims.filter(c => c.status === 'resolved').length;
-            const totalItems = currentClaims.reduce((sum, c) => sum + c.quantity, 0);
-
-            document.getElementById('totalClaims').textContent = total;
-            document.getElementById('activeClaims').textContent = active;
-            document.getElementById('resolvedClaims').textContent = resolved;
-            document.getElementById('totalItemsClaimed').textContent = totalItems;
+            $('totalClaims').textContent = currentClaims.length;
+            $('activeClaims').textContent = currentClaims.filter(c => c.status === 'active').length;
+            $('resolvedClaims').textContent = currentClaims.filter(c => c.status === 'resolved').length;
+            $('totalItemsClaimed').textContent = currentClaims.reduce((s, c) => s + (parseInt(c.quantity) || 0), 0);
         }
 
-        // ---------- Apply filters ----------
         function applyFilters() {
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase().trim();
-            const statusFilter = document.getElementById('statusFilter').value;
-
+            const term = $('searchInput').value.toLowerCase().trim();
+            const status = $('statusFilter').value;
             let filtered = currentClaims;
-
-            if (searchTerm) {
+            if (term) {
                 filtered = filtered.filter(c =>
-                    (c.product_name || '').toLowerCase().includes(searchTerm) ||
-                    (c.brand || '').toLowerCase().includes(searchTerm) ||
-                    c.batch_id.toString().includes(searchTerm)
-                );
+                    (c.product_name || '').toLowerCase().includes(term) ||
+                    (c.brand || '').toLowerCase().includes(term) ||
+                    String(c.batch_id ?? '').includes(term));
             }
-
-            if (statusFilter !== 'all') {
-                filtered = filtered.filter(c => c.status === statusFilter);
-            }
-
+            if (status !== 'all') filtered = filtered.filter(c => c.status === status);
             renderClaims(filtered);
         }
 
-        // ---------- Render claims ----------
+        function stockNumbers(claim) {
+            const qty = parseInt(claim.quantity) || 0;
+            const physical = claim.batch_stock || 0;
+            const original = claim.batch_original || (physical + qty);
+            return { original, physical, good: claim.remaining_good || 0, sold: Math.max(original - physical, 0), qty };
+        }
+
         function renderClaims(claims) {
-            const container = document.getElementById('claimsList');
-            if (!claims || claims.length === 0) {
-                container.innerHTML = `<div class="text-center text-gray-400 py-8">No ${GROUP_LABEL} claims found.</div>`;
+            const container = $('claimsList');
+            if (!claims || !claims.length) {
+                container.innerHTML = `<div class="cp-empty">No ${escapeHtml(GROUP_LABEL)} claims found.</div>`;
                 return;
             }
-
             container.innerHTML = claims.map(claim => {
-                const originalStock = claim.batch_original || (claim.batch_stock + claim.quantity);
-                const physicalStock = claim.batch_stock || 0;
-                const goodStock = claim.remaining_good || 0;
-                const sold = originalStock - physicalStock;
-
+                const n = stockNumbers(claim);
+                const pending = isTemp(claim.id);
+                const id = escapeHtml(claim.id);
                 return `
-                <div class="claim-card bg-white rounded-xl shadow-md border p-3 md:p-4 ${claim.status === 'resolved' ? 'border-[#E8F5E9]' : 'border-red-200'}">
-                    <div class="flex flex-wrap justify-between items-start gap-2">
-                        <div class="flex-1 min-w-0">
-                            <div class="claim-header">
-                                <h3 class="font-bold text-base md:text-lg text-[#1B5E20] truncate">${escapeHtml(claim.product_name)}</h3>
-                                ${getStatusBadge(claim.status)}
-                                ${getIssueBadge(claim.issue_type)}
-                            </div>
-                            <p class="text-xs md:text-sm text-gray-600 mt-1">
-                                Brand: ${escapeHtml(claim.brand)} | Category: ${escapeHtml(claim.category)}
-                            </p>
-                            <p class="text-xs md:text-sm text-gray-600">
-                                Batch #${claim.batch_id} | Claimed: <strong class="text-red-600">${claim.quantity}</strong>
-                            </p>
-                            <div class="mt-2">
-                                <div class="stock-breakdown">
-                                    <div class="stock-item stock-total">
-                                        <span class="text-gray-500">Total</span>
-                                        <p class="font-bold text-gray-700 text-xs">${originalStock}</p>
-                                    </div>
-                                    <div class="stock-item stock-sold">
-                                        <span class="text-gray-500">Sold</span>
-                                        <p class="font-bold text-[#1B5E20] text-xs">${sold}</p>
-                                    </div>
-                                    <div class="stock-item stock-physical">
-                                        <span class="text-gray-500">Physical</span>
-                                        <p class="font-bold text-[#2E7D32] text-xs">${physicalStock}</p>
-                                    </div>
-                                    <div class="stock-item stock-good">
-                                        <span class="text-gray-500">✅ Good</span>
-                                        <p class="font-bold text-green-600 text-xs">${goodStock}</p>
-                                    </div>
-                                </div>
-                                <div class="text-xs text-gray-400 mt-1">
-                                    💡 ${originalStock} total → ${sold} sold → ${physicalStock} physical → ${claim.quantity} claimed → ${goodStock} good
-                                </div>
-                            </div>
-                            ${claim.description ? `<p class="text-xs text-gray-500 mt-1">📝 ${escapeHtml(claim.description)}</p>` : ''}
-                            <p class="text-xs text-gray-400 mt-1">Created: ${formatDate(claim.created_at)}</p>
+                <div class="cp-claim ${claim.status === 'resolved' ? 'resolved' : ''} ${pending ? 'pending' : ''}">
+                    <div class="cp-claim-main">
+                        <div class="cp-claim-head">
+                            <h3 class="cp-claim-name">${escapeHtml(claim.product_name)}</h3>
+                            ${statusBadge(claim.status, pending)}
+                            ${issueBadge(claim.issue_type)}
                         </div>
-                        <div class="claim-actions">
-                            <button onclick="viewClaim(${claim.id})" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2 py-1 rounded text-xs transition">👁 View</button>
-                            ${claim.status === 'active' ? `
-                                <button onclick="resolveClaim(${claim.id})" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2 py-1 rounded text-xs transition">✅ Resolve</button>
-                                <button onclick="editClaim(${claim.id})" class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 rounded text-xs transition">✏️ Edit</button>
-                            ` : `
-                                <span class="text-xs text-[#2E7D32] text-center">✓ Resolved</span>
-                            `}
-                            <button onclick="deleteClaim(${claim.id})" class="bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded text-xs transition">🗑️ Delete</button>
+                        <div class="cp-claim-line">Brand: <strong>${escapeHtml(claim.brand)}</strong> | Category: <strong>${escapeHtml(claim.category)}</strong></div>
+                        <div class="cp-claim-line">Batch <strong>#${escapeHtml(claim.batch_id)}</strong> | Claimed: <strong class="q">${n.qty}</strong></div>
+                        <div class="cp-breakdown">
+                            <div class="cp-cell">Total<strong>${n.original}</strong></div>
+                            <div class="cp-cell sold">Sold<strong>${n.sold}</strong></div>
+                            <div class="cp-cell phys">Physical<strong>${n.physical}</strong></div>
+                            <div class="cp-cell good">✅ Good<strong>${n.good}</strong></div>
                         </div>
+                        <div class="cp-flow">💡 ${n.original} total → ${n.sold} sold → ${n.physical} physical → ${n.qty} claimed → ${n.good} good</div>
+                        ${claim.description ? `<div class="cp-desc">📝 ${escapeHtml(claim.description)}</div>` : ''}
+                        <div class="cp-date">Created: ${escapeHtml(formatDate(claim.created_at))}</div>
                     </div>
+                    <div class="cp-actions">
+                        <button type="button" class="cp-btn cp-btn-primary cp-btn-xs" data-action="view" data-id="${id}"><span>👁 View</span></button>
+                        ${claim.status === 'active' && !pending ? `
+                            <button type="button" class="cp-btn cp-btn-primary cp-btn-xs" data-action="resolve" data-id="${id}"><span>✅ Resolve</span></button>` : ''}
+                        ${claim.status === 'active' ? `
+                            <button type="button" class="cp-btn cp-btn-amber cp-btn-xs" data-action="edit" data-id="${id}"><span>✏️ Edit</span></button>` : `<span class="cp-done">✓ Resolved</span>`}
+                        <button type="button" class="cp-btn cp-btn-danger cp-btn-xs" data-action="delete" data-id="${id}"><span>🗑️ Delete</span></button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // One delegated listener (works for numeric ids and temp_… ids alike)
+        $('claimsList').addEventListener('click', e => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const id = btn.dataset.id;
+            ({ view: viewClaim, resolve: resolveClaim, edit: editClaim, delete: deleteClaim }[btn.dataset.action] || (() => {}))(id);
+        });
+        const findClaim = id => currentClaims.find(c => String(c.id) === String(id));
+
+        // ---------- View ----------
+        function viewClaim(claimId) {
+            const claim = findClaim(claimId);
+            if (!claim) { alert('Claim not found'); return; }
+            const n = stockNumbers(claim);
+
+            $('viewClaimTitle').textContent = `Claim #${claim.id} - ${claim.product_name}`;
+            $('viewClaimContent').innerHTML = `
+                <div class="cp-two">
+                    <div class="cp-box"><div class="k">Product</div><div class="v" style="color:var(--cp-title)">${escapeHtml(claim.product_name)}</div><div class="cp-muted">${escapeHtml(claim.brand)} | ${escapeHtml(claim.category)}</div></div>
+                    <div class="cp-box"><div class="k">Batch</div><div class="v">#${escapeHtml(claim.batch_id)}</div><div class="cp-muted">Status: ${claim.is_faulty ? '⚠️ Faulty' : '✅ Good'}</div></div>
                 </div>
-            `}).join('');
-        }
-
-        // ---------- Helper functions ----------
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>]/g, function(m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
-                return m;
-            });
-        }
-
-        function formatDate(dateStr) {
-            if (!dateStr) return 'N/A';
-            try {
-                const d = new Date(dateStr);
-                return d.toLocaleString();
-            } catch(e) { return dateStr; }
-        }
-
-        function getStatusBadge(status) {
-            if (status === 'resolved') {
-                return '<span class="inline-flex items-center bg-[#E8F5E9] text-[#1B5E20] px-2 py-0.5 rounded text-xs font-medium">✅ Resolved</span>';
-            }
-            return '<span class="inline-flex items-center bg-red-100 text-red-800 px-2 py-0.5 rounded text-xs font-medium">⚠️ Active</span>';
-        }
-
-        function getIssueBadge(issueType) {
-            const colors = {
-                'Damaged':       'bg-orange-100 text-orange-800',
-                'Faulty':        'bg-red-100 text-red-800',
-                'Expired':       'bg-yellow-100 text-yellow-800',
-                'Wrong Item':    'bg-blue-100 text-blue-800',
-                'Quality Issue': 'bg-amber-100 text-amber-800',
-                'Other':         'bg-gray-100 text-gray-800'
-            };
-            const color = colors[issueType] || 'bg-gray-100 text-gray-800';
-            return `<span class="inline-flex items-center ${color} px-2 py-0.5 rounded text-xs font-medium">${escapeHtml(issueType)}</span>`;
-        }
-
-        // ---------- Main variables ----------
-        let currentClaims = [];
-        let editClaimId = null;
-        let selectedProduct = null;
-        let selectedBatch = null;
-        let claimProductSearchTimeout = null;
-        let searchResultsCache = [];
-
-        // ---------- View claim ----------
-        async function viewClaim(claimId) {
-            const claim = currentClaims.find(c => c.id === claimId);
-            if (!claim) {
-                alert('Claim not found');
-                return;
-            }
-
-            const originalStock = claim.batch_original || (claim.batch_stock + claim.quantity);
-            const physicalStock = claim.batch_stock || 0;
-            const goodStock = claim.remaining_good || 0;
-            const sold = originalStock - physicalStock;
-
-            document.getElementById('viewClaimTitle').textContent = `Claim #${claim.id} - ${claim.product_name}`;
-            document.getElementById('viewClaimContent').innerHTML = `
-                <div class="space-y-3">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="bg-gray-50 p-3 rounded">
-                            <p class="text-xs text-gray-500">Product</p>
-                            <p class="font-bold text-[#1B5E20]">${escapeHtml(claim.product_name)}</p>
-                            <p class="text-sm text-gray-600">${escapeHtml(claim.brand)} | ${escapeHtml(claim.category)}</p>
-                        </div>
-                        <div class="bg-gray-50 p-3 rounded">
-                            <p class="text-xs text-gray-500">Batch</p>
-                            <p class="font-bold">#${claim.batch_id}</p>
-                            <p class="text-sm text-gray-600">Status: ${claim.is_faulty ? '⚠️ Faulty' : '✅ Good'}</p>
-                        </div>
+                <div class="cp-box">
+                    <div class="k">📊 Stock Breakdown</div>
+                    <div class="cp-breakdown">
+                        <div class="cp-cell">Total<strong>${n.original}</strong></div>
+                        <div class="cp-cell sold">Sold<strong>${n.sold}</strong></div>
+                        <div class="cp-cell phys">Physical<strong>${n.physical}</strong></div>
+                        <div class="cp-cell good">✅ Good<strong>${n.good}</strong></div>
                     </div>
-                    <div class="bg-gray-50 p-3 rounded">
-                        <p class="text-xs text-gray-500 font-medium mb-2">📊 Stock Breakdown</p>
-                        <div class="stock-breakdown">
-                            <div class="stock-item stock-total">
-                                <span class="text-xs text-gray-500">Total</span>
-                                <p class="font-bold text-gray-700">${originalStock}</p>
-                            </div>
-                            <div class="stock-item stock-sold">
-                                <span class="text-xs text-gray-500">Sold</span>
-                                <p class="font-bold text-[#1B5E20]">${sold}</p>
-                            </div>
-                            <div class="stock-item stock-physical">
-                                <span class="text-xs text-gray-500">Physical</span>
-                                <p class="font-bold text-[#2E7D32]">${physicalStock}</p>
-                            </div>
-                            <div class="stock-item stock-good">
-                                <span class="text-xs text-gray-500">✅ Good</span>
-                                <p class="font-bold text-green-600">${goodStock}</p>
-                            </div>
-                        </div>
-                        <p class="text-xs text-gray-400 mt-1">${originalStock} total → ${sold} sold → ${physicalStock} physical → ${claim.quantity} claimed → ${goodStock} good</p>
-                    </div>
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="bg-gray-50 p-3 rounded">
-                            <p class="text-xs text-gray-500">Quantity Claimed</p>
-                            <p class="font-bold text-red-600">${claim.quantity}</p>
-                        </div>
-                        <div class="bg-gray-50 p-3 rounded">
-                            <p class="text-xs text-gray-500">Status</p>
-                            ${getStatusBadge(claim.status)}
-                        </div>
-                    </div>
-                    <div class="bg-gray-50 p-3 rounded">
-                        <p class="text-xs text-gray-500">Issue Type</p>
-                        ${getIssueBadge(claim.issue_type)}
-                    </div>
-                    ${claim.description ? `
-                        <div class="bg-gray-50 p-3 rounded">
-                            <p class="text-xs text-gray-500">Description</p>
-                            <p class="text-sm">${escapeHtml(claim.description)}</p>
-                        </div>
-                    ` : ''}
-                    <div class="bg-gray-50 p-3 rounded">
-                        <p class="text-xs text-gray-500">Created</p>
-                        <p class="text-sm">${formatDate(claim.created_at)}</p>
-                    </div>
-                    ${claim.updated_at ? `
-                        <div class="bg-gray-50 p-3 rounded">
-                            <p class="text-xs text-gray-500">Last Updated</p>
-                            <p class="text-sm">${formatDate(claim.updated_at)}</p>
-                        </div>
-                    ` : ''}
-                    <div class="bg-[#E8F5E9] p-3 rounded border border-[#C8E6C9] text-[#1B5E20]">
-                        <p class="text-xs">💡 Claimed items are removed from good stock. Resolving marks the claim as complete without restoring stock. Deleting restores stock.</p>
-                    </div>
+                    <div class="cp-flow">${n.original} total → ${n.sold} sold → ${n.physical} physical → ${n.qty} claimed → ${n.good} good</div>
                 </div>
-            `;
-            document.getElementById('viewClaimModal').classList.remove('hidden');
+                <div class="cp-two">
+                    <div class="cp-box"><div class="k">Quantity Claimed</div><div class="v" style="color:var(--cp-red)">${n.qty}</div></div>
+                    <div class="cp-box"><div class="k">Status</div><div class="v">${statusBadge(claim.status, isTemp(claim.id))}</div></div>
+                </div>
+                <div class="cp-box"><div class="k">Issue Type</div><div class="v">${issueBadge(claim.issue_type)}</div></div>
+                ${claim.description ? `<div class="cp-box"><div class="k">Description</div><div style="margin-top:.2rem">${escapeHtml(claim.description)}</div></div>` : ''}
+                <div class="cp-box"><div class="k">Created</div><div style="margin-top:.2rem">${escapeHtml(formatDate(claim.created_at))}</div></div>
+                ${claim.updated_at ? `<div class="cp-box"><div class="k">Last Updated</div><div style="margin-top:.2rem">${escapeHtml(formatDate(claim.updated_at))}</div></div>` : ''}
+                <div class="cp-note">💡 Claimed items are removed from good stock. Resolving marks the claim as complete without restoring stock. Deleting restores stock.</div>`;
+            $('viewClaimModal').classList.remove('hidden');
         }
+        function closeViewClaimModal() { $('viewClaimModal').classList.add('hidden'); }
 
-        function closeViewClaimModal() {
-            document.getElementById('viewClaimModal').classList.add('hidden');
-        }
-
-        // ---------- Resolve claim (offline-aware) ----------
+        // ---------- Resolve ----------
         async function resolveClaim(claimId) {
+            const claim = findClaim(claimId);
+            if (!claim) return;
+            if (isTemp(claimId)) { alert('This claim has not been synced yet. Reconnect first, then resolve it.'); return; }
             if (!confirm('Mark this claim as resolved? The claimed items will remain deducted from stock.')) return;
 
             if (!navigator.onLine) {
-                await savePendingClaimOperation('claims', 'resolve', claimId, { claimId });
-                alert('📶 You are offline. The resolution will be synced when you reconnect.');
-                const claim = currentClaims.find(c => c.id === claimId);
-                if (claim) {
-                    claim.status = 'resolved';
-                    if (db) await db.claims.put(claim);
-                    applyFilters();
-                    updateSummary();
-                }
-                updatePendingBadge();
+                if (!(await savePendingClaimOperation('claims', 'resolve', claim.id, { claimId: claim.id }))) return;
+                claim.status = 'resolved';
+                if (hasDb()) { try { await db.claims.put(claim); } catch (e) {} }
+                applyFilters(); updateSummary();
+                toast('📶 Offline – resolution will sync when you reconnect.');
                 return;
             }
-
             try {
-                const res = await fetch(`/api/claims/${claimId}/resolve`, { method: 'POST' });
-                const data = await res.json();
+                const res = await fetch(`/api/claims/${claim.id}/resolve`, { method: 'POST', credentials: 'same-origin' });
+                const data = await res.json().catch(() => ({ success: res.ok, error: 'HTTP ' + res.status }));
                 if (data.success) {
-                    alert('✅ Claim resolved successfully!');
-                    const pending = await getPendingClaimOps();
-                    for (const op of pending) {
-                        if (op.operation === 'resolve' && op.record_id === claimId) {
-                            await deletePendingOp(op.id);
-                        }
-                    }
+                    toast('✅ Claim resolved successfully!');
+                    await removePendingOps(op => op.operation === 'resolve' && String(op.record_id) === String(claim.id));
                     await refreshClaimsFromAPI();
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            } catch (error) {
-                alert('Failed to resolve claim: ' + error.message);
-            }
+                } else alert('Error: ' + data.error);
+            } catch (error) { alert('Failed to resolve claim: ' + error.message); }
         }
 
-        // ---------- Delete claim (offline-aware) ----------
+        // ---------- Delete ----------
         async function deleteClaim(claimId) {
-            const claim = currentClaims.find(c => c.id === claimId);
+            const claim = findClaim(claimId);
             if (!claim) return;
 
-            const message = claim.status === 'resolved' 
+            // A claim that only exists locally: just cancel its pending "add"
+            if (isTemp(claimId)) {
+                if (!confirm('Discard this unsynced claim?')) return;
+                await removePendingOps(op => String(op.record_id) === String(claimId));
+                currentClaims = currentClaims.filter(c => String(c.id) !== String(claimId));
+                if (hasDb()) { try { await db.claims.delete(claimId); } catch (e) {} }
+                applyFilters(); updateSummary();
+                return;
+            }
+
+            const msg = claim.status === 'resolved'
                 ? `⚠️ This claim is resolved. Deleting it will restore ${claim.quantity} units to inventory.\n\nContinue?`
                 : `⚠️ Are you sure you want to delete this claim? This will restore ${claim.quantity} units to inventory.\n\nContinue?`;
-            if (!confirm(message)) return;
+            if (!confirm(msg)) return;
 
             if (!navigator.onLine) {
-                await savePendingClaimOperation('claims', 'delete', claimId, { claimId });
-                alert('📶 You are offline. The deletion will be synced when you reconnect.');
-                currentClaims = currentClaims.filter(c => c.id !== claimId);
-                if (db) {
-                    await db.claims.delete(claimId);
-                }
-                applyFilters();
-                updateSummary();
-                updatePendingBadge();
+                if (!(await savePendingClaimOperation('claims', 'delete', claim.id, { claimId: claim.id }))) return;
+                currentClaims = currentClaims.filter(c => String(c.id) !== String(claim.id));
+                if (hasDb()) { try { await db.claims.delete(claim.id); } catch (e) {} }
+                applyFilters(); updateSummary();
+                toast('📶 Offline – deletion will sync when you reconnect.');
                 return;
             }
-
             try {
-                const res = await fetch(`/api/claims/${claimId}`, { method: 'DELETE' });
-                const data = await res.json();
+                const res = await fetch(`/api/claims/${claim.id}`, { method: 'DELETE', credentials: 'same-origin' });
+                const data = await res.json().catch(() => ({ success: res.ok, error: 'HTTP ' + res.status }));
                 if (data.success) {
-                    alert(`✅ Claim deleted successfully. ${claim.quantity} units restored to inventory.`);
-                    const pending = await getPendingClaimOps();
-                    for (const op of pending) {
-                        if (op.operation === 'delete' && op.record_id === claimId) {
-                            await deletePendingOp(op.id);
-                        }
-                    }
+                    toast(`✅ Claim deleted. ${claim.quantity} units restored to inventory.`);
+                    await removePendingOps(op => op.operation === 'delete' && String(op.record_id) === String(claim.id));
                     await refreshClaimsFromAPI();
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            } catch (error) {
-                alert('Failed to delete claim: ' + error.message);
-            }
+                } else alert('Error: ' + data.error);
+            } catch (error) { alert('Failed to delete claim: ' + error.message); }
         }
 
-        // ---------- Edit claim ----------
+        // ---------- New / Edit modal ----------
+        function resetModalFields() {
+            $('claimIssueType').value = 'Damaged';
+            $('claimQuantity').value = '';
+            $('claimQuantity').removeAttribute('max');
+            $('claimDescription').value = '';
+            $('claimProductSearch').value = '';
+            $('selectedProductDisplay').classList.add('hidden');
+            $('batchSelectionContainer').classList.add('hidden');
+            $('claimSearchResults').classList.add('hidden');
+            $('claimBatchSelect').innerHTML = '<option value="">Select a batch...</option>';
+            $('batchInfoDisplay').classList.add('hidden');
+            $('stockImpact').classList.add('hidden');
+            selectedProduct = null; selectedBatch = null; searchResultsCache = [];
+        }
+
+        function openNewClaimModal() {
+            editClaimId = null; editOriginal = null;
+            $('claimModalTitle').textContent = '🔧 New Claim';
+            $('saveClaimBtn').textContent = 'Save Claim';
+            resetModalFields();
+            $('claimModal').classList.remove('hidden');
+        }
+
         function editClaim(claimId) {
-            const claim = currentClaims.find(c => c.id === claimId);
-            if (!claim) {
-                alert('Claim not found');
-                return;
-            }
-
-            editClaimId = claimId;
-            document.getElementById('claimModalTitle').textContent = '✏️ Edit Claim';
-            document.getElementById('saveClaimBtn').textContent = 'Update Claim';
-
-            document.getElementById('claimIssueType').value = claim.issue_type;
-            document.getElementById('claimQuantity').value = claim.quantity;
-            document.getElementById('claimDescription').value = claim.description || '';
+            const claim = findClaim(claimId);
+            if (!claim) { alert('Claim not found'); return; }
+            resetModalFields();
+            editClaimId = claim.id;
+            editOriginal = claim;
+            $('claimModalTitle').textContent = '✏️ Edit Claim';
+            $('saveClaimBtn').textContent = 'Update Claim';
+            $('claimIssueType').value = claim.issue_type;
+            $('claimQuantity').value = claim.quantity;
+            $('claimDescription').value = claim.description || '';
 
             selectedProduct = {
-                id: claim.product_id,
-                name: claim.product_name,
-                brand: claim.brand,
-                category: claim.category,
-                stock: claim.remaining_good + claim.quantity
+                id: claim.product_id, name: claim.product_name, brand: claim.brand, category: claim.category,
+                stock: (claim.remaining_good || 0) + (parseInt(claim.quantity) || 0)
             };
             displaySelectedProduct(selectedProduct);
-
-            document.getElementById('batchSelectionContainer').classList.remove('hidden');
             loadBatchesForProduct(claim.product_id, claim.batch_id);
-
-            document.getElementById('claimModal').classList.remove('hidden');
-        }
-
-        // ---------- New claim ----------
-        function openNewClaimModal() {
-            editClaimId = null;
-            document.getElementById('claimModalTitle').textContent = '🔧 New Claim';
-            document.getElementById('saveClaimBtn').textContent = 'Save Claim';
-            document.getElementById('claimIssueType').value = 'Damaged';
-            document.getElementById('claimQuantity').value = '';
-            document.getElementById('claimDescription').value = '';
-            document.getElementById('claimProductSearch').value = '';
-            document.getElementById('selectedProductDisplay').classList.add('hidden');
-            document.getElementById('batchSelectionContainer').classList.add('hidden');
-            document.getElementById('claimSearchResults').classList.add('hidden');
-            document.getElementById('claimBatchSelect').innerHTML = '<option value="">Select a batch...</option>';
-            document.getElementById('batchInfoDisplay').classList.add('hidden');
-            document.getElementById('stockImpact').classList.add('hidden');
-            selectedProduct = null;
-            selectedBatch = null;
-            searchResultsCache = [];
-            document.getElementById('claimModal').classList.remove('hidden');
+            $('claimModal').classList.remove('hidden');
         }
 
         function closeClaimModal() {
-            document.getElementById('claimModal').classList.add('hidden');
-            editClaimId = null;
-            selectedProduct = null;
-            selectedBatch = null;
-            searchResultsCache = [];
+            $('claimModal').classList.add('hidden');
+            editClaimId = null; editOriginal = null; selectedProduct = null; selectedBatch = null; searchResultsCache = [];
         }
 
-        // ---------- Display selected product ----------
         function displaySelectedProduct(product) {
-            const display = document.getElementById('selectedProductDisplay');
-            document.getElementById('selectedProductName').textContent = `${product.name} (${product.brand})`;
-            document.getElementById('selectedProductDetails').textContent = `Category: ${product.category || 'N/A'}`;
-            document.getElementById('selectedProductStock').textContent = product.stock || 0;
-            display.classList.remove('hidden');
+            $('selectedProductName').textContent = `${product.name} (${product.brand || ''})`;
+            $('selectedProductDetails').textContent = `Category: ${product.category || 'N/A'}`;
+            $('selectedProductStock').textContent = product.stock || 0;
+            $('selectedProductDisplay').classList.remove('hidden');
         }
 
         function clearSelectedProduct() {
-            selectedProduct = null;
-            selectedBatch = null;
-            document.getElementById('selectedProductDisplay').classList.add('hidden');
-            document.getElementById('batchSelectionContainer').classList.add('hidden');
-            document.getElementById('claimProductSearch').value = '';
-            document.getElementById('claimSearchResults').classList.add('hidden');
-            document.getElementById('claimBatchSelect').innerHTML = '<option value="">Select a batch...</option>';
-            document.getElementById('batchInfoDisplay').classList.add('hidden');
-            document.getElementById('stockImpact').classList.add('hidden');
-            searchResultsCache = [];
+            selectedProduct = null; selectedBatch = null; searchResultsCache = [];
+            $('selectedProductDisplay').classList.add('hidden');
+            $('batchSelectionContainer').classList.add('hidden');
+            $('claimProductSearch').value = '';
+            $('claimSearchResults').classList.add('hidden');
+            $('claimBatchSelect').innerHTML = '<option value="">Select a batch...</option>';
+            $('batchInfoDisplay').classList.add('hidden');
+            $('stockImpact').classList.add('hidden');
         }
 
-        // ---------- Search products (group-filtered) ----------
+        // Good stock you may still claim from this batch (when editing, your own claim is added back)
+        function availableForClaim(batch) {
+            let good = (batch.remaining_quantity || 0) - (batch.claimed_quantity || 0);
+            if (editOriginal && String(editOriginal.batch_id) === String(batch.batch_id)) good += parseInt(editOriginal.quantity) || 0;
+            return Math.max(good, 0);
+        }
+
+        // ---------- Product / batch lookup (API first, Dexie fallback → works offline) ----------
+        async function dexieSearchProducts(keyword) {
+            if (!hasDb()) return [];
+            try {
+                const k = keyword.toLowerCase();
+                const all = await db.products.toArray();
+                return all
+                    .filter(p => isInGroup(p.category) && [p.name, p.brand, p.category].join(' ').toLowerCase().includes(k))
+                    .slice(0, 25)
+                    .map(p => ({ id: p.product_id || p.id, name: p.name, brand: p.brand || '', category: p.category || '', stock: p.stock || 0 }));
+            } catch (e) { return []; }
+        }
+        async function dexieBatches(productId) {
+            if (!hasDb()) return [];
+            try {
+                const rows = await db.batches.where('product_id').equals(productId).toArray();
+                return rows.map(b => ({
+                    batch_id: b.id, quantity: b.quantity, remaining_quantity: b.remaining_quantity || 0,
+                    claimed_quantity: b.claimed_quantity || 0, selling_price: b.selling_price || 0, cost_price: b.cost_price || 0
+                }));
+            } catch (e) { return []; }
+        }
+
         async function searchProducts(keyword) {
-            if (!keyword || keyword.length < 2) {
-                document.getElementById('claimSearchResults').classList.add('hidden');
-                searchResultsCache = [];
+            const box = $('claimSearchResults');
+            if (!keyword || keyword.length < 2) { box.classList.add('hidden'); searchResultsCache = []; return; }
+
+            let results = null;
+            if (navigator.onLine) {
+                try {
+                    const url = `/api/claims/search?q=${encodeURIComponent(keyword)}` + (GROUP === 'all' ? '' : `&group=${GROUP}`);
+                    const res = await fetch(url, { credentials: 'same-origin' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data.success) results = (data.products || []).filter(p => isInGroup(p.category));
+                    }
+                } catch (e) { console.warn('Product search failed, using offline cache', e); }
+            }
+            if (results === null) results = await dexieSearchProducts(keyword);
+            searchResultsCache = results;
+
+            box.innerHTML = results.length
+                ? results.map(p => `
+                    <div class="cp-result" data-product-id="${escapeHtml(p.id)}">
+                        <strong>${escapeHtml(p.name)}</strong>
+                        <span>${escapeHtml(p.brand)} | ${escapeHtml(p.category)} | Stock: ${escapeHtml(p.stock)}</span>
+                    </div>`).join('')
+                : `<div class="cp-result" style="cursor:default"><span>No ${escapeHtml(GROUP_LABEL)} products found</span></div>`;
+            box.classList.remove('hidden');
+        }
+
+        $('claimSearchResults').addEventListener('click', e => {
+            const row = e.target.closest('[data-product-id]');
+            if (!row) return;
+            const product = searchResultsCache.find(p => String(p.id) === row.dataset.productId);
+            if (!product) return;
+            selectedProduct = product;
+            selectedBatch = null;
+            displaySelectedProduct(product);
+            $('claimSearchResults').classList.add('hidden');
+            loadBatchesForProduct(product.id);
+        });
+
+        async function loadBatchesForProduct(productId, selectedBatchId = null) {
+            let batches = null;
+            if (navigator.onLine) {
+                try {
+                    const res = await fetch(`/api/claims/product/${productId}/batches`, { credentials: 'same-origin' });
+                    if (res.ok) { const data = await res.json(); if (data.success) batches = data.batches || []; }
+                } catch (e) { console.warn('Batch load failed, using offline cache', e); }
+            }
+            if (batches === null) batches = await dexieBatches(productId);
+
+            const select = $('claimBatchSelect');
+            if (!batches.length) {
+                $('batchSelectionContainer').classList.add('hidden');
+                select.innerHTML = '<option value="">No batches available</option>';
                 return;
             }
 
-            try {
-                const url = GROUP === 'all'
-                    ? `/api/claims/search?q=${encodeURIComponent(keyword)}`
-                    : `/api/claims/search?q=${encodeURIComponent(keyword)}&group=${GROUP}`;
-                const res = await fetch(url);
-                const data = await res.json();
+            select.innerHTML = '<option value="">Select a batch...</option>';
+            batches.forEach(batch => {
+                const option = document.createElement('option');
+                option.value = batch.batch_id;
+                option.textContent = `#${batch.batch_id} - ${availableForClaim(batch)} good - ₵${(batch.selling_price || 0).toFixed(2)}`;
+                option.dataset.batchData = JSON.stringify(batch);
+                if (selectedBatchId !== null && String(batch.batch_id) === String(selectedBatchId)) option.selected = true;
+                select.appendChild(option);
+            });
+            $('batchSelectionContainer').classList.remove('hidden');
 
-                // Client-side group filter (safety net)
-                searchResultsCache = data.success
-                    ? (data.products || []).filter(p => isInGroup(p.category))
-                    : [];
+            if (selectedBatchId !== null) {
+                const batch = batches.find(b => String(b.batch_id) === String(selectedBatchId));
+                if (batch) { selectedBatch = batch; showBatchInfo(batch); updateStockImpact(batch); }
+            }
 
-                if (searchResultsCache.length > 0) {
-                    const results = document.getElementById('claimSearchResults');
-                    results.innerHTML = searchResultsCache.map(p => `
-                        <div class="px-3 py-2 hover:bg-[#E8F5E9] cursor-pointer border-b" onclick="selectProduct(${p.id})">
-                            <div class="font-medium text-[#1B5E20]">${escapeHtml(p.name)}</div>
-                            <div class="text-xs text-gray-500">${escapeHtml(p.brand)} | ${escapeHtml(p.category)} | Stock: ${p.stock}</div>
-                        </div>
-                    `).join('');
-                    results.classList.remove('hidden');
+            select.onchange = function () {
+                if (this.value) {
+                    const batch = JSON.parse(this.options[this.selectedIndex].dataset.batchData);
+                    selectedBatch = batch;
+                    $('claimQuantity').max = availableForClaim(batch);
+                    showBatchInfo(batch);
+                    updateStockImpact(batch);
                 } else {
-                    document.getElementById('claimSearchResults').innerHTML = `
-                        <div class="px-3 py-2 text-gray-500">No ${GROUP_LABEL} products found</div>
-                    `;
-                    document.getElementById('claimSearchResults').classList.remove('hidden');
+                    selectedBatch = null;
+                    $('batchInfoDisplay').classList.add('hidden');
+                    $('stockImpact').classList.add('hidden');
                 }
-            } catch (error) {
-                console.error('Search error:', error);
-            }
+            };
         }
 
-        // ---------- Select product ----------
-        function selectProduct(productId) {
-            const product = searchResultsCache.find(p => p.id === productId);
-
-            if (product) {
-                selectedProduct = product;
-                displaySelectedProduct(product);
-                document.getElementById('claimSearchResults').classList.add('hidden');
-                loadBatchesForProduct(productId);
-            }
-        }
-
-        // ---------- Load batches for product ----------
-        async function loadBatchesForProduct(productId, selectedBatchId = null) {
-            try {
-                const res = await fetch(`/api/claims/product/${productId}/batches`);
-                const data = await res.json();
-                if (data.success && data.batches.length > 0) {
-                    const select = document.getElementById('claimBatchSelect');
-                    select.innerHTML = '<option value="">Select a batch...</option>';
-                    data.batches.forEach(batch => {
-                        const option = document.createElement('option');
-                        option.value = batch.batch_id;
-                        const goodStock = batch.remaining_quantity - (batch.claimed_quantity || 0);
-                        const label = `#${batch.batch_id} - ${goodStock} good - ₵${batch.selling_price.toFixed(2)}`;
-                        option.textContent = label;
-                        if (selectedBatchId && batch.batch_id === selectedBatchId) {
-                            option.selected = true;
-                        }
-                        option.dataset.batchData = JSON.stringify(batch);
-                        select.appendChild(option);
-                    });
-                    document.getElementById('batchSelectionContainer').classList.remove('hidden');
-
-                    if (selectedBatchId) {
-                        const batch = data.batches.find(b => b.batch_id === selectedBatchId);
-                        if (batch) {
-                            showBatchInfo(batch);
-                            updateStockImpact(batch);
-                        }
-                    }
-
-                    select.onchange = function() {
-                        if (this.value) {
-                            const batchData = JSON.parse(this.options[this.selectedIndex].dataset.batchData);
-                            showBatchInfo(batchData);
-                            selectedBatch = batchData;
-                            const goodStock = batchData.remaining_quantity - (batchData.claimed_quantity || 0);
-                            document.getElementById('claimQuantity').max = goodStock;
-                            updateStockImpact(batchData);
-                        } else {
-                            document.getElementById('batchInfoDisplay').classList.add('hidden');
-                            document.getElementById('stockImpact').classList.add('hidden');
-                            selectedBatch = null;
-                        }
-                    };
-                } else {
-                    document.getElementById('batchSelectionContainer').classList.add('hidden');
-                    document.getElementById('claimBatchSelect').innerHTML = '<option value="">No batches available</option>';
-                }
-            } catch (error) {
-                console.error('Error loading batches:', error);
-            }
-        }
-
-        // ---------- Show batch info ----------
         function showBatchInfo(batch) {
-            const display = document.getElementById('batchInfoDisplay');
-            const goodStock = batch.remaining_quantity - (batch.claimed_quantity || 0);
+            const display = $('batchInfoDisplay');
+            const claimed = batch.claimed_quantity || 0;
             display.innerHTML = `
-                <span class="font-medium">Batch #${batch.batch_id}</span>
-                | Total: ${batch.quantity || batch.remaining_quantity + (batch.claimed_quantity || 0)}
-                | ✅ Good: ${goodStock}
-                | 💰 Price: ₵${batch.selling_price.toFixed(2)}
-                ${batch.claimed_quantity > 0 ? `<span class="text-orange-500 ml-2">📌 Claimed: ${batch.claimed_quantity}</span>` : ''}
-            `;
+                <strong>Batch #${escapeHtml(batch.batch_id)}</strong>
+                | Total: ${batch.quantity || ((batch.remaining_quantity || 0) + claimed)}
+                | ✅ Good: ${availableForClaim(batch)}
+                | 💰 Price: ₵${(batch.selling_price || 0).toFixed(2)}
+                ${claimed > 0 ? `<span style="color:var(--cp-amber)"> | 📌 Claimed: ${claimed}</span>` : ''}`;
             display.classList.remove('hidden');
         }
 
-        // ---------- Update stock impact ----------
         function updateStockImpact(batch) {
-            const container = document.getElementById('stockImpact');
-            const currentStock = document.getElementById('currentStockDisplay');
-            const afterStock = document.getElementById('afterStockDisplay');
-
-            const goodStock = batch.remaining_quantity - (batch.claimed_quantity || 0);
-            currentStock.textContent = goodStock;
-
-            const quantityInput = document.getElementById('claimQuantity');
-            quantityInput.oninput = function() {
-                const qty = parseInt(this.value) || 0;
-                const newStock = goodStock - qty;
-                afterStock.textContent = newStock >= 0 ? newStock : 0;
-                afterStock.className = `font-bold ${newStock >= 0 ? 'text-green-600' : 'text-red-600'}`;
+            const available = availableForClaim(batch);
+            const input = $('claimQuantity');
+            const after = $('afterStockDisplay');
+            $('currentStockDisplay').textContent = available;
+            const paint = () => {
+                const left = available - (parseInt(input.value) || 0);
+                after.textContent = Math.max(left, 0);
+                after.style.color = left >= 0 ? 'var(--cp-ok)' : 'var(--cp-red)';
             };
-
-            const qty = parseInt(quantityInput.value) || 0;
-            const newStock = goodStock - qty;
-            afterStock.textContent = newStock >= 0 ? newStock : 0;
-            afterStock.className = `font-bold ${newStock >= 0 ? 'text-green-600' : 'text-red-600'}`;
-
-            container.classList.remove('hidden');
+            input.oninput = paint;
+            paint();
+            $('stockImpact').classList.remove('hidden');
         }
 
-        // ---------- Save claim (offline-aware) ----------
+        // ---------- Save (new / edit, online / offline) ----------
         async function saveClaim() {
-            if (!selectedProduct) {
-                alert('Please search and select a product.');
-                return;
-            }
-
-            const batchSelect = document.getElementById('claimBatchSelect');
-            if (!batchSelect.value) {
-                alert('Please select a batch.');
-                return;
-            }
-
-            const quantity = parseInt(document.getElementById('claimQuantity').value);
-            if (!quantity || quantity < 1) {
-                alert('Please enter a valid quantity.');
-                return;
-            }
+            if (!selectedProduct) { alert('Please search and select a product.'); return; }
+            const batchSelect = $('claimBatchSelect');
+            if (!batchSelect.value) { alert('Please select a batch.'); return; }
+            const quantity = parseInt($('claimQuantity').value);
+            if (!quantity || quantity < 1) { alert('Please enter a valid quantity.'); return; }
 
             if (selectedBatch) {
-                const goodStock = selectedBatch.remaining_quantity - (selectedBatch.claimed_quantity || 0);
-                if (quantity > goodStock) {
-                    alert(`⚠️ You cannot claim more than the available good stock (${goodStock}).`);
-                    return;
-                }
+                const available = availableForClaim(selectedBatch);
+                if (quantity > available) { alert(`⚠️ You cannot claim more than the available good stock (${available}).`); return; }
             }
-
-            const issueType = document.getElementById('claimIssueType').value;
-            const description = document.getElementById('claimDescription').value.trim();
 
             const payload = {
                 product_id: selectedProduct.id,
@@ -1007,174 +867,129 @@
                 product_name: selectedProduct.name,
                 brand: selectedProduct.brand || '',
                 category: selectedProduct.category || '',
-                issue_type: issueType,
-                description: description,
-                quantity: quantity
+                issue_type: $('claimIssueType').value,
+                description: $('claimDescription').value.trim(),
+                quantity
             };
 
+            // ----- OFFLINE -----
             if (!navigator.onLine) {
-                const tempId = 'temp_' + Date.now();
-                await savePendingClaimOperation('claims', 'add', tempId, payload);
-                const newClaim = {
-                    id: tempId,
-                    product_name: selectedProduct.name,
-                    brand: selectedProduct.brand,
-                    category: selectedProduct.category,
-                    batch_id: parseInt(batchSelect.value),
-                    issue_type: issueType,
-                    description: description,
-                    quantity: quantity,
-                    status: 'active',
-                    created_at: new Date().toISOString(),
-                    is_faulty: false,
-                    batch_stock: selectedBatch.remaining_quantity,
-                    remaining_good: selectedBatch.remaining_quantity - quantity,
-                    batch_original: selectedBatch.quantity || selectedBatch.remaining_quantity + (selectedBatch.claimed_quantity || 0)
-                };
-                if (db) {
-                    await db.claims.put(newClaim);
+                if (editClaimId) {
+                    if (isTemp(editClaimId)) {
+                        // still only local: rewrite its pending "add" payload
+                        const ops = (await getPendingClaimOps()).filter(op => String(op.record_id) === String(editClaimId) && op.operation === 'add');
+                        for (const op of ops) { try { await db.pending_ops.update(op.id, { payload }); } catch (e) {} }
+                    } else if (!(await savePendingClaimOperation('claims', 'update', editClaimId, payload))) return;
+
+                    const claim = findClaim(editClaimId);
+                    if (claim) {
+                        Object.assign(claim, { issue_type: payload.issue_type, description: payload.description, quantity, batch_id: payload.batch_id,
+                            updated_at: new Date().toISOString() });
+                        if (hasDb()) { try { await db.claims.put(claim); } catch (e) {} }
+                    }
+                } else {
+                    const tempId = 'temp_' + Date.now();
+                    if (!(await savePendingClaimOperation('claims', 'add', tempId, payload))) return;
+                    const b = selectedBatch || {};
+                    const newClaim = {
+                        id: tempId, product_id: payload.product_id, product_name: payload.product_name, brand: payload.brand, category: payload.category,
+                        batch_id: payload.batch_id, issue_type: payload.issue_type, description: payload.description, quantity,
+                        status: 'active', created_at: new Date().toISOString(), is_faulty: false,
+                        batch_stock: b.remaining_quantity || 0,
+                        remaining_good: Math.max((b.remaining_quantity || 0) - (b.claimed_quantity || 0) - quantity, 0),
+                        batch_original: b.quantity || ((b.remaining_quantity || 0) + (b.claimed_quantity || 0))
+                    };
+                    if (hasDb()) { try { await db.claims.put(newClaim); } catch (e) {} }
+                    currentClaims.push(newClaim);
                 }
-                currentClaims.push(newClaim);
-                applyFilters();
-                updateSummary();
-                updatePendingBadge();
-                alert('📶 You are offline. The claim will be saved and synced when you reconnect.');
+                applyFilters(); updateSummary();
+                toast('📶 Offline – the claim is saved and will sync when you reconnect.');
                 closeClaimModal();
                 return;
             }
 
+            // ----- ONLINE -----
+            const editing = !!editClaimId;
+            if (editing && isTemp(editClaimId)) { alert('This claim has not been synced yet. Please wait for sync, then edit it.'); return; }
             try {
-                let url = '/api/claims';
-                let method = 'POST';
-                if (editClaimId) {
-                    url = `/api/claims/${editClaimId}`;
-                    method = 'PUT';
-                }
-
-                const res = await fetch(url, {
-                    method: method,
+                const res = await fetch(editing ? `/api/claims/${editClaimId}` : '/api/claims', {
+                    method: editing ? 'PUT' : 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
                     body: JSON.stringify(payload)
                 });
-
-                const data = await res.json();
+                const data = await res.json().catch(() => ({ success: res.ok, error: 'HTTP ' + res.status }));
                 if (data.success) {
-                    alert(editClaimId ? '✅ Claim updated successfully!' : '✅ Claim created successfully!');
-                    if (editClaimId) {
-                        const pending = await getPendingClaimOps();
-                        for (const op of pending) {
-                            if (op.operation === 'update' && op.record_id === editClaimId) {
-                                await deletePendingOp(op.id);
-                            }
-                        }
-                    }
+                    toast(editing ? '✅ Claim updated successfully!' : '✅ Claim created successfully!');
+                    if (editing) await removePendingOps(op => op.operation === 'update' && String(op.record_id) === String(editClaimId));
                     closeClaimModal();
                     await refreshClaimsFromAPI();
-                } else {
-                    alert('Error: ' + data.error);
-                }
-            } catch (error) {
-                alert('Failed to save claim: ' + error.message);
-            }
+                } else alert('Error: ' + data.error);
+            } catch (error) { alert('Failed to save claim: ' + error.message); }
         }
 
-        // ---------- Sync pending claims ----------
+        // ---------- Sync pending operations ----------
         async function syncPendingClaims() {
-            const pending = await getPendingClaimOps();
-            if (pending.length === 0) return;
-
-            let synced = 0;
-            for (const op of pending) {
-                try {
-                    let url = '';
-                    let method = '';
-                    let body = null;
-
-                    if (op.operation === 'add') {
-                        url = '/api/claims';
-                        method = 'POST';
-                        body = op.payload;
-                    } else if (op.operation === 'update') {
-                        url = `/api/claims/${op.record_id}`;
-                        method = 'PUT';
-                        body = op.payload;
-                    } else if (op.operation === 'delete') {
-                        url = `/api/claims/${op.record_id}`;
-                        method = 'DELETE';
-                    } else if (op.operation === 'resolve') {
-                        url = `/api/claims/${op.record_id}/resolve`;
-                        method = 'POST';
-                    } else {
-                        continue;
+            if (syncing) return;
+            syncing = true;
+            try {
+                const pending = (await getPendingClaimOps()).filter(op => (op.attempts || 0) < 5);
+                let synced = 0, failed = 0;
+                for (const op of pending) {
+                    let url = '', method = '', body = null;
+                    if (op.operation === 'add')          { url = '/api/claims'; method = 'POST'; body = op.payload; }
+                    else if (op.operation === 'update')  { url = `/api/claims/${op.record_id}`; method = 'PUT'; body = op.payload; }
+                    else if (op.operation === 'delete')  { url = `/api/claims/${op.record_id}`; method = 'DELETE'; }
+                    else if (op.operation === 'resolve') { url = `/api/claims/${op.record_id}/resolve`; method = 'POST'; }
+                    else continue;
+                    try {
+                        const res = await fetch(url, {
+                            method, credentials: 'same-origin',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: body ? JSON.stringify(body) : undefined
+                        });
+                        if (res.ok) { await db.pending_ops.update(op.id, { synced: 1 }); synced++; }
+                        else { await db.pending_ops.update(op.id, { attempts: (op.attempts || 0) + 1 }); failed++; }
+                    } catch (e) {
+                        try { await db.pending_ops.update(op.id, { attempts: (op.attempts || 0) + 1 }); } catch (e2) {}
+                        failed++;
                     }
-
-                    const res = await fetch(url, {
-                        method: method,
-                        headers: { 'Content-Type': 'application/json' },
-                        body: body ? JSON.stringify(body) : undefined
-                    });
-                    if (res.ok) {
-                        await markPendingSynced(op.id);
-                        synced++;
-                    } else {
-                        await db.pending_ops.update(op.id, { attempts: (op.attempts || 0) + 1 });
-                    }
-                } catch (e) {
-                    console.warn('Failed to sync pending claim operation', e);
-                    await db.pending_ops.update(op.id, { attempts: (op.attempts || 0) + 1 });
                 }
-            }
-
-            if (synced > 0) {
-                console.log(`✅ ${synced} pending claim operations synced.`);
-                await refreshClaimsFromAPI();
-                updatePendingBadge();
-            }
+                if (synced) { toast(`✅ ${synced} offline change${synced !== 1 ? 's' : ''} synced.`); await refreshClaimsFromAPI(); }
+                if (failed) toast(`${failed} offline change${failed !== 1 ? 's' : ''} could not be synced yet – will retry.`, true);
+                refreshPendingBadge();
+            } finally { syncing = false; }
         }
 
-        // ---------- Event listeners ----------
-        loadClaims();
-        updateOfflineBanner();
-        updatePendingBadge();
-
-        if (navigator.onLine) {
-            syncPendingClaims();
-        }
-
-        document.getElementById('newClaimBtn').addEventListener('click', openNewClaimModal);
-        document.getElementById('saveClaimBtn').addEventListener('click', saveClaim);
-
-        document.getElementById('claimModal').addEventListener('click', function(e) {
-            if (e.target === this) closeClaimModal();
+        // ---------- Events ----------
+        $('newClaimBtn').addEventListener('click', openNewClaimModal);
+        $('saveClaimBtn').addEventListener('click', saveClaim);
+        $('claimModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeClaimModal(); });
+        $('viewClaimModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeViewClaimModal(); });
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            if (!$('viewClaimModal').classList.contains('hidden')) closeViewClaimModal();
+            else if (!$('claimModal').classList.contains('hidden')) closeClaimModal();
         });
-        document.getElementById('viewClaimModal').addEventListener('click', function(e) {
-            if (e.target === this) closeViewClaimModal();
+        document.addEventListener('click', e => {      // close the product dropdown when clicking elsewhere
+            if (!e.target.closest('#claimSearchResults') && e.target.id !== 'claimProductSearch') $('claimSearchResults').classList.add('hidden');
         });
 
-        document.getElementById('claimProductSearch').addEventListener('input', function() {
-            clearTimeout(claimProductSearchTimeout);
+        $('claimProductSearch').addEventListener('input', function () {
+            clearTimeout(searchTimer);
             const keyword = this.value.trim();
-            claimProductSearchTimeout = setTimeout(() => {
-                searchProducts(keyword);
-            }, 300);
+            searchTimer = setTimeout(() => searchProducts(keyword), 300);
         });
 
-        document.getElementById('applyFilterBtn').addEventListener('click', applyFilters);
-        document.getElementById('clearFilterBtn').addEventListener('click', function() {
-            document.getElementById('searchInput').value = '';
-            document.getElementById('statusFilter').value = 'all';
-            loadClaims();
-        });
-        document.getElementById('refreshBtn').addEventListener('click', loadClaims);
-        document.getElementById('searchInput').addEventListener('input', applyFilters);
-        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        $('applyFilterBtn').addEventListener('click', applyFilters);
+        $('clearFilterBtn').addEventListener('click', () => { $('searchInput').value = ''; $('statusFilter').value = 'all'; loadClaims(); });
+        $('refreshBtn').addEventListener('click', loadClaims);
+        $('searchInput').addEventListener('input', applyFilters);
+        $('statusFilter').addEventListener('change', applyFilters);
 
-        window.addEventListener('online', function() {
-            syncPendingClaims();
-            loadClaims();
-        });
+        window.addEventListener('online', async () => { updateOfflineBanner(); await syncPendingClaims(); loadClaims(); });
 
-        // Expose functions for inline onclick
+        // Expose for inline onclick handlers
         window.viewClaim = viewClaim;
         window.closeViewClaimModal = closeViewClaimModal;
         window.resolveClaim = resolveClaim;
@@ -1183,7 +998,14 @@
         window.openNewClaimModal = openNewClaimModal;
         window.closeClaimModal = closeClaimModal;
         window.clearSelectedProduct = clearSelectedProduct;
-        window.selectProduct = selectProduct;
+
+        // ---------- Init ----------
+        updateOfflineBanner();
+        refreshPendingBadge();
+        (async () => {
+            if (navigator.onLine) await syncPendingClaims();   // push offline changes first, then load fresh data
+            await loadClaims();
+        })();
     });
 </script>
 {% endblock %}

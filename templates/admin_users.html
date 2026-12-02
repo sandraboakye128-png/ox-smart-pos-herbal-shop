@@ -1,417 +1,491 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="flex justify-between items-center mb-6">
-    <div>
-        <h1 class="text-3xl font-bold text-[#1B5E20]">👥 User Management</h1>
-        <p class="text-sm text-gray-500 mt-1">Manage system users and their permissions</p>
+<style>
+/* ============================================================
+   ADMIN USERS — self-contained styles, scoped to .ad-page ("ad-" prefix)
+   ============================================================ */
+.ad-page {
+    --ad-green: #2E7D32;
+    --ad-head: #1B5E20;
+    --ad-surface: var(--bg-secondary, #ffffff);
+    --ad-line: rgba(128, 128, 128, 0.25);
+    --ad-tint: rgba(46, 125, 50, 0.10);
+    color: inherit; max-width: 1100px; margin: 0 auto; padding: 4px 2px 40px;
+}
+.ad-page *, .ad-page *::before, .ad-page *::after { box-sizing: border-box; }
+[data-theme="dark"] .ad-page, .dark .ad-page, .dark-theme .ad-page, .dark-mode .ad-page {
+    --ad-head: #A5D6A7; --ad-green: #43A047; --ad-tint: rgba(102, 187, 106, 0.14);
+}
+.ad-page .ad-hidden { display: none !important; }
+.ad-page .ad-muted { opacity: 0.7; }
+
+.ad-page .ad-banner {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 16px;
+    border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+    background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;
+}
+.ad-page .ad-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.ad-page .ad-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ad-page .ad-title-icon {
+    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; background: var(--ad-tint); border: 1px solid var(--ad-line);
+}
+.ad-page .ad-title h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; font-weight: 800; color: var(--ad-head); }
+.ad-page .ad-title p { margin: 2px 0 0; font-size: 0.82rem; opacity: 0.7; }
+
+.ad-page .ad-card {
+    background: var(--ad-surface); color: inherit; border: 1px solid var(--ad-line);
+    border-radius: 16px; padding: 20px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.ad-page .ad-card h2 { margin: 0 0 14px; font-size: 1.05rem; font-weight: 800; color: var(--ad-head); }
+.ad-page .ad-form { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+.ad-page .ad-field { display: flex; flex-direction: column; gap: 5px; }
+.ad-page .ad-label { font-size: 0.78rem; font-weight: 700; }
+.ad-page .ad-input, .ad-page .ad-select {
+    height: 40px; padding: 0 12px; border-radius: 10px; font-size: 0.9rem; min-width: 190px;
+    border: 1px solid var(--ad-line) !important; background: var(--ad-surface) !important; color: inherit !important;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.ad-page .ad-input:focus, .ad-page .ad-select:focus { border-color: var(--ad-green) !important; box-shadow: 0 0 0 3px rgba(46,125,50,.18); }
+.ad-page .ad-input:disabled, .ad-page .ad-select:disabled { opacity: .55; cursor: not-allowed; }
+.ad-page .ad-check { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; cursor: pointer; height: 40px; }
+.ad-page .ad-check input { width: 16px; height: 16px; accent-color: #2E7D32; }
+.ad-page .ad-formmsg { margin-top: 10px; font-size: .85rem; font-weight: 600; min-height: 1.2em; }
+.ad-page .ad-formmsg.ok { color: var(--ad-green); }
+.ad-page .ad-formmsg.err { color: #DC2626; }
+
+.ad-page .ad-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 16px;
+    border-radius: 10px; border: 0 !important; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    text-decoration: none !important; transition: filter .15s, transform .1s, opacity .15s;
+}
+.ad-page .ad-btn:hover { filter: brightness(1.08); }
+.ad-page .ad-btn:active { transform: translateY(1px); }
+.ad-page .ad-btn:disabled, .ad-page .ad-btn.ad-disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.ad-page .ad-btn-sm { height: 32px; padding: 0 12px; font-size: .78rem; }
+.ad-page .ad-btn-primary { background: #2E7D32 !important; color: #fff !important; }
+.ad-page .ad-btn-danger { background: #DC2626 !important; color: #fff !important; }
+.ad-page .ad-btn-amber { background: #D97706 !important; color: #fff !important; }
+.ad-page .ad-btn-gray { background: #6B7280 !important; color: #fff !important; }
+.ad-page .ad-btn-ghost { background: rgba(128,128,128,.16) !important; color: inherit !important; }
+
+.ad-page .ad-badge {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+    font-size: .72rem; font-weight: 800; border: 1px solid transparent;
+}
+.ad-page .ad-badge-admin { background: rgba(239,68,68,.14); color: #DC2626; border-color: rgba(239,68,68,.4); }
+.ad-page .ad-badge-user { background: rgba(46,125,50,.14); color: var(--ad-green); border-color: rgba(46,125,50,.4); }
+.ad-page .ad-badge-prot { background: rgba(217,119,6,.14); color: #D97706; border-color: rgba(217,119,6,.4); }
+.ad-page .ad-badge-you { background: rgba(128,128,128,.16); }
+
+.ad-page .ad-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.ad-page .ad-tile { background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 14px; padding: 12px 16px; }
+.ad-page .ad-tile-k { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; opacity: .65; }
+.ad-page .ad-tile-v { font-size: 1.6rem; font-weight: 900; color: var(--ad-head); line-height: 1.2; }
+
+.ad-page .ad-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.ad-page .ad-search { position: relative; }
+.ad-page .ad-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: .8rem; opacity: .55; pointer-events: none; }
+.ad-page .ad-search .ad-input { padding-left: 34px; width: 260px; max-width: 100%; }
+.ad-page .ad-pill { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid var(--ad-line); }
+.ad-page .ad-src-live { background: rgba(46,125,50,.14); color: var(--ad-green); border-color: rgba(46,125,50,.35); }
+.ad-page .ad-src-cache { background: rgba(217,119,6,.14); color: #D97706; border-color: rgba(217,119,6,.35); }
+
+.ad-page .ad-tablewrap { background: var(--ad-surface); border: 1px solid var(--ad-line); border-radius: 16px; overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.ad-page .ad-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.ad-page .ad-table th {
+    text-align: left; padding: 12px 16px; font-size: .7rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 800;
+    background: var(--ad-tint); color: var(--ad-head); border-bottom: 1px solid var(--ad-line);
+}
+.ad-page .ad-table td { padding: 12px 16px; font-size: .88rem; border-bottom: 1px solid var(--ad-line); vertical-align: middle; color: inherit; }
+.ad-page .ad-table tbody tr:last-child td { border-bottom: 0; }
+.ad-page .ad-table tbody tr:hover td { background: var(--ad-tint); }
+.ad-page .ad-uname { font-weight: 800; }
+.ad-page .ad-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-page .ad-state { text-align: center; padding: 34px 16px; opacity: .85; }
+.ad-page .ad-state-err { color: #DC2626; opacity: 1; }
+
+.ad-page .ad-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); }
+.ad-page .ad-overlay.ad-open { display: flex; }
+.ad-page .ad-modal {
+    width: 100%; max-width: 440px; display: flex; flex-direction: column; background: var(--ad-surface); color: inherit;
+    border: 1px solid var(--ad-line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.35); overflow: hidden;
+}
+.ad-page .ad-modal-head { padding: 14px 18px; border-bottom: 1px solid var(--ad-line); }
+.ad-page .ad-modal-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ad-head); }
+.ad-page .ad-modal-body { padding: 16px 18px; }
+.ad-page .ad-msgtxt { white-space: pre-line; line-height: 1.55; font-size: .92rem; }
+.ad-page .ad-details { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ad-line); font-size: .78rem; opacity: .8; }
+.ad-page .ad-modal-foot { padding: 12px 18px; border-top: 1px solid var(--ad-line); display: flex; justify-content: flex-end; gap: 8px; }
+.ad-page .ad-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
+.ad-page .ad-toast { padding: 11px 16px; border-radius: 12px; font-size: .88rem; font-weight: 600; color: #fff; background: #2E7D32; box-shadow: 0 10px 25px rgba(0,0,0,.25); max-width: 340px; }
+.ad-page .ad-toast.ad-toast-err { background: #DC2626; }
+@media (max-width: 560px) { .ad-page .ad-search, .ad-page .ad-search .ad-input { width: 100%; } .ad-page .ad-input, .ad-page .ad-select { min-width: 0; width: 100%; } .ad-page .ad-field { flex: 1 1 100%; } }
+</style>
+
+<div id="adminUsersPage" class="ad-page">
+
+    <div id="offlineBanner" class="ad-banner ad-hidden">
+        <i class="fas fa-wifi"></i>
+        <span>You are offline – showing cached user data. Changes will be saved when you reconnect.</span>
     </div>
-    <div class="text-sm text-gray-500">
-        <span class="bg-[#E8F5E9] text-[#1B5E20] px-2 py-1 rounded font-medium">👤 You: {{ current_user.username }}</span>
-    </div>
-</div>
 
-<!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached user data. Changes will be saved when you reconnect.
-</div>
-
-<!-- Hidden input to store current user ID -->
-<input type="hidden" id="currentUserId" value="{{ current_user.id|default(0) }}">
-<input type="hidden" id="currentUsername" value="{{ current_user.username|default('') }}">
-
-<!-- Create User Form -->
-<div class="bg-white rounded-lg shadow p-6 mb-8 border border-[#E8F5E9]">
-    <h2 class="text-xl font-semibold mb-4 text-[#1B5E20]">➕ Create New User</h2>
-    <form id="createUserForm" class="flex flex-wrap gap-4 items-end">
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Username</label>
-            <input type="text" id="newUsername" required autocomplete="off"
-                   class="mt-1 px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-[#2E7D32] focus:border-[#2E7D32] outline-none w-48">
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Password</label>
-            <input type="password" id="newPassword" required autocomplete="new-password"
-                   class="mt-1 px-3 py-2 border border-gray-300 rounded-md focus:ring-1 focus:ring-[#2E7D32] focus:border-[#2E7D32] outline-none w-48">
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Role</label>
-            <select id="newRole" class="mt-1 px-3 py-2 border border-gray-300 rounded-md focus:border-[#2E7D32] outline-none">
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-            </select>
-        </div>
-        <button type="submit" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-md transition font-medium">
-            Create User
-        </button>
-    </form>
-    <div id="createMessage" class="mt-2 text-sm"></div>
-</div>
-
-<!-- Users Table -->
-<div class="bg-white rounded-lg shadow overflow-x-auto border border-[#E8F5E9]">
-    <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-[#E8F5E9]">
-            <tr>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-[#1B5E20] uppercase tracking-wider">ID</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-[#1B5E20] uppercase tracking-wider">Username</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-[#1B5E20] uppercase tracking-wider">Role</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-[#1B5E20] uppercase tracking-wider">Created At</th>
-                <th class="px-6 py-3 text-left text-xs font-semibold text-[#1B5E20] uppercase tracking-wider">Actions</th>
-            </tr>
-        </thead>
-        <tbody id="usersTableBody" class="bg-white divide-y divide-gray-200">
-            <!-- rows inserted by JS -->
-        </tbody>
-    </table>
-</div>
-
-<!-- ========== ERROR MODAL ========== -->
-<div id="errorModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
-    <div class="bg-white rounded-xl shadow-xl w-96 max-w-lg p-6 border border-[#E8F5E9]">
-        <div class="flex items-start gap-3">
-            <div class="text-3xl text-red-500">❌</div>
-            <div class="flex-1">
-                <h3 class="text-lg font-bold text-[#1B5E20]">Cannot Delete User</h3>
-                <p id="errorModalMessage" class="text-sm text-gray-700 mt-1"></p>
-                <div id="errorModalDetails" class="text-xs text-gray-500 mt-2 border-t pt-2 hidden">
-                    <strong>Details:</strong> <span id="errorModalDetailsText"></span>
-                </div>
+    <div class="ad-head">
+        <div class="ad-title">
+            <div class="ad-title-icon">👥</div>
+            <div>
+                <h1>User Management</h1>
+                <p>Manage system users and their permissions</p>
             </div>
         </div>
-        <div class="flex justify-end mt-4">
-            <button onclick="closeErrorModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded transition">
-                OK
-            </button>
+        <span class="ad-badge ad-badge-user">👤 You: {{ current_user.username }}</span>
+    </div>
+
+    <!-- Hidden inputs used by the script -->
+    <input type="hidden" id="currentUserId" value="{{ current_user.id|default(0) }}">
+    <input type="hidden" id="currentUsername" value="{{ current_user.username|default('') }}">
+
+    <!-- Summary tiles -->
+    <div class="ad-tiles">
+        <div class="ad-tile"><div class="ad-tile-k">Total users</div><div class="ad-tile-v" id="tileTotal">–</div></div>
+        <div class="ad-tile"><div class="ad-tile-k">Admins</div><div class="ad-tile-v" id="tileAdmins">–</div></div>
+        <div class="ad-tile"><div class="ad-tile-k">Regular users</div><div class="ad-tile-v" id="tileUsers">–</div></div>
+    </div>
+
+    <!-- Create user -->
+    <div class="ad-card">
+        <h2>➕ Create New User</h2>
+        <form id="createUserForm" class="ad-form" autocomplete="off">
+            <div class="ad-field">
+                <label class="ad-label" for="newUsername">Username</label>
+                <input type="text" id="newUsername" class="ad-input" required autocomplete="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="ad-field">
+                <label class="ad-label" for="newPassword">Password</label>
+                <input type="password" id="newPassword" class="ad-input" required autocomplete="new-password">
+            </div>
+            <div class="ad-field">
+                <label class="ad-label" for="newRole">Role</label>
+                <select id="newRole" class="ad-select">
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+            <label class="ad-check"><input type="checkbox" id="showNewPassword"> 👁 Show</label>
+            <button type="submit" id="createBtn" class="ad-btn ad-btn-primary">Create User</button>
+        </form>
+        <div id="createMessage" class="ad-formmsg" role="status"></div>
+    </div>
+
+    <!-- Users table -->
+    <div class="ad-toolbar">
+        <div class="ad-search">
+            <i class="fas fa-search"></i>
+            <input type="text" id="userSearch" class="ad-input" placeholder="Search users..." autocomplete="off">
+        </div>
+        <span id="sourcePill" class="ad-pill ad-src-live">● Live data</span>
+    </div>
+    <div class="ad-tablewrap">
+        <table class="ad-table">
+            <thead>
+                <tr><th>ID</th><th>Username</th><th>Role</th><th>Created At</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="usersTableBody">
+                <tr><td colspan="5" class="ad-state">Loading users...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Confirm / error dialog -->
+    <div id="adDialog" class="ad-overlay" role="alertdialog" aria-modal="true" aria-labelledby="adDialogTitle">
+        <div class="ad-modal">
+            <div class="ad-modal-head"><h3 id="adDialogTitle">Confirm</h3></div>
+            <div class="ad-modal-body">
+                <div id="adDialogMsg" class="ad-msgtxt"></div>
+                <div id="adDialogDetails" class="ad-details ad-hidden"><strong>Details:</strong> <span id="adDialogDetailsText"></span></div>
+            </div>
+            <div class="ad-modal-foot">
+                <button type="button" id="adDialogCancel" class="ad-btn ad-btn-gray">Cancel</button>
+                <button type="button" id="adDialogOk" class="ad-btn ad-btn-primary">Confirm</button>
+            </div>
         </div>
     </div>
+    <div id="adToasts" class="ad-toasts" aria-live="polite"></div>
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        console.log("DOM loaded – initializing Admin Users with Dexie");
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) banner.classList.remove('hidden');
-            else banner.classList.add('hidden');
-        }
-        window.addEventListener('online', updateOfflineBanner);
-        window.addEventListener('offline', updateOfflineBanner);
+    const $ = (id) => document.getElementById(id);
+    const currentUserId = parseInt($('currentUserId').value, 10) || 0;
+    const CACHE_KEY = 'admin_users';
+    const CACHE_MAX_AGE = 24 * 60 * 60 * 1000;
 
-        // Get the logged-in user's ID and username from hidden inputs
-        const currentUserId = parseInt(document.getElementById('currentUserId').value) || 0;
-        const currentUsername = document.getElementById('currentUsername').value || '';
+    let users = [];
+    let source = 'live';
+    let reqId = 0;
 
-        // ========== DEXIE CACHE HELPERS ==========
-        const CACHE_KEY = 'admin_users';
-        const TIMESTAMP_KEY = 'admin_users_timestamp';
-        const CACHE_MAX_AGE = 24 * 60 * 60 * 1000; // 24 hours
+    // ---------- helpers ----------
+    function esc(v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
+    function isProtectedUser(u) { return !!(u.username && String(u.username).toLowerCase() === 'oxbee'); }
 
-        async function getCacheTable() {
-            if (!db) return null;
+    async function api(url, options) {
+        const res = await fetch(url, Object.assign({ credentials: 'include' }, options || {}));
+        let data = null;
+        try { data = await res.json(); } catch (e) { data = null; }
+        return { res: res, data: data };
+    }
+
+    function toast(message, isError) {
+        const el = document.createElement('div');
+        el.className = 'ad-toast' + (isError ? ' ad-toast-err' : '');
+        el.textContent = message;
+        $('adToasts').appendChild(el);
+        setTimeout(function () { el.remove(); }, 4200);
+    }
+
+    let dialogResolve = null;
+    function askConfirm(opts) {
+        return new Promise(function (resolve) {
+            const ok = $('adDialogOk'), cancel = $('adDialogCancel');
+            $('adDialogTitle').textContent = opts.title || 'Confirm';
+            $('adDialogMsg').textContent = opts.message || '';
+            $('adDialogDetailsText').textContent = opts.details || '';
+            $('adDialogDetails').classList.toggle('ad-hidden', !opts.details);
+            ok.textContent = opts.confirmText || 'Confirm';
+            cancel.textContent = opts.cancelText || 'Cancel';
+            cancel.classList.toggle('ad-hidden', !!opts.info);
+            ok.className = 'ad-btn ' + (opts.tone === 'danger' ? 'ad-btn-danger' : 'ad-btn-primary');
+            const done = function (v) {
+                $('adDialog').classList.remove('ad-open');
+                ok.onclick = null; cancel.onclick = null; dialogResolve = null;
+                resolve(v);
+            };
+            ok.onclick = function () { done(true); };
+            cancel.onclick = function () { done(false); };
+            dialogResolve = done;
+            $('adDialog').classList.add('ad-open');
+            ok.focus();
+        });
+    }
+    function showError(title, message, details) {
+        return askConfirm({ title: title, message: message, details: details, info: true, confirmText: 'OK', tone: 'danger' });
+    }
+    $('adDialog').addEventListener('mousedown', function (e) { if (e.target === this && dialogResolve) dialogResolve(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dialogResolve) dialogResolve(false); });
+
+    function updateOfflineBanner() { $('offlineBanner').classList.toggle('ad-hidden', navigator.onLine); }
+
+    // ---------- cache (Dexie "cache" table, localStorage fallback) ----------
+    function getDb() { try { return (typeof db !== 'undefined' && db) ? db : null; } catch (e) { return null; } }
+    async function getCacheTable() {
+        const d = getDb(); if (!d) return null;
+        try { return d.cache || d.table('cache'); } catch (e) { return null; }
+    }
+    async function storeUsersInCache(list) {
+        const t = await getCacheTable();
+        if (t) { try { await t.put({ key: CACHE_KEY, value: list, timestamp: Date.now() }); return; } catch (e) { console.warn('Dexie put failed', e); } }
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ data: list, timestamp: Date.now() })); } catch (e) {}
+    }
+    async function loadUsersFromCache() {
+        const t = await getCacheTable();
+        if (t) {
             try {
-                // Try to get the cache table (it might not exist yet)
-                return db.cache || db.table('cache');
-            } catch (e) {
-                return null;
-            }
-        }
-
-        async function storeUsersInCache(users) {
-            if (!db) {
-                // Fallback to localStorage
-                try {
-                    localStorage.setItem(CACHE_KEY, JSON.stringify(users));
-                    localStorage.setItem(TIMESTAMP_KEY, Date.now().toString());
-                } catch (e) {}
-                return;
-            }
-            try {
-                const table = await getCacheTable();
-                if (table) {
-                    await table.put({ key: CACHE_KEY, value: users, timestamp: Date.now() });
-                } else {
-                    // Fallback to localStorage
-                    localStorage.setItem(CACHE_KEY, JSON.stringify(users));
-                    localStorage.setItem(TIMESTAMP_KEY, Date.now().toString());
-                }
-            } catch (e) {
-                console.warn('Failed to store in Dexie, using localStorage', e);
-                localStorage.setItem(CACHE_KEY, JSON.stringify(users));
-                localStorage.setItem(TIMESTAMP_KEY, Date.now().toString());
-            }
-        }
-
-        async function loadUsersFromCache() {
-            // Try Dexie first
-            if (db) {
-                try {
-                    const table = await getCacheTable();
-                    if (table) {
-                        const entry = await table.get(CACHE_KEY);
-                        if (entry && entry.value) {
-                            const age = Date.now() - (entry.timestamp || 0);
-                            if (age < CACHE_MAX_AGE) {
-                                return entry.value;
-                            } else {
-                                // Stale – remove
-                                await table.delete(CACHE_KEY);
-                                return null;
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Dexie cache read failed', e);
-                }
-            }
-            // Fallback to localStorage
-            try {
-                const raw = localStorage.getItem(CACHE_KEY);
-                const ts = parseInt(localStorage.getItem(TIMESTAMP_KEY) || '0');
-                if (!raw) return null;
-                if (Date.now() - ts > CACHE_MAX_AGE) {
-                    localStorage.removeItem(CACHE_KEY);
-                    localStorage.removeItem(TIMESTAMP_KEY);
+                const entry = await t.get(CACHE_KEY);
+                if (entry && entry.value) {
+                    if (Date.now() - (entry.timestamp || 0) < CACHE_MAX_AGE) return entry.value;
+                    await t.delete(CACHE_KEY);
                     return null;
                 }
-                return JSON.parse(raw);
-            } catch (e) {
-                return null;
-            }
+            } catch (e) { console.warn('Dexie read failed', e); }
+        }
+        try {
+            const raw = localStorage.getItem(CACHE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (Date.now() - (parsed.timestamp || 0) > CACHE_MAX_AGE) { localStorage.removeItem(CACHE_KEY); return null; }
+            return parsed.data;
+        } catch (e) { return null; }
+    }
+
+    // ---------- render ----------
+    function stateRow(text, isErr) {
+        $('usersTableBody').innerHTML = '<tr><td colspan="5" class="ad-state' + (isErr ? ' ad-state-err' : '') + '">' + esc(text) + '</td></tr>';
+    }
+
+    function updateTiles() {
+        const admins = users.filter(function (u) { return u.role === 'admin'; }).length;
+        $('tileTotal').textContent = users.length;
+        $('tileAdmins').textContent = admins;
+        $('tileUsers').textContent = users.length - admins;
+        const pill = $('sourcePill');
+        pill.className = 'ad-pill ' + (source === 'cache' ? 'ad-src-cache' : 'ad-src-live');
+        pill.textContent = source === 'cache' ? '⏳ Cached data' : '● Live data';
+    }
+
+    function rowHtml(u) {
+        const isMe = u.id === currentUserId;
+        const isProt = isProtectedUser(u);
+        const badge = isProt
+            ? '<span class="ad-badge ad-badge-prot">🔒 Protected</span>'
+            : (u.role === 'admin' ? '<span class="ad-badge ad-badge-admin">Admin</span>' : '<span class="ad-badge ad-badge-user">User</span>');
+
+        // Protected account can only be edited by itself (matches the Edit page rules)
+        const canEdit = !isProt || isMe;
+        const edit = canEdit
+            ? '<a class="ad-btn ad-btn-sm ad-btn-ghost" href="/admin/users/' + encodeURIComponent(u.id) + '/edit">✏️ Edit</a>'
+            : '<span class="ad-btn ad-btn-sm ad-btn-ghost ad-disabled" title="Cannot edit system administrator">✏️ Edit</span>';
+
+        let extra = '';
+        if (!isMe && !isProt) {
+            const next = u.role === 'admin' ? 'user' : 'admin';
+            extra += '<button type="button" class="ad-btn ad-btn-sm ad-btn-amber" data-act="role" data-id="' + esc(u.id) + '" data-role="' + next + '">' +
+                     (u.role === 'admin' ? 'Demote' : 'Promote') + '</button>' +
+                     '<button type="button" class="ad-btn ad-btn-sm ad-btn-danger" data-act="delete" data-id="' + esc(u.id) + '">Delete</button>';
+        } else if (isProt && !isMe) {
+            extra += '<span class="ad-muted" style="font-size:.75rem;align-self:center">🔒 System Protected</span>';
         }
 
-        // ---------- Error Modal ----------
-        function showErrorModal(message, details) {
-            const modal = document.getElementById('errorModal');
-            const msgEl = document.getElementById('errorModalMessage');
-            const detailsEl = document.getElementById('errorModalDetails');
-            const detailsText = document.getElementById('errorModalDetailsText');
+        return '<tr>' +
+            '<td>' + esc(u.id) + '</td>' +
+            '<td><span class="ad-uname">' + esc(u.username) + '</span>' +
+                (isMe ? ' <span class="ad-badge ad-badge-you">You</span>' : '') +
+                (isProt ? ' 🔒' : '') + '</td>' +
+            '<td>' + badge + '</td>' +
+            '<td class="ad-muted">' + (u.created_at ? esc(new Date(u.created_at).toLocaleString()) : '—') + '</td>' +
+            '<td><div class="ad-actions">' + edit + extra + '</div></td>' +
+        '</tr>';
+    }
 
-            msgEl.textContent = message;
-            if (details) {
-                detailsText.textContent = details;
-                detailsEl.classList.remove('hidden');
-            } else {
-                detailsEl.classList.add('hidden');
-            }
-            modal.classList.remove('hidden');
-        }
-
-        function closeErrorModal() {
-            document.getElementById('errorModal').classList.add('hidden');
-        }
-        document.getElementById('errorModal').addEventListener('click', function(e) {
-            if (e.target === this) closeErrorModal();
+    function renderUsers() {
+        updateTiles();
+        const term = $('userSearch').value.trim().toLowerCase();
+        const list = users.filter(function (u) {
+            return !term || String(u.username || '').toLowerCase().indexOf(term) !== -1 || String(u.role || '').toLowerCase().indexOf(term) !== -1;
         });
+        if (!list.length) { stateRow(users.length ? 'No users match your search.' : 'No users found.'); return; }
+        $('usersTableBody').innerHTML = list.map(rowHtml).join('');
+    }
 
-        // ---------- Render users table ----------
-        function getStatusBadge(role, isProtected) {
-            if (isProtected) {
-                return '<span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">🔒 Protected</span>';
-            }
-            if (role === 'admin') {
-                return '<span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Admin</span>';
-            }
-            return '<span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-[#E8F5E9] text-[#1B5E20]">User</span>';
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        function renderUsers(users) {
-            const tbody = document.getElementById('usersTableBody');
-            tbody.innerHTML = '';
-            if (!users || users.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-gray-500">No users found.</td></tr>`;
-                return;
-            }
-            users.forEach(user => {
-                const tr = document.createElement('tr');
-                const isCurrentUser = user.id === currentUserId;
-                const isProtected = user.username && user.username.toLowerCase() === 'oxbee';
-                const statusBadge = getStatusBadge(user.role, isProtected);
-
-                tr.innerHTML = `
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${user.id}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        ${escapeHtml(user.username)}
-                        ${isCurrentUser ? ' <span class="text-xs text-gray-400">(You)</span>' : ''}
-                        ${isProtected ? ' <span class="text-xs text-red-500 font-bold">🔒</span>' : ''}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm">
-                        ${statusBadge}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${user.created_at ? new Date(user.created_at).toLocaleString() : '—'}</td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <a href="/admin/users/${user.id}/edit" 
-                           class="text-[#2E7D32] hover:text-[#1B5E20] ${isProtected ? 'opacity-50 cursor-not-allowed' : ''}"
-                           ${isProtected ? 'onclick="return false;" title="Cannot edit system administrator"' : ''}>
-                            ✏️ Edit
-                        </a>
-
-                        ${!isCurrentUser && !isProtected ? `
-                            <button class="role-toggle text-[#1B5E20] hover:text-[#0D2B1D] ml-2" 
-                                    data-id="${user.id}" 
-                                    data-role="${user.role === 'admin' ? 'user' : 'admin'}">
-                                ${user.role === 'admin' ? 'Demote' : 'Promote'}
-                            </button>
-                            <button class="delete-user text-red-600 hover:text-red-900 ml-2" data-id="${user.id}">Delete</button>
-                        ` : ''}
-
-                        ${isProtected && !isCurrentUser ? `
-                            <span class="text-gray-400 text-xs ml-2">🔒 System Protected</span>
-                        ` : ''}
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            // Attach role toggle events
-            document.querySelectorAll('.role-toggle').forEach(btn => {
-                btn.addEventListener('click', async function() {
-                    if (!navigator.onLine) {
-                        alert('You are offline. Please connect to the internet to change roles.');
-                        return;
-                    }
-                    const userId = this.dataset.id;
-                    const newRole = this.dataset.role;
-                    if (!confirm(`Change role to "${newRole}"?`)) return;
-                    try {
-                        const res = await fetch(`/api/admin/users/${userId}/role`, {
-                            method: 'PUT',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ role: newRole })
-                        });
-                        const data = await res.json();
-                        if (data.success) {
-                            loadUsers(true); // force refresh from API
-                        } else {
-                            showErrorModal('Failed to update role', data.error || 'Unknown error');
-                        }
-                    } catch (err) {
-                        showErrorModal('Network error', err.message);
-                    }
-                });
-            });
-
-            // Attach delete events
-            document.querySelectorAll('.delete-user').forEach(btn => {
-                btn.addEventListener('click', async function() {
-                    if (!navigator.onLine) {
-                        alert('You are offline. Please connect to the internet to delete users.');
-                        return;
-                    }
-                    const userId = this.dataset.id;
-                    if (!confirm('Delete this user? This cannot be undone.')) return;
-                    if (!confirm('Are you sure? This action is permanent.')) return;
-                    try {
-                        const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
-                        const data = await res.json();
-                        if (data.success) {
-                            loadUsers(true);
-                        } else {
-                            showErrorModal('Cannot delete user', data.error || 'Unknown error');
-                        }
-                    } catch (err) {
-                        showErrorModal('Network error', err.message);
-                    }
-                });
-            });
-        }
-
-        // ---------- Load users: Dexie-first, refresh in background ----------
-        async function loadUsers(forceRefresh = false) {
-            updateOfflineBanner();
-
-            // 1. Always load from cache immediately
-            const cached = await loadUsersFromCache();
-            if (cached) {
-                renderUsers(cached);
-            } else {
-                // No cache yet – show loading state
-                document.getElementById('usersTableBody').innerHTML =
-                    `<tr><td colspan="5" class="text-center py-4 text-gray-500">Loading users...</td></tr>`;
-            }
-
-            // 2. If online, fetch fresh data from API and update cache
-            if (navigator.onLine && (forceRefresh || !cached)) {
-                try {
-                    const res = await fetch('/api/admin/users');
-                    if (!res.ok) throw new Error('Failed to fetch users');
-                    const users = await res.json();
-                    // Store in cache and re-render
-                    await storeUsersInCache(users);
-                    renderUsers(users);
-                } catch (err) {
-                    console.warn('⚠️ API fetch failed, using cache', err.message);
-                    // If we had no cache, show error
-                    if (!cached) {
-                        document.getElementById('usersTableBody').innerHTML =
-                            `<tr><td colspan="5" class="text-center py-4 text-red-500">${err.message}</td></tr>`;
-                    }
-                }
-            } else if (!navigator.onLine && !cached) {
-                // Offline and no cache
-                document.getElementById('usersTableBody').innerHTML =
-                    `<tr><td colspan="5" class="text-center py-4 text-red-500">No cached users available offline. Please connect to the internet.</td></tr>`;
-            }
-        }
-
-        // ---------- Create user form ----------
-        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!navigator.onLine) {
-                alert('You are offline. Please connect to the internet to create users.');
-                return;
-            }
-            const username = document.getElementById('newUsername').value.trim();
-            const password = document.getElementById('newPassword').value.trim();
-            const role = document.getElementById('newRole').value;
-            const msg = document.getElementById('createMessage');
-
-            if (!username || !password) {
-                msg.className = 'text-red-500';
-                msg.textContent = 'Username and password are required.';
-                return;
-            }
-
-            try {
-                const res = await fetch('/api/admin/users', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password, role })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    msg.className = 'text-[#2E7D32] font-medium';
-                    msg.textContent = 'User created successfully!';
-                    document.getElementById('newUsername').value = '';
-                    document.getElementById('newPassword').value = '';
-                    loadUsers(true); // force refresh from API
-                } else {
-                    msg.className = 'text-red-500';
-                    msg.textContent = 'Error: ' + (data.error || 'Unknown error');
-                }
-            } catch (err) {
-                msg.className = 'text-red-500';
-                msg.textContent = 'Network error: ' + err.message;
-            }
-        });
-
-        // ---------- Initial load ----------
+    // ---------- load: show cache instantly, always refresh when online ----------
+    async function loadUsers() {
+        const my = ++reqId;
         updateOfflineBanner();
-        loadUsers();
 
-        // ---------- Refresh when coming online ----------
-        window.addEventListener('online', function() {
-            loadUsers(true);
-        });
+        const cached = await loadUsersFromCache();
+        if (my !== reqId) return;
+        if (Array.isArray(cached)) { users = cached; source = 'cache'; renderUsers(); }
+        else { stateRow('Loading users...'); }
+
+        if (navigator.onLine) {
+            try {
+                const r = await api('/api/admin/users');
+                if (!r.res.ok || !Array.isArray(r.data)) throw new Error((r.data && r.data.error) || 'Failed to fetch users');
+                if (my !== reqId) return;
+                users = r.data; source = 'live';
+                await storeUsersInCache(users);
+                renderUsers();
+            } catch (err) {
+                console.warn('API fetch failed, using cache', err.message);
+                if (!Array.isArray(cached) && my === reqId) stateRow(err.message, true);
+            }
+        } else if (!Array.isArray(cached)) {
+            stateRow('No cached users available offline. Please connect to the internet.', true);
+        }
+    }
+
+    // ---------- actions ----------
+    async function changeRole(id, newRole) {
+        if (!navigator.onLine) { toast('You are offline. Connect to the internet to change roles.', true); return; }
+        const yes = await askConfirm({ title: 'Change role?', message: 'Change this user\'s role to "' + newRole + '"?', confirmText: 'Change role' });
+        if (!yes) return;
+        try {
+            const r = await api('/api/admin/users/' + encodeURIComponent(id) + '/role', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: newRole })
+            });
+            if (r.data && r.data.success) { toast('✅ Role updated.'); loadUsers(); }
+            else showError('Failed to update role', (r.data && r.data.error) || 'Unknown error');
+        } catch (err) { showError('Network error', err.message); }
+    }
+
+    async function deleteUser(id) {
+        if (!navigator.onLine) { toast('You are offline. Connect to the internet to delete users.', true); return; }
+        const first = await askConfirm({ title: 'Delete this user?', message: 'This cannot be undone.', confirmText: 'Continue', tone: 'danger' });
+        if (!first) return;
+        const second = await askConfirm({ title: 'Are you sure?', message: 'This action is permanent.', confirmText: 'Delete permanently', tone: 'danger' });
+        if (!second) return;
+        try {
+            const r = await api('/api/admin/users/' + encodeURIComponent(id), { method: 'DELETE' });
+            if (r.data && r.data.success) { toast('✅ User deleted.'); loadUsers(); }
+            else showError('Cannot delete user', (r.data && r.data.error) || 'Unknown error');
+        } catch (err) { showError('Network error', err.message); }
+    }
+
+    $('usersTableBody').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        if (btn.dataset.act === 'role') changeRole(btn.dataset.id, btn.dataset.role);
+        else if (btn.dataset.act === 'delete') deleteUser(btn.dataset.id);
     });
+
+    // ---------- create user ----------
+    function setFormMsg(text, kind) {
+        const el = $('createMessage');
+        el.textContent = text;
+        el.className = 'ad-formmsg' + (kind ? ' ' + kind : '');
+    }
+
+    $('showNewPassword').addEventListener('change', function () {
+        $('newPassword').type = this.checked ? 'text' : 'password';
+    });
+
+    $('createUserForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!navigator.onLine) { setFormMsg('You are offline. Connect to the internet to create users.', 'err'); return; }
+
+        const username = $('newUsername').value.trim();
+        const password = $('newPassword').value;   // not trimmed: must match what the user types at login
+        const role = $('newRole').value;
+
+        if (!username || !password) { setFormMsg('Username and password are required.', 'err'); return; }
+        if (password.length < 4) { setFormMsg('Password must be at least 4 characters.', 'err'); return; }
+
+        const btn = $('createBtn');
+        btn.disabled = true;
+        setFormMsg('Creating user...', '');
+        try {
+            const r = await api('/api/admin/users', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: username, password: password, role: role })
+            });
+            if (r.data && r.data.success) {
+                setFormMsg('User created successfully!', 'ok');
+                $('newUsername').value = ''; $('newPassword').value = '';
+                $('showNewPassword').checked = false; $('newPassword').type = 'password';
+                loadUsers();
+            } else {
+                setFormMsg('Error: ' + ((r.data && r.data.error) || 'Unknown error'), 'err');
+            }
+        } catch (err) {
+            setFormMsg('Network error: ' + err.message, 'err');
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    $('userSearch').addEventListener('input', renderUsers);
+    window.addEventListener('offline', updateOfflineBanner);
+    window.addEventListener('online', function () { updateOfflineBanner(); loadUsers(); });
+
+    updateOfflineBanner();
+    loadUsers();
+});
 </script>
 {% endblock %}

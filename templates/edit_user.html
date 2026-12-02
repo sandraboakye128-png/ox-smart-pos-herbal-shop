@@ -1,517 +1,528 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached user data. Changes will be saved when you reconnect.
-</div>
+<style>
+/* ============================================================
+   EDIT USER — self-contained styles, scoped to .ad-page ("ad-" prefix)
+   ============================================================ */
+.ad-page {
+    --ad-green: #2E7D32;
+    --ad-head: #1B5E20;
+    --ad-surface: var(--bg-secondary, #ffffff);
+    --ad-line: rgba(128, 128, 128, 0.25);
+    --ad-tint: rgba(46, 125, 50, 0.10);
+    color: inherit; max-width: 760px; margin: 0 auto; padding: 4px 2px 40px;
+}
+.ad-page *, .ad-page *::before, .ad-page *::after { box-sizing: border-box; }
+[data-theme="dark"] .ad-page, .dark .ad-page, .dark-theme .ad-page, .dark-mode .ad-page {
+    --ad-head: #A5D6A7; --ad-green: #43A047; --ad-tint: rgba(102, 187, 106, 0.14);
+}
+.ad-page .ad-hidden { display: none !important; }
+.ad-page .ad-muted { opacity: 0.7; }
 
-<div class="flex items-center gap-2 mb-6">
-    <a href="/admin/users" class="text-[#2E7D32] hover:text-[#1B5E20] hover:underline font-medium">← Back to Users</a>
-    <h1 class="text-3xl font-bold text-[#1B5E20] ml-4">✏️ Edit User</h1>
-</div>
+.ad-page .ad-banner {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 12px 16px;
+    border-radius: 12px; font-size: 0.9rem; font-weight: 600;
+    background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;
+}
+.ad-page .ad-notice {
+    margin-bottom: 16px; padding: 12px 16px; border-radius: 12px; font-size: .88rem; line-height: 1.5;
+    background: var(--ad-tint); border: 1px solid rgba(46,125,50,.35);
+}
+.ad-page .ad-back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px; font-weight: 700; font-size: .88rem; color: var(--ad-green) !important; text-decoration: none; }
+.ad-page .ad-back:hover { text-decoration: underline; }
+.ad-page .ad-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.ad-page .ad-title-icon {
+    width: 46px; height: 46px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem; background: var(--ad-tint); border: 1px solid var(--ad-line);
+}
+.ad-page .ad-head h1 { margin: 0; font-size: 1.6rem; line-height: 1.2; font-weight: 800; color: var(--ad-head); }
+.ad-page .ad-head p { margin: 2px 0 0; font-size: .82rem; opacity: .7; }
 
-<!-- Self-edit banner -->
-{% if is_self %}
-<div class="mb-4 max-w-2xl bg-[#E8F5E9] border border-[#C8E6C9] text-[#1B5E20] px-4 py-3 rounded-lg text-sm">
-    👤 <strong>You are editing your own account.</strong>
-    You can change your password, but you cannot change your own role or delete yourself.
-</div>
-{% endif %}
+.ad-page .ad-card {
+    background: var(--ad-surface); color: inherit; border: 1px solid var(--ad-line);
+    border-radius: 16px; padding: 22px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
 
-<div class="bg-white rounded-lg shadow p-6 max-w-2xl border border-[#E8F5E9]">
-    <!-- User Info -->
-    <div id="userInfo" class="mb-6">
-        <div class="flex items-center gap-3 mb-3 flex-wrap">
-            <span class="text-lg font-semibold text-gray-700">User:</span>
-            <span id="userName" class="text-lg font-bold text-[#1B5E20]"></span>
-            <span id="userRoleBadge" class="px-2 py-1 text-xs font-semibold rounded-full"></span>
-            {% if is_oxbee %}
-            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">🔒 System Protected</span>
-            {% endif %}
-            {% if is_self %}
-            <span class="px-2 py-1 text-xs font-semibold rounded-full bg-[#E8F5E9] text-[#1B5E20]">👤 You</span>
-            {% endif %}
-        </div>
-        <p class="text-sm text-gray-500">Joined: <span id="userCreated"></span></p>
-        <p class="text-sm text-gray-500">User ID: <span id="userIdDisplay"></span></p>
+/* user summary */
+.ad-page .ad-user { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ad-page .ad-avatar {
+    width: 64px; height: 64px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; font-weight: 900; color: #fff; background: linear-gradient(135deg, #1B5E20, #43A047);
+}
+.ad-page .ad-user-name { font-size: 1.3rem; font-weight: 900; color: var(--ad-head); word-break: break-all; }
+.ad-page .ad-user-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.ad-page .ad-user-meta { font-size: .8rem; opacity: .75; line-height: 1.6; }
+
+.ad-page .ad-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: .72rem; font-weight: 800; border: 1px solid transparent; }
+.ad-page .ad-badge-admin { background: rgba(239,68,68,.14); color: #DC2626; border-color: rgba(239,68,68,.4); }
+.ad-page .ad-badge-user { background: rgba(46,125,50,.14); color: var(--ad-green); border-color: rgba(46,125,50,.4); }
+.ad-page .ad-badge-prot { background: rgba(217,119,6,.14); color: #D97706; border-color: rgba(217,119,6,.4); }
+.ad-page .ad-badge-you { background: rgba(128,128,128,.16); }
+
+/* sections */
+.ad-page .ad-section { border-top: 1px solid var(--ad-line); margin-top: 20px; padding-top: 18px; }
+.ad-page .ad-section h3 { margin: 0 0 12px; font-size: .98rem; font-weight: 800; }
+.ad-page .ad-section-danger { border-top-color: rgba(239,68,68,.45); }
+.ad-page .ad-section-danger h3 { color: #DC2626; }
+.ad-page .ad-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.ad-page .ad-field { display: flex; flex-direction: column; gap: 5px; flex: 1 1 220px; }
+.ad-page .ad-label { font-size: .78rem; font-weight: 700; }
+.ad-page .ad-input, .ad-page .ad-select {
+    height: 40px; padding: 0 12px; border-radius: 10px; font-size: .9rem; width: 100%;
+    border: 1px solid var(--ad-line) !important; background: var(--ad-surface) !important; color: inherit !important;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.ad-page .ad-select { width: auto; min-width: 160px; }
+.ad-page .ad-input:focus, .ad-page .ad-select:focus { border-color: var(--ad-green) !important; box-shadow: 0 0 0 3px rgba(46,125,50,.18); }
+.ad-page .ad-input:disabled, .ad-page .ad-select:disabled { opacity: .55; cursor: not-allowed; }
+.ad-page .ad-check { display: inline-flex; align-items: center; gap: 8px; font-size: .82rem; cursor: pointer; margin-top: 8px; }
+.ad-page .ad-check input { width: 16px; height: 16px; accent-color: #2E7D32; }
+.ad-page .ad-hint { font-size: .8rem; font-weight: 600; }
+.ad-page .ad-hint-ok { color: var(--ad-green); }
+.ad-page .ad-hint-err { color: #DC2626; }
+.ad-page .ad-info { font-size: .82rem; line-height: 1.55; padding: 10px 14px; border-radius: 10px; background: rgba(128,128,128,.08); border: 1px solid var(--ad-line); }
+
+.ad-page .ad-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 18px;
+    border-radius: 10px; border: 0 !important; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: filter .15s, transform .1s, opacity .15s;
+}
+.ad-page .ad-btn:hover { filter: brightness(1.08); }
+.ad-page .ad-btn:active { transform: translateY(1px); }
+.ad-page .ad-btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.ad-page .ad-btn-primary { background: #2E7D32 !important; color: #fff !important; }
+.ad-page .ad-btn-danger { background: #DC2626 !important; color: #fff !important; }
+.ad-page .ad-btn-amber { background: #D97706 !important; color: #fff !important; }
+.ad-page .ad-btn-gray { background: #6B7280 !important; color: #fff !important; }
+
+.ad-page .ad-formmsg { margin-top: 16px; font-size: .88rem; font-weight: 600; min-height: 1.2em; }
+.ad-page .ad-formmsg.ok { color: var(--ad-green); }
+.ad-page .ad-formmsg.err { color: #DC2626; }
+.ad-page .ad-formmsg.warn { color: #D97706; }
+
+.ad-page .ad-overlay { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.55); }
+.ad-page .ad-overlay.ad-open { display: flex; }
+.ad-page .ad-modal { width: 100%; max-width: 440px; display: flex; flex-direction: column; background: var(--ad-surface); color: inherit; border: 1px solid var(--ad-line); border-radius: 16px; box-shadow: 0 24px 60px rgba(0,0,0,.35); overflow: hidden; }
+.ad-page .ad-modal-head { padding: 14px 18px; border-bottom: 1px solid var(--ad-line); }
+.ad-page .ad-modal-head h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--ad-head); }
+.ad-page .ad-modal-body { padding: 16px 18px; }
+.ad-page .ad-msgtxt { white-space: pre-line; line-height: 1.55; font-size: .92rem; }
+.ad-page .ad-details { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ad-line); font-size: .78rem; opacity: .8; }
+.ad-page .ad-modal-foot { padding: 12px 18px; border-top: 1px solid var(--ad-line); display: flex; justify-content: flex-end; gap: 8px; }
+</style>
+
+<div id="editUserPage" class="ad-page">
+
+    <!-- Offline banner -->
+    <div id="offlineBanner" class="ad-banner ad-hidden">
+        <i class="fas fa-wifi"></i>
+        <span>You are offline – showing cached user data. Changes will be saved when you reconnect.</span>
     </div>
 
-    <!-- Role Change -->
-    {% set role_locked = is_oxbee or is_self %}
-    <div class="border-t pt-4 mt-4">
-        <h3 class="font-semibold text-gray-700 mb-3">👤 Change Role</h3>
-        <div class="flex flex-wrap gap-3 items-center">
-            <select id="roleSelect" class="border border-gray-300 rounded-lg px-3 py-2 bg-white focus:border-[#2E7D32] outline-none" {% if role_locked %}disabled{% endif %}>
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-            </select>
-            <button id="updateRoleBtn"
-                    class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg font-medium transition {% if role_locked %}opacity-50 cursor-not-allowed{% endif %}"
-                    {% if role_locked %}disabled{% endif %}>
-                Update Role
-            </button>
-            {% if is_self %}
-            <span class="text-[#2E7D32] text-sm">👤 You cannot change your own role</span>
-            {% elif is_oxbee %}
-            <span class="text-red-500 text-sm">🔒 Cannot modify system administrator</span>
-            {% endif %}
+    <a href="/admin/users" class="ad-back">← Back to Users</a>
+    <div class="ad-head">
+        <div class="ad-title-icon">✏️</div>
+        <div>
+            <h1>Edit User</h1>
+            <p>Change a role, reset a password or remove the account</p>
         </div>
     </div>
 
-    <!-- Password Reset -->
-    {% set password_locked = is_oxbee and not is_self %}
-    <div class="border-t pt-4 mt-4">
-        <h3 class="font-semibold text-gray-700 mb-3">🔑 Reset Password</h3>
-        <div class="flex flex-wrap gap-3 items-end">
-            <div class="flex-1 min-w-[200px]">
-                <label class="block text-sm text-gray-600 mb-1">New Password</label>
-                <input type="password" id="newPassword" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none"
-                       placeholder="Enter new password" {% if password_locked %}disabled{% endif %}>
-            </div>
-            <button id="resetPasswordBtn"
-                    class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg font-medium transition {% if password_locked %}opacity-50 cursor-not-allowed{% endif %}"
-                    {% if password_locked %}disabled{% endif %}>
-                {% if is_self %}Reset My Password{% else %}Reset Password{% endif %}
-            </button>
-            {% if is_self %}
-            <span class="text-[#2E7D32] text-sm">✓ You can change your own password</span>
-            {% elif is_oxbee %}
-            <span class="text-red-500 text-sm">🔒 Cannot modify system administrator</span>
-            {% endif %}
-        </div>
+    {% if is_self %}
+    <div class="ad-notice">
+        👤 <strong>You are editing your own account.</strong>
+        You can change your password, but you cannot change your own role or delete yourself.
     </div>
+    {% endif %}
 
-    <!-- Password Hash (Admin Only) -->
-    <div class="border-t pt-4 mt-4">
-        <h3 class="font-semibold text-gray-700 mb-3">👁️ Password Hash</h3>
-        <div class="flex flex-wrap gap-3 items-center">
-            <button id="viewPasswordBtn" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg transition">
-                Show Password Hash
-            </button>
-            <span id="passwordHashDisplay" class="text-xs text-gray-500 font-mono hidden break-all"></span>
-        </div>
-        <p class="text-xs text-gray-400 mt-2">⚠️ This shows the SHA-256 hash, not the actual password</p>
-    </div>
-
-    <!-- Danger Zone -->
-    {% set delete_locked = is_oxbee or is_self %}
-    <div class="border-t pt-4 mt-4 border-red-200">
-        <h3 class="font-semibold text-red-600 mb-3">⚠️ Danger Zone</h3>
-        <div class="flex flex-wrap gap-3 items-center">
-            <button id="deleteUserBtn"
-                    class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium transition {% if delete_locked %}opacity-50 cursor-not-allowed{% endif %}"
-                    {% if delete_locked %}disabled{% endif %}>
-                🗑️ Delete User
-            </button>
-            {% if is_self %}
-            <span class="text-[#2E7D32] text-sm">👤 You cannot delete your own account</span>
-            {% elif is_oxbee %}
-            <span class="text-red-500 text-sm">🔒 Cannot delete system administrator</span>
-            {% endif %}
-        </div>
-    </div>
-
-    <div id="actionMessage" class="mt-4 text-sm"></div>
-</div>
-
-<!-- ========== ERROR MODAL ========== -->
-<div id="errorModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
-    <div class="bg-white rounded-xl shadow-xl w-96 max-w-lg p-6 border border-[#E8F5E9]">
-        <div class="flex items-start gap-3">
-            <div class="text-3xl text-red-500">❌</div>
-            <div class="flex-1">
-                <h3 class="text-lg font-bold text-[#1B5E20]">Cannot Delete User</h3>
-                <p id="errorModalMessage" class="text-sm text-gray-700 mt-1"></p>
-                <div id="errorModalDetails" class="text-xs text-gray-500 mt-2 border-t pt-2 hidden">
-                    <strong>Details:</strong> <span id="errorModalDetailsText"></span>
+    <div class="ad-card">
+        <!-- User info -->
+        <div id="userInfo" class="ad-user">
+            <div id="userAvatar" class="ad-avatar">?</div>
+            <div style="min-width:0;flex:1">
+                <div id="userName" class="ad-user-name">Loading…</div>
+                <div class="ad-user-badges">
+                    <span id="userRoleBadge" class="ad-badge ad-badge-user ad-hidden"></span>
+                    {% if is_oxbee %}
+                    <span class="ad-badge ad-badge-prot">🔒 System Protected</span>
+                    {% endif %}
+                    {% if is_self %}
+                    <span class="ad-badge ad-badge-you">👤 You</span>
+                    {% endif %}
                 </div>
+                <div class="ad-user-meta">
+                    Joined: <span id="userCreated">–</span><br>
+                    User ID: <span id="userIdDisplay">–</span>
+                </div>
+                <div id="staleNote" class="ad-hint ad-hint-err ad-hidden" style="color:#D97706">⚠️ Data may be outdated (offline)</div>
             </div>
         </div>
-        <div class="flex justify-end mt-4">
-            <button onclick="closeErrorModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded transition">
-                OK
-            </button>
+
+        <!-- Role -->
+        {% set role_locked = is_oxbee or is_self %}
+        <div class="ad-section">
+            <h3>👤 Change Role</h3>
+            <div class="ad-row">
+                <select id="roleSelect" class="ad-select" aria-label="Role" {% if role_locked %}disabled{% endif %}>
+                    <option value="user">User</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <button type="button" id="updateRoleBtn" class="ad-btn ad-btn-primary" {% if role_locked %}disabled{% endif %}>Update Role</button>
+                {% if is_self %}
+                <span class="ad-hint ad-hint-ok">👤 You cannot change your own role</span>
+                {% elif is_oxbee %}
+                <span class="ad-hint ad-hint-err">🔒 Cannot modify system administrator</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Password -->
+        {% set password_locked = is_oxbee and not is_self %}
+        <div class="ad-section">
+            <h3>🔑 Reset Password</h3>
+            <div class="ad-row">
+                <div class="ad-field">
+                    <label class="ad-label" for="newPassword">New Password</label>
+                    <input type="password" id="newPassword" class="ad-input" placeholder="Enter new password (min 4 characters)"
+                           autocomplete="new-password" {% if password_locked %}disabled{% endif %}>
+                </div>
+                <button type="button" id="resetPasswordBtn" class="ad-btn ad-btn-amber" {% if password_locked %}disabled{% endif %}>
+                    {% if is_self %}Reset My Password{% else %}Reset Password{% endif %}
+                </button>
+            </div>
+            <label class="ad-check"><input type="checkbox" id="showNewPassword" {% if password_locked %}disabled{% endif %}> 👁 Show password</label>
+            <div style="margin-top:8px">
+                {% if is_self %}
+                <span class="ad-hint ad-hint-ok">✓ You can change your own password</span>
+                {% elif is_oxbee %}
+                <span class="ad-hint ad-hint-err">🔒 Cannot modify system administrator</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Password storage info (the old "Show hash" button never returned a hash) -->
+        <div class="ad-section">
+            <h3>🔒 Password Storage</h3>
+            <div class="ad-info">
+                Passwords are stored as one-way hashes and are never exposed, not even to admins.
+                If someone forgets theirs, use <strong>Reset Password</strong> above to set a new one.
+            </div>
+        </div>
+
+        <!-- Danger zone -->
+        {% set delete_locked = is_oxbee or is_self %}
+        <div class="ad-section ad-section-danger">
+            <h3>⚠️ Danger Zone</h3>
+            <div class="ad-row">
+                <button type="button" id="deleteUserBtn" class="ad-btn ad-btn-danger" {% if delete_locked %}disabled{% endif %}>🗑️ Delete User</button>
+                {% if is_self %}
+                <span class="ad-hint ad-hint-ok">👤 You cannot delete your own account</span>
+                {% elif is_oxbee %}
+                <span class="ad-hint ad-hint-err">🔒 Cannot delete system administrator</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="actionMessage" class="ad-formmsg" role="status"></div>
+    </div>
+
+    <!-- Confirm / error dialog -->
+    <div id="adDialog" class="ad-overlay" role="alertdialog" aria-modal="true" aria-labelledby="adDialogTitle">
+        <div class="ad-modal">
+            <div class="ad-modal-head"><h3 id="adDialogTitle">Confirm</h3></div>
+            <div class="ad-modal-body">
+                <div id="adDialogMsg" class="ad-msgtxt"></div>
+                <div id="adDialogDetails" class="ad-details ad-hidden"><strong>Details:</strong> <span id="adDialogDetailsText"></span></div>
+            </div>
+            <div class="ad-modal-foot">
+                <button type="button" id="adDialogCancel" class="ad-btn ad-btn-gray">Cancel</button>
+                <button type="button" id="adDialogOk" class="ad-btn ad-btn-primary">Confirm</button>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Data attributes for JavaScript -->
-<div id="editUserData"
-     data-user-id="{{ user_id }}"
-     data-is-oxbee="{{ 'true' if is_oxbee else 'false' }}"
-     data-is-self="{{ 'true' if is_self else 'false' }}">
+    <!-- Data for JavaScript -->
+    <div id="editUserData"
+         data-user-id="{{ user_id }}"
+         data-is-oxbee="{{ 'true' if is_oxbee else 'false' }}"
+         data-is-self="{{ 'true' if is_self else 'false' }}"
+         style="display:none"></div>
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log("DOM loaded – initializing Edit User with Dexie");
+document.addEventListener('DOMContentLoaded', function () {
+    'use strict';
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) {
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
-            }
-            // Disable action buttons when offline — but keep the intrinsic
-            // disabled state (is_oxbee / is_self) untouched. Only flip the
-            // buttons that are NOT intrinsically locked.
-            const selfIsOxbee = isOxbee;
-            const canRole   = !(selfIsOxbee || isSelf);
-            const canPwd    = !(selfIsOxbee && !isSelf);
-            const canDelete = !(selfIsOxbee || isSelf);
+    const $ = (id) => document.getElementById(id);
+    const dataEl = $('editUserData');
+    const userId = parseInt(dataEl.dataset.userId, 10);
+    const isOxbee = dataEl.dataset.isOxbee === 'true';
+    const isSelf = dataEl.dataset.isSelf === 'true';
+    const USER_CACHE_KEY = 'edit_user_' + userId;
+    const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-            const buttons = [
-                { id: 'updateRoleBtn',    allowed: canRole },
-                { id: 'resetPasswordBtn', allowed: canPwd },
-                { id: 'deleteUserBtn',    allowed: canDelete },
-            ];
-            buttons.forEach(({ id, allowed }) => {
-                const btn = document.getElementById(id);
-                if (!btn) return;
-                if (!navigator.onLine && allowed) {
-                    btn.disabled = true;
-                    btn.classList.add('opacity-50', 'cursor-not-allowed');
-                } else if (allowed) {
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                }
-                // If not allowed, leave whatever the server rendered.
-            });
-        }
-        window.addEventListener('online', updateOfflineBanner);
-        window.addEventListener('offline', updateOfflineBanner);
+    // Same rules the server template applies
+    const canRole = !(isOxbee || isSelf);
+    const canPwd = !(isOxbee && !isSelf);
+    const canDelete = !(isOxbee || isSelf);
 
-        // ========== DEXIE HELPERS (using cache table) ==========
-        const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
+    function esc(v) {
+        if (v === null || v === undefined) return '';
+        return String(v).replace(/[&<>"']/g, function (c) {
+            return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+    }
 
-        async function getCacheEntry(key) {
-            if (!db) {
-                try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw) return null;
-                    const parsed = JSON.parse(raw);
-                    if (Date.now() - (parsed.timestamp || 0) > CACHE_MAX_AGE_MS) {
-                        localStorage.removeItem(key);
-                        return null;
-                    }
-                    return parsed.data;
-                } catch(e) { return null; }
-            }
+    async function api(url, options) {
+        const res = await fetch(url, Object.assign({ credentials: 'include' }, options || {}));
+        let data = null;
+        try { data = await res.json(); } catch (e) { data = null; }
+        return { res: res, data: data };
+    }
+
+    // ---------- dialog ----------
+    let dialogResolve = null;
+    function askConfirm(opts) {
+        return new Promise(function (resolve) {
+            const ok = $('adDialogOk'), cancel = $('adDialogCancel');
+            $('adDialogTitle').textContent = opts.title || 'Confirm';
+            $('adDialogMsg').textContent = opts.message || '';
+            $('adDialogDetailsText').textContent = opts.details || '';
+            $('adDialogDetails').classList.toggle('ad-hidden', !opts.details);
+            ok.textContent = opts.confirmText || 'Confirm';
+            cancel.textContent = opts.cancelText || 'Cancel';
+            cancel.classList.toggle('ad-hidden', !!opts.info);
+            ok.className = 'ad-btn ' + (opts.tone === 'danger' ? 'ad-btn-danger' : 'ad-btn-primary');
+            const done = function (v) {
+                $('adDialog').classList.remove('ad-open');
+                ok.onclick = null; cancel.onclick = null; dialogResolve = null;
+                resolve(v);
+            };
+            ok.onclick = function () { done(true); };
+            cancel.onclick = function () { done(false); };
+            dialogResolve = done;
+            $('adDialog').classList.add('ad-open');
+            ok.focus();
+        });
+    }
+    function showErrorModal(title, message, details) {
+        return askConfirm({ title: title, message: message, details: details, info: true, confirmText: 'OK', tone: 'danger' });
+    }
+    $('adDialog').addEventListener('mousedown', function (e) { if (e.target === this && dialogResolve) dialogResolve(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dialogResolve) dialogResolve(false); });
+
+    // ---------- inline message ----------
+    let msgTimer = null;
+    function showMessage(msg, color) {
+        const el = $('actionMessage');
+        clearTimeout(msgTimer);
+        el.textContent = msg;
+        el.className = 'ad-formmsg ' + (color === 'green' ? 'ok' : color === 'red' ? 'err' : color === 'orange' ? 'warn' : '');
+        msgTimer = setTimeout(function () { el.textContent = ''; }, 5000);
+    }
+
+    // ---------- offline banner + button states ----------
+    function setBtn(id, allowed) {
+        const btn = $(id);
+        if (!btn) return;
+        // Intrinsically locked buttons stay disabled; others follow connectivity
+        btn.disabled = !allowed || !navigator.onLine;
+    }
+    function updateOfflineBanner() {
+        $('offlineBanner').classList.toggle('ad-hidden', navigator.onLine);
+        setBtn('updateRoleBtn', canRole);
+        setBtn('resetPasswordBtn', canPwd);
+        setBtn('deleteUserBtn', canDelete);
+    }
+
+    // ---------- cache (Dexie "cache" table, localStorage fallback) ----------
+    function getDb() { try { return (typeof db !== 'undefined' && db) ? db : null; } catch (e) { return null; } }
+    function lsGet(key) {
+        try {
+            const raw = localStorage.getItem(key);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            if (Date.now() - (parsed.timestamp || 0) > CACHE_MAX_AGE_MS) { localStorage.removeItem(key); return null; }
+            return parsed.data;
+        } catch (e) { return null; }
+    }
+    function lsSet(key, value) {
+        try { localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() })); } catch (e) {}
+    }
+    async function getCacheEntry(key) {
+        const d = getDb();
+        if (d) {
             try {
-                let cacheTable = db.cache || db.table('cache');
-                const entry = await cacheTable.get(key);
+                const table = d.cache || d.table('cache');
+                const entry = await table.get(key);
                 if (entry && entry.value) {
-                    const age = Date.now() - (entry.timestamp || 0);
-                    if (age < CACHE_MAX_AGE_MS) {
-                        return entry.value;
-                    } else {
-                        await cacheTable.delete(key);
-                        return null;
-                    }
+                    if (Date.now() - (entry.timestamp || 0) < CACHE_MAX_AGE_MS) return entry.value;
+                    await table.delete(key);
+                    return null;
                 }
                 return null;
-            } catch (e) {
-                console.warn('Dexie cache read failed, using localStorage fallback', e);
-                try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw) return null;
-                    const parsed = JSON.parse(raw);
-                    if (Date.now() - (parsed.timestamp || 0) > CACHE_MAX_AGE_MS) {
-                        localStorage.removeItem(key);
-                        return null;
-                    }
-                    return parsed.data;
-                } catch(e2) { return null; }
-            }
+            } catch (e) { console.warn('Dexie cache read failed, using localStorage', e); }
         }
-
-        async function putCacheEntry(key, value) {
-            if (!db) {
-                try {
-                    localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() }));
-                } catch(e) {}
-                return;
-            }
+        return lsGet(key);
+    }
+    async function putCacheEntry(key, value) {
+        const d = getDb();
+        if (d) {
             try {
-                let cacheTable = db.cache || db.table('cache');
-                await cacheTable.put({ key, value, timestamp: Date.now() });
-                console.log(`✅ Cache entry ${key} stored in Dexie`);
-            } catch (e) {
-                console.warn('Dexie cache write failed, using localStorage fallback', e);
-                try {
-                    localStorage.setItem(key, JSON.stringify({ data: value, timestamp: Date.now() }));
-                } catch(e2) {}
-            }
+                const table = d.cache || d.table('cache');
+                await table.put({ key: key, value: value, timestamp: Date.now() });
+                return;
+            } catch (e) { console.warn('Dexie cache write failed, using localStorage', e); }
         }
+        lsSet(key, value);
+    }
 
-        // Get data from data attributes
-        const userId  = parseInt(document.getElementById('editUserData').dataset.userId);
-        const isOxbee = document.getElementById('editUserData').dataset.isOxbee === 'true';
-        const isSelf  = document.getElementById('editUserData').dataset.isSelf  === 'true';
-        const USER_CACHE_KEY = `edit_user_${userId}`;
-
-        // ---------- Error Modal ----------
-        function showErrorModal(message, details) {
-            const modal = document.getElementById('errorModal');
-            const msgEl = document.getElementById('errorModalMessage');
-            const detailsEl = document.getElementById('errorModalDetails');
-            const detailsText = document.getElementById('errorModalDetailsText');
-
-            msgEl.textContent = message;
-            if (details) {
-                detailsText.textContent = details;
-                detailsEl.classList.remove('hidden');
-            } else {
-                detailsEl.classList.add('hidden');
-            }
-            modal.classList.remove('hidden');
-        }
-
-        function closeErrorModal() {
-            document.getElementById('errorModal').classList.add('hidden');
-        }
-        document.getElementById('errorModal').addEventListener('click', function(e) {
-            if (e.target === this) closeErrorModal();
-        });
-
-        // ---------- Load user data (with Dexie cache) ----------
-        async function loadUser() {
-            updateOfflineBanner();
-            let user = null;
-            let fromCache = false;
-
-            if (navigator.onLine) {
-                try {
-                    const res = await fetch(`/api/admin/users/${userId}`);
-                    if (res.ok) {
-                        const data = await res.json();
-                        if (data.success) {
-                            user = data.user;
-                            await putCacheEntry(USER_CACHE_KEY, user);
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Network request failed, using cache if available:', e);
-                }
-            }
-
-            if (!user) {
-                user = await getCacheEntry(USER_CACHE_KEY);
-                if (user) {
-                    fromCache = true;
-                    const msg = document.getElementById('actionMessage');
-                    msg.textContent = '📦 Showing cached user data (offline)';
-                    msg.className = 'text-sm text-orange-500 mt-4';
-                    setTimeout(() => { msg.textContent = ''; }, 5000);
-                }
-            }
-
-            if (!user) {
-                document.getElementById('userName').textContent = 'User not found';
-                document.getElementById('userIdDisplay').textContent = userId;
-                document.getElementById('userCreated').textContent = 'N/A';
-                document.getElementById('userRoleBadge').textContent = 'Unknown';
-                showMessage('Could not load user data. Please connect to the internet and refresh.', 'red');
-                return;
-            }
-
-            document.getElementById('userName').textContent = user.username;
-            document.getElementById('userIdDisplay').textContent = user.id;
-            document.getElementById('userCreated').textContent = user.created_at ? new Date(user.created_at).toLocaleString() : 'N/A';
-
-            const badge = document.getElementById('userRoleBadge');
-            if (user.role === 'admin') {
-                badge.textContent = 'Admin';
-                badge.className = 'px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800';
-            } else {
-                badge.textContent = 'User';
-                badge.className = 'px-2 py-1 text-xs font-semibold rounded-full bg-[#E8F5E9] text-[#1B5E20]';
-            }
-            document.getElementById('roleSelect').value = user.role;
-
-            if (fromCache) {
-                const note = document.createElement('p');
-                note.className = 'text-xs text-orange-400 mt-1';
-                note.textContent = '⚠️ Data may be outdated (offline)';
-                document.getElementById('userInfo').appendChild(note);
-            }
-        }
-
-        // ---------- Show inline message (herbal-friendly) ----------
-        function showMessage(msg, color) {
-            const el = document.getElementById('actionMessage');
-            el.textContent = msg;
-            if (color === 'green') {
-                el.className = 'mt-4 text-sm text-[#2E7D32] font-medium';
-            } else if (color === 'red') {
-                el.className = 'mt-4 text-sm text-red-500';
-            } else {
-                el.className = 'mt-4 text-sm text-gray-500';
-            }
-            setTimeout(() => { el.textContent = ''; }, 5000);
-        }
-
-        // ---------- Update role ----------
-        document.getElementById('updateRoleBtn').addEventListener('click', async function() {
-            if (isSelf) {
-                showMessage('You cannot change your own role.', 'red');
-                return;
-            }
-            if (isOxbee) {
-                showMessage('Cannot modify the system administrator!', 'red');
-                return;
-            }
-            if (!navigator.onLine) {
-                showMessage('You are offline. Please connect to the internet to change roles.', 'red');
-                return;
-            }
-
-            const newRole = document.getElementById('roleSelect').value;
-            if (!confirm(`Change this user's role to "${newRole}"?`)) return;
-
-            try {
-                const res = await fetch(`/api/admin/users/${userId}/role`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ role: newRole })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    showMessage('✅ Role updated successfully!', 'green');
-                    const cached = await getCacheEntry(USER_CACHE_KEY);
-                    await putCacheEntry(USER_CACHE_KEY, { ...(cached || {}), role: newRole });
-                    loadUser();
-                } else {
-                    showMessage('❌ Error: ' + data.error, 'red');
-                }
-            } catch (error) {
-                showMessage('❌ Failed to update role: ' + error.message, 'red');
-            }
-        });
-
-        // ---------- Reset password ----------
-        document.getElementById('resetPasswordBtn').addEventListener('click', async function() {
-            // Block only when editing oxbee from someone else's session.
-            // Self-editing (including oxbee editing self) is allowed.
-            if (isOxbee && !isSelf) {
-                showMessage('Cannot modify the system administrator!', 'red');
-                return;
-            }
-            if (!navigator.onLine) {
-                showMessage('You are offline. Please connect to the internet to reset passwords.', 'red');
-                return;
-            }
-
-            const newPassword = document.getElementById('newPassword').value;
-            if (!newPassword || newPassword.length < 4) {
-                showMessage('Password must be at least 4 characters.', 'red');
-                return;
-            }
-
-            const confirmMsg = isSelf
-                ? `Change YOUR OWN password to "${newPassword}"?`
-                : `Reset password for this user to "${newPassword}"?`;
-            if (!confirm(confirmMsg)) return;
-
-            try {
-                const res = await fetch(`/api/admin/users/${userId}/password`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ password: newPassword })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    showMessage(
-                        isSelf
-                            ? '✅ Your password has been changed. Use it on your next login.'
-                            : '✅ Password reset successfully!',
-                        'green'
-                    );
-                    document.getElementById('newPassword').value = '';
-                } else {
-                    showMessage('❌ Error: ' + data.error, 'red');
-                }
-            } catch (error) {
-                showMessage('❌ Failed to reset password: ' + error.message, 'red');
-            }
-        });
-
-        // ---------- View password hash ----------
-        document.getElementById('viewPasswordBtn').addEventListener('click', async function() {
-            const display = document.getElementById('passwordHashDisplay');
-            if (display.classList.contains('hidden')) {
-                if (!navigator.onLine) {
-                    showMessage('Cannot fetch password hash offline.', 'red');
-                    return;
-                }
-                try {
-                    const res = await fetch(`/api/admin/users/${userId}`);
-                    const data = await res.json();
-                    if (data.success) {
-                        display.textContent = '🔒 Password hash is not exposed for security reasons.';
-                        display.classList.remove('hidden');
-                    }
-                } catch (error) {
-                    showMessage('Failed to load data: ' + error.message, 'red');
-                }
-            } else {
-                display.classList.add('hidden');
-            }
-        });
-
-        // ---------- Delete user ----------
-        document.getElementById('deleteUserBtn').addEventListener('click', async function() {
-            if (isSelf) {
-                showMessage('You cannot delete your own account.', 'red');
-                return;
-            }
-            if (isOxbee) {
-                showMessage('Cannot delete the system administrator!', 'red');
-                return;
-            }
-            if (!navigator.onLine) {
-                showMessage('You are offline. Please connect to the internet to delete users.', 'red');
-                return;
-            }
-
-            if (!confirm('⚠️ Are you sure you want to delete this user? This cannot be undone!')) return;
-            if (!confirm('Really? This will permanently delete the user and all their data.')) return;
-
-            try {
-                const res = await fetch(`/api/admin/users/${userId}`, { method: 'DELETE' });
-                const data = await res.json();
-                if (data.success) {
-                    showMessage('✅ User deleted successfully!', 'green');
-                    await putCacheEntry(USER_CACHE_KEY, null);
-                    setTimeout(() => {
-                        window.location.href = '/admin/users';
-                    }, 1000);
-                } else {
-                    showErrorModal('Cannot delete user', data.error || 'Unknown error');
-                }
-            } catch (error) {
-                showErrorModal('Network error', error.message);
-            }
-        });
-
-        // ---------- Enter key on password field triggers reset ----------
-        document.getElementById('newPassword').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                document.getElementById('resetPasswordBtn').click();
-            }
-        });
-
-        // ---------- Initial load ----------
+    // ---------- load user ----------
+    async function loadUser() {
         updateOfflineBanner();
-        loadUser();
+        let user = null;
+        let fromCache = false;
 
-        // Refresh when back online
-        window.addEventListener('online', function() {
-            loadUser();
-        });
+        if (navigator.onLine) {
+            try {
+                const r = await api('/api/admin/users/' + userId);
+                if (r.res.ok && r.data && r.data.success) {
+                    user = r.data.user;
+                    await putCacheEntry(USER_CACHE_KEY, user);
+                }
+            } catch (e) { console.warn('Network request failed, using cache if available:', e); }
+        }
+
+        if (!user) {
+            user = await getCacheEntry(USER_CACHE_KEY);
+            if (user) { fromCache = true; showMessage('📦 Showing cached user data', 'orange'); }
+        }
+
+        if (!user) {
+            $('userName').textContent = 'User not found';
+            $('userAvatar').textContent = '?';
+            $('userIdDisplay').textContent = userId;
+            $('userCreated').textContent = 'N/A';
+            showMessage('Could not load user data. Please connect to the internet and refresh.', 'red');
+            return;
+        }
+
+        $('userName').textContent = user.username;
+        $('userAvatar').textContent = String(user.username || '?').charAt(0).toUpperCase();
+        $('userIdDisplay').textContent = user.id;
+        $('userCreated').textContent = user.created_at ? new Date(user.created_at).toLocaleString() : 'N/A';
+
+        const badge = $('userRoleBadge');
+        badge.classList.remove('ad-hidden', 'ad-badge-admin', 'ad-badge-user');
+        if (user.role === 'admin') { badge.textContent = 'Admin'; badge.classList.add('ad-badge-admin'); }
+        else { badge.textContent = 'User'; badge.classList.add('ad-badge-user'); }
+        $('roleSelect').value = user.role;
+
+        $('staleNote').classList.toggle('ad-hidden', !fromCache);
+    }
+
+    // ---------- update role ----------
+    $('updateRoleBtn').addEventListener('click', async function () {
+        if (isSelf) { showMessage('You cannot change your own role.', 'red'); return; }
+        if (isOxbee) { showMessage('Cannot modify the system administrator!', 'red'); return; }
+        if (!navigator.onLine) { showMessage('You are offline. Please connect to the internet to change roles.', 'red'); return; }
+
+        const newRole = $('roleSelect').value;
+        const yes = await askConfirm({ title: 'Change role?', message: 'Change this user\'s role to "' + newRole + '"?', confirmText: 'Change role' });
+        if (!yes) return;
+
+        try {
+            const r = await api('/api/admin/users/' + userId + '/role', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: newRole })
+            });
+            if (r.data && r.data.success) {
+                showMessage('✅ Role updated successfully!', 'green');
+                const cached = await getCacheEntry(USER_CACHE_KEY);
+                await putCacheEntry(USER_CACHE_KEY, Object.assign({}, cached || {}, { role: newRole }));
+                loadUser();
+            } else {
+                showMessage('❌ Error: ' + ((r.data && r.data.error) || 'Unknown error'), 'red');
+            }
+        } catch (error) {
+            showMessage('❌ Failed to update role: ' + error.message, 'red');
+        }
     });
+
+    // ---------- reset password ----------
+    $('showNewPassword').addEventListener('change', function () {
+        $('newPassword').type = this.checked ? 'text' : 'password';
+    });
+
+    $('resetPasswordBtn').addEventListener('click', async function () {
+        // Block only when editing oxbee from someone else's session; self-editing is allowed
+        if (isOxbee && !isSelf) { showMessage('Cannot modify the system administrator!', 'red'); return; }
+        if (!navigator.onLine) { showMessage('You are offline. Please connect to the internet to reset passwords.', 'red'); return; }
+
+        const newPassword = $('newPassword').value;
+        if (!newPassword || newPassword.length < 4) { showMessage('Password must be at least 4 characters.', 'red'); return; }
+
+        // The new password is intentionally NOT echoed in the confirmation
+        const yes = await askConfirm({
+            title: isSelf ? 'Change your password?' : 'Reset password?',
+            message: isSelf ? 'Your password will be changed. Use the new one at your next login.'
+                            : 'This user\'s password will be replaced with the one you entered.',
+            confirmText: isSelf ? 'Change my password' : 'Reset password'
+        });
+        if (!yes) return;
+
+        try {
+            const r = await api('/api/admin/users/' + userId + '/password', {
+                method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword })
+            });
+            if (r.data && r.data.success) {
+                showMessage(isSelf ? '✅ Your password has been changed. Use it on your next login.' : '✅ Password reset successfully!', 'green');
+                $('newPassword').value = '';
+                $('showNewPassword').checked = false;
+                $('newPassword').type = 'password';
+            } else {
+                showMessage('❌ Error: ' + ((r.data && r.data.error) || 'Unknown error'), 'red');
+            }
+        } catch (error) {
+            showMessage('❌ Failed to reset password: ' + error.message, 'red');
+        }
+    });
+
+    // ---------- delete user ----------
+    $('deleteUserBtn').addEventListener('click', async function () {
+        if (isSelf) { showMessage('You cannot delete your own account.', 'red'); return; }
+        if (isOxbee) { showMessage('Cannot delete the system administrator!', 'red'); return; }
+        if (!navigator.onLine) { showMessage('You are offline. Please connect to the internet to delete users.', 'red'); return; }
+
+        const first = await askConfirm({ title: 'Delete this user?', message: '⚠️ This cannot be undone!', confirmText: 'Continue', tone: 'danger' });
+        if (!first) return;
+        const second = await askConfirm({ title: 'Really delete?', message: 'This will permanently delete the user and all their data.', confirmText: 'Delete permanently', tone: 'danger' });
+        if (!second) return;
+
+        try {
+            const r = await api('/api/admin/users/' + userId, { method: 'DELETE' });
+            if (r.data && r.data.success) {
+                showMessage('✅ User deleted successfully!', 'green');
+                await putCacheEntry(USER_CACHE_KEY, null);
+                setTimeout(function () { window.location.href = '/admin/users'; }, 1000);
+            } else {
+                showErrorModal('Cannot delete user', (r.data && r.data.error) || 'Unknown error');
+            }
+        } catch (error) {
+            showErrorModal('Network error', error.message);
+        }
+    });
+
+    // ---------- Enter key on password field ----------
+    $('newPassword').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); $('resetPasswordBtn').click(); }
+    });
+
+    window.addEventListener('offline', updateOfflineBanner);
+    window.addEventListener('online', function () { updateOfflineBanner(); loadUser(); });
+
+    updateOfflineBanner();
+    loadUser();
+});
 </script>
 {% endblock %}

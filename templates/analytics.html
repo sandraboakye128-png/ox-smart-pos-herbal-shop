@@ -1,443 +1,544 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div id="analyticsPage">
+
 <!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached analytics data. Data will refresh when you reconnect.
+<div id="offlineBanner" class="ap-banner ap-banner-red hidden">
+    <i class="fas fa-wifi"></i> <strong>You are offline</strong> – showing cached analytics data. It will refresh when you reconnect.
 </div>
 
-<!-- Header & Period Filter -->
-<div class="flex justify-between items-center mb-6 flex-wrap gap-3">
-    <h1 class="text-3xl font-bold text-[#1B5E20]">📊 Analytics Dashboard</h1>
-    <div class="flex gap-2 flex-wrap">
-        <button data-period="daily" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg font-medium transition">Today</button>
-        <button data-period="weekly" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg font-medium transition">This Week</button>
-        <button data-period="monthly" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg font-medium transition">This Month</button>
-        <button data-period="yearly" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg font-medium transition">This Year</button>
-        <button data-period="all" class="period-btn bg-[#F1C40F] hover:bg-[#d4ac0d] text-[#0D2B1D] px-4 py-2 rounded-lg font-semibold transition">All Time</button>
+<!-- Header + period filter -->
+<div class="ap-header">
+    <div>
+        <h1 class="ap-title"><i class="fas fa-chart-pie"></i> Analytics Dashboard</h1>
+        <p class="ap-sub" id="filterLabel">Today</p>
+        <span id="dataStatus" class="ap-status hidden"></span>
+    </div>
+    <div class="ap-periods" id="periodBar">
+        <button type="button" data-period="daily" class="ap-period">Today</button>
+        <button type="button" data-period="weekly" class="ap-period">This Week</button>
+        <button type="button" data-period="monthly" class="ap-period">This Month</button>
+        <button type="button" data-period="yearly" class="ap-period">This Year</button>
+        <button type="button" data-period="all" class="ap-period ap-period-gold">All Time</button>
     </div>
 </div>
 
-<!-- Date Range Picker -->
-<div class="bg-white rounded-xl shadow-md p-4 mb-6 border border-[#E8F5E9]">
-    <div class="flex flex-wrap items-end gap-4">
+<!-- Date range -->
+<div class="ap-card">
+    <div class="ap-range">
         <div>
-            <label class="block text-sm font-medium text-gray-700">From Date</label>
-            <input type="date" id="startDate" class="border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] outline-none">
+            <label class="ap-label" for="startDate">From Date</label>
+            <input type="date" id="startDate" class="ap-input">
         </div>
         <div>
-            <label class="block text-sm font-medium text-gray-700">To Date</label>
-            <input type="date" id="endDate" class="border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] outline-none">
+            <label class="ap-label" for="endDate">To Date</label>
+            <input type="date" id="endDate" class="ap-input">
         </div>
-        <button id="applyCustomRange" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-5 py-2 rounded-lg font-medium transition">Apply Range</button>
+        <button type="button" id="applyCustomRange" class="ap-btn ap-btn-primary"><i class="fas fa-filter"></i> <span>Apply Range</span></button>
+        <button type="button" id="refreshBtn" class="ap-btn ap-btn-soft"><i class="fas fa-sync-alt"></i> <span>Refresh</span></button>
     </div>
 </div>
 
-<!-- Summary Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    <div class="bg-white rounded-xl shadow-md p-4 border border-[#E8F5E9]">
-        <p class="text-gray-500 text-sm">📦 Items Sold</p>
-        <p id="itemsSold" class="text-2xl font-bold text-[#1B5E20]">0</p>
+<!-- KPI cards -->
+<div class="ap-kpis">
+    <div class="ap-kpi">
+        <div class="ap-ico ap-ico-dark"><i class="fas fa-cube"></i></div>
+        <div class="ap-kpi-text"><div class="ap-kpi-label">Items Sold</div><div id="itemsSold" class="ap-kpi-value">0</div></div>
     </div>
-    <div class="bg-white rounded-xl shadow-md p-4 border border-[#E8F5E9]">
-        <p class="text-gray-500 text-sm">💰 Revenue</p>
-        <p id="revenue" class="text-2xl font-bold text-[#2E7D32]">₵0</p>
+    <div class="ap-kpi">
+        <div class="ap-ico ap-ico-green"><i class="fas fa-coins"></i></div>
+        <div class="ap-kpi-text"><div class="ap-kpi-label">Revenue</div><div id="revenue" class="ap-kpi-value ap-c-title">₵0.00</div></div>
     </div>
-    <div class="bg-white rounded-xl shadow-md p-4 border border-[#E8F5E9]">
-        <p class="text-gray-500 text-sm">📈 Profit</p>
-        <p id="profit" class="text-2xl font-bold text-[#F1C40F]">₵0</p>
+    <div class="ap-kpi">
+        <div class="ap-ico ap-ico-amber"><i class="fas fa-chart-line"></i></div>
+        <div class="ap-kpi-text"><div class="ap-kpi-label">Profit</div><div id="profit" class="ap-kpi-value ap-c-green">₵0.00</div></div>
     </div>
-    <div class="bg-white rounded-xl shadow-md p-4 border border-[#E8F5E9]">
-        <p class="text-gray-500 text-sm">🏷 Discount</p>
-        <p id="discount" class="text-2xl font-bold text-red-600">₵0</p>
+    <div class="ap-kpi">
+        <div class="ap-ico ap-ico-red"><i class="fas fa-tags"></i></div>
+        <div class="ap-kpi-text"><div class="ap-kpi-label">Discount</div><div id="discount" class="ap-kpi-value ap-c-red">₵0.00</div></div>
     </div>
-</div>
-
-<!-- Trend Chart -->
-<div class="bg-white rounded-xl shadow-md p-4 mb-8 border border-[#E8F5E9]">
-    <h2 class="text-xl font-semibold mb-4 text-[#1B5E20]">📈 Sales & Profit Trend</h2>
-    <canvas id="trendChart" height="100"></canvas>
-    <div id="trendOfflineMsg" class="text-gray-500 text-center mt-2 hidden">Trend data unavailable offline</div>
-</div>
-
-<!-- Top Products -->
-<div class="bg-white rounded-xl shadow-md p-4 border border-[#E8F5E9]">
-    <h2 class="text-xl font-semibold mb-4 text-[#1B5E20]">🏆 Top Products</h2>
-    <div id="topProductsList" class="space-y-2 max-h-80 overflow-y-auto">
-        <!-- dynamic list -->
+    <div class="ap-kpi">
+        <div class="ap-ico ap-ico-green"><i class="fas fa-receipt"></i></div>
+        <div class="ap-kpi-text"><div class="ap-kpi-label">Orders</div><div id="ordersCount" class="ap-kpi-value">0</div></div>
+    </div>
+    <div class="ap-kpi">
+        <div class="ap-ico ap-ico-amber"><i class="fas fa-percent"></i></div>
+        <div class="ap-kpi-text"><div class="ap-kpi-label">Profit Margin</div><div id="marginValue" class="ap-kpi-value">—</div></div>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- Trend chart -->
+<div class="ap-card">
+    <div class="ap-card-head">
+        <h2 class="ap-h2"><i class="fas fa-chart-area"></i> Sales &amp; Profit Trend</h2>
+    </div>
+    <div class="ap-chart-wrap">
+        <canvas id="trendChart"></canvas>
+        <div id="trendOfflineMsg" class="ap-chart-msg hidden">No trend data for this period</div>
+    </div>
+</div>
+
+<!-- Top products -->
+<div class="ap-card">
+    <div class="ap-card-head">
+        <h2 class="ap-h2"><i class="fas fa-trophy" style="color:#F1C40F"></i> Top Products</h2>
+    </div>
+    <div id="topProductsList" class="ap-top-list">
+        <div class="ap-skel"><div class="ap-skel-bar" style="width:75%"></div><div class="ap-skel-bar" style="width:50%"></div></div>
+    </div>
+</div>
+
+</div><!-- /#analyticsPage -->
+
+<style>
+    /* =========================================================
+       ANALYTICS — self-contained, theme-aware styles
+       ========================================================= */
+    #analyticsPage {
+        --ap-g1:#1B5E20; --ap-g2:#2E7D32;
+        --ap-surface:var(--bg-card,#fff);
+        --ap-text:var(--text-primary,#1E293B);
+        --ap-muted:var(--text-secondary,#4B5563);
+        --ap-border:var(--border-color,#e5e7eb);
+        --ap-title:#1B5E20; --ap-tint:#E8F5E9; --ap-tint2:#C8E6C9; --ap-soft:#f8fafc;
+        --ap-red:#dc2626; --ap-red-bg:#fef2f2; --ap-red-bd:#fecaca;
+        --ap-amber:#b45309; --ap-amber-bg:#fffbeb; --ap-amber-bd:#fcd34d;
+        color:var(--ap-text);
+    }
+    body.dark-theme #analyticsPage {
+        --ap-title:#A5D6A7; --ap-tint:#1A3F2B; --ap-tint2:#2E7D32; --ap-soft:#0a1f14;
+        --ap-red:#fca5a5; --ap-red-bg:#2a1414; --ap-red-bd:#7f1d1d;
+        --ap-amber:#fcd34d; --ap-amber-bg:#2a1e0a; --ap-amber-bd:#78350f;
+    }
+    #analyticsPage * { box-sizing:border-box; }
+    #analyticsPage .hidden { display:none !important; }
+
+    #analyticsPage .ap-banner { margin-bottom:1rem; padding:.75rem 1rem; border-radius:.75rem; border:1px solid; font-size:.9rem; }
+    #analyticsPage .ap-banner-red { background:var(--ap-red-bg); border-color:var(--ap-red-bd); color:var(--ap-red); }
+
+    #analyticsPage .ap-header { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1.2rem; }
+    #analyticsPage .ap-title { font-size:1.6rem; font-weight:800; color:var(--ap-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #analyticsPage .ap-title i { color:var(--ap-g2); }
+    #analyticsPage .ap-sub { color:var(--ap-muted); font-size:.9rem; margin:.3rem 0 0; font-weight:600; }
+    #analyticsPage .ap-status { display:inline-block; margin-top:.5rem; font-size:.72rem; font-weight:700; padding:.15rem .6rem; border-radius:999px; border:1px solid var(--ap-tint2); background:var(--ap-tint); color:var(--ap-title); }
+    #analyticsPage .ap-status.cached { background:var(--ap-amber-bg); border-color:var(--ap-amber-bd); color:var(--ap-amber); }
+
+    #analyticsPage .ap-periods { display:flex; gap:.45rem; flex-wrap:wrap; }
+    #analyticsPage .ap-period { border:1px solid var(--ap-border); background:var(--ap-surface) !important; color:var(--ap-muted) !important; font-size:.82rem; font-weight:700; padding:.5rem 1rem; border-radius:.7rem; cursor:pointer; transition:all .15s; }
+    #analyticsPage .ap-period:hover { border-color:var(--ap-g2); color:var(--ap-title) !important; }
+    #analyticsPage .ap-period.active { background:var(--ap-g2) !important; color:#fff !important; border-color:var(--ap-g2); box-shadow:0 2px 8px rgba(46,125,50,.35); }
+    #analyticsPage .ap-period-gold.active { background:#F1C40F !important; color:#0D2B1D !important; border-color:#F1C40F; box-shadow:0 2px 8px rgba(241,196,15,.4); }
+
+    #analyticsPage .ap-card { background:var(--ap-surface); border:1px solid var(--ap-border); border-radius:1rem; padding:1.2rem; margin-bottom:1.2rem; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+    #analyticsPage .ap-card-head { display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin-bottom:1rem; flex-wrap:wrap; }
+    #analyticsPage .ap-h2 { font-size:1.05rem; font-weight:800; color:var(--ap-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #analyticsPage .ap-h2 i { color:var(--ap-g2); }
+
+    #analyticsPage .ap-range { display:flex; flex-wrap:wrap; align-items:flex-end; gap:1rem; }
+    #analyticsPage .ap-label { display:block; font-size:.75rem; font-weight:700; color:var(--ap-muted); margin-bottom:.25rem; }
+    #analyticsPage .ap-input { border:1px solid var(--input-border,#d1d5db); border-radius:.65rem; padding:.55rem .8rem; font-size:.88rem; outline:none; transition:all .15s; }
+    #analyticsPage .ap-input:focus { border-color:var(--ap-g2); box-shadow:0 0 0 3px rgba(46,125,50,.2); }
+
+    #analyticsPage .ap-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid transparent; border-radius:.65rem; font-weight:700; font-size:.85rem; padding:.6rem 1.1rem; cursor:pointer; transition:all .15s; white-space:nowrap; }
+    #analyticsPage .ap-btn i, #analyticsPage .ap-btn span { color:inherit !important; }
+    #analyticsPage .ap-btn-primary { background:var(--ap-g2) !important; color:#fff !important; box-shadow:0 2px 6px rgba(46,125,50,.3); }
+    #analyticsPage .ap-btn-primary:hover { background:var(--ap-g1) !important; }
+    #analyticsPage .ap-btn-soft { background:var(--ap-tint) !important; color:var(--ap-title) !important; border-color:var(--ap-tint2); }
+    #analyticsPage .ap-btn-soft:hover { background:var(--ap-tint2) !important; }
+
+    /* KPIs */
+    #analyticsPage .ap-kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1rem; margin-bottom:1.2rem; }
+    @media (max-width:1280px){ #analyticsPage .ap-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:640px){ #analyticsPage .ap-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    #analyticsPage .ap-kpi { background:var(--ap-surface); border:1px solid var(--ap-border); border-radius:1rem; padding:1rem; display:flex; align-items:center; gap:.8rem; box-shadow:0 1px 3px rgba(0,0,0,.06); transition:all .15s; }
+    #analyticsPage .ap-kpi:hover { box-shadow:0 8px 20px rgba(0,0,0,.1); transform:translateY(-1px); }
+    #analyticsPage .ap-kpi-text { min-width:0; }
+    #analyticsPage .ap-kpi-label { font-size:.66rem; font-weight:800; color:var(--ap-muted); text-transform:uppercase; letter-spacing:.06em; }
+    #analyticsPage .ap-kpi-value { font-size:1.35rem; font-weight:800; margin-top:.1rem; color:var(--ap-text); word-break:break-word; }
+    #analyticsPage .ap-c-title { color:var(--ap-title); } #analyticsPage .ap-c-green { color:var(--ap-g2); } #analyticsPage .ap-c-red { color:var(--ap-red); }
+    body.dark-theme #analyticsPage .ap-c-green { color:#6ee7b7; }
+    #analyticsPage .ap-ico { width:2.7rem; height:2.7rem; border-radius:.85rem; display:flex; align-items:center; justify-content:center; font-size:1.1rem; flex-shrink:0; }
+    #analyticsPage .ap-ico-green { background:linear-gradient(135deg,#E8F5E9,#C8E6C9); color:#1B5E20; }
+    #analyticsPage .ap-ico-dark { background:linear-gradient(135deg,#0D2B1D,#1A3F2B); color:#F1C40F; }
+    #analyticsPage .ap-ico-amber { background:linear-gradient(135deg,#fef9c3,#fde68a); color:#b45309; }
+    #analyticsPage .ap-ico-red { background:#fee2e2; color:#dc2626; }
+    body.dark-theme #analyticsPage .ap-ico-green { background:linear-gradient(135deg,#1A3F2B,#2E7D32); color:#E8F5E9; }
+    body.dark-theme #analyticsPage .ap-ico-amber { background:linear-gradient(135deg,#3b2a0a,#78350f); color:#fcd34d; }
+    body.dark-theme #analyticsPage .ap-ico-red { background:#3b1414; color:#fca5a5; }
+
+    /* chart */
+    #analyticsPage .ap-chart-wrap { position:relative; height:340px; }
+    #analyticsPage .ap-chart-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:1rem; color:var(--ap-muted); font-size:.9rem; font-weight:600; background:var(--ap-surface); border-radius:.8rem; }
+
+    /* top products */
+    #analyticsPage .ap-top-list { display:flex; flex-direction:column; gap:1rem; max-height:26rem; overflow-y:auto; padding-right:.3rem; }
+    #analyticsPage .ap-top-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.35rem; font-size:.88rem; }
+    #analyticsPage .ap-top-name { display:flex; align-items:center; gap:.55rem; min-width:0; }
+    #analyticsPage .ap-top-name .t { font-weight:800; color:var(--ap-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #analyticsPage .ap-top-name .m { font-size:.72rem; font-weight:600; color:var(--ap-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #analyticsPage .ap-rank { min-width:1.5rem; height:1.5rem; border-radius:50%; background:var(--ap-soft); border:1px solid var(--ap-border); color:var(--ap-muted); font-size:.68rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    #analyticsPage .ap-rank.r1 { background:#F1C40F; color:#0D2B1D; border-color:#F1C40F; }
+    #analyticsPage .ap-rank.r2 { background:#cbd5e1; color:#1e293b; border-color:#cbd5e1; }
+    #analyticsPage .ap-rank.r3 { background:#e7b98a; color:#431407; border-color:#e7b98a; }
+    #analyticsPage .ap-top-qty { font-size:.75rem; font-weight:800; background:var(--ap-tint); color:var(--ap-title); padding:.15rem .55rem; border-radius:.45rem; white-space:nowrap; }
+    #analyticsPage .ap-bar { width:100%; height:.6rem; background:var(--ap-soft); border:1px solid var(--ap-border); border-radius:999px; overflow:hidden; }
+    #analyticsPage .ap-bar > div { height:100%; background:linear-gradient(90deg,#4CAF50,#2E7D32); border-radius:999px; }
+    #analyticsPage .ap-empty { text-align:center; color:var(--ap-muted); padding:2rem 1rem; font-size:.9rem; font-weight:600; }
+    #analyticsPage .ap-stale { font-size:.72rem; font-weight:700; text-align:center; color:var(--ap-amber); background:var(--ap-amber-bg); border:1px solid var(--ap-amber-bd); border-radius:.6rem; padding:.4rem; }
+    #analyticsPage .ap-skel { display:flex; flex-direction:column; gap:.6rem; }
+    #analyticsPage .ap-skel-bar { height:.7rem; background:var(--ap-border); border-radius:.4rem; animation:ap-pulse 1.4s ease-in-out infinite; }
+    @keyframes ap-pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        console.log("DOM loaded – initializing Analytics with Dexie");
+        const $ = id => document.getElementById(id);
+        const pad = n => String(n).padStart(2, '0');
+        const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const hasDb = () => typeof db !== 'undefined' && !!db && !!db.sales && !!db.sales_items;
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) {
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
-            }
+        // ---------- State ----------
+        let allRows = [];               // normalized sale-item rows (one row per sold item)
+        let currentPeriod = 'daily';
+        let customStart = null, customEnd = null;
+        let trendChart = null;
+        let isStale = false;
+        let loadToken = 0;
+
+        // ---------- Helpers ----------
+        function formatMoney(amount) {
+            const n = parseFloat(amount) || 0;
+            return '₵' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
-        window.addEventListener('online', updateOfflineBanner);
+        function escapeHtml(str) {
+            if (!str && str !== 0) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+        // "YYYY-MM-DD HH:MM:SS" / ISO → LOCAL Date (works in every browser, no UTC shift)
+        function parseDate(s) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/.exec(String(s || ''));
+            if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0));
+            const d = new Date(s);
+            return d;
+        }
+        function dayKey(s) {
+            const d = parseDate(s);
+            return isNaN(d) ? String(s || '').split(' ')[0] : ymd(d);
+        }
+        function isDark() { return document.body.classList.contains('dark-theme'); }
+
+        function updateOfflineBanner() { $('offlineBanner').classList.toggle('hidden', navigator.onLine); }
         window.addEventListener('offline', updateOfflineBanner);
 
-        // ========== DEXIE HELPERS (reused from today-sales) ==========
-        async function storeSalesInDexie(salesData) {
-            if (!db) return;
+        // ---------- Dexie ----------
+        async function storeSalesInDexie(rows) {
+            if (!hasDb() || !rows.length) return;
             try {
+                const products = (db.products ? await db.products.toArray() : []);
+                const prodByKey = new Map(products.map(p => [`${p.name}|${p.brand || ''}`, p.id]));
+
                 const saleMap = new Map();
-                for (const item of salesData) {
-                    if (!saleMap.has(item.sale_id)) {
-                        saleMap.set(item.sale_id, {
-                            id: item.sale_id,
-                            date: item.sale_date || item.date,
-                            subtotal: item.subtotal || 0,
-                            discount: item.discount || 0,
-                            total: item.total || 0,
-                            profit: item.net_profit || 0,
+                const items = [];
+                for (const r of rows) {
+                    if (!saleMap.has(r.sale_id)) {
+                        saleMap.set(r.sale_id, {
+                            id: r.sale_id,
+                            date: r.sale_date,
+                            subtotal: r.subtotal || 0,
+                            discount: r.discount || 0,
+                            total: r.total || 0,
+                            profit: r.net_profit || 0,
                             reversed: 0,
-                            payment_method: item.payment_method || 'cash',
-                            cheque_number: item.cheque_number || null,
+                            payment_method: r.payment_method || 'cash',
+                            cheque_number: r.cheque_number || null,
                             user_id: null,
+                            items: []
                         });
                     }
-                    let product_id = null;
-                    if (item.name && db) {
-                        const product = await db.products.where({ name: item.name, brand: item.brand || '' }).first();
-                        if (product) product_id = product.id;
-                    }
-                    const saleItem = {
-                        sale_id: item.sale_id,
-                        product_id: product_id,
-                        batch_id: item.batch_id || -1,
-                        quantity: item.quantity,
-                        selling_price: item.selling_price || 0,
-                        cost_price: item.cost_price || 0,
-                        profit: item.profit || 0,
+                    const item = {
+                        sale_id: r.sale_id,
+                        product_id: prodByKey.get(`${r.name}|${r.brand || ''}`) ?? null,
+                        batch_id: r.batch_id || -1,
+                        quantity: r.quantity,
+                        selling_price: r.selling_price || 0,
+                        cost_price: r.cost_price || 0,
+                        profit: r.profit || 0
                     };
-                    saleMap.get(item.sale_id).items = saleMap.get(item.sale_id).items || [];
-                    saleMap.get(item.sale_id).items.push(saleItem);
+                    saleMap.get(r.sale_id).items.push(item);
+                    items.push(item);
                 }
-                for (const [saleId, sale] of saleMap) {
-                    await db.sales.put(sale);
-                    for (const item of sale.items) {
-                        await db.sales_items.put(item);
-                    }
-                }
-                console.log('✅ Analytics sales data stored in Dexie');
-            } catch (e) {
-                console.warn('Error storing sales in Dexie:', e);
-            }
+                // Replace this sale's items instead of piling up duplicates on every refresh
+                const ids = new Set(saleMap.keys());
+                await db.sales_items.filter(i => ids.has(i.sale_id)).delete();
+                await db.sales.bulkPut([...saleMap.values()]);
+                await db.sales_items.bulkPut(items);
+            } catch (e) { console.warn('Error storing sales in Dexie:', e); }
         }
 
         async function loadSalesFromDexie() {
-            if (!db) return [];
+            if (!hasDb()) return [];
             try {
-                const sales = await db.sales.where('reversed').equals(0).toArray();
-                const items = await db.sales_items.toArray();
-                const result = [];
+                const [sales, items, products] = await Promise.all([
+                    db.sales.where('reversed').equals(0).toArray(),
+                    db.sales_items.toArray(),
+                    db.products ? db.products.toArray() : Promise.resolve([])
+                ]);
+                const prodById = new Map(products.map(p => [p.id, p]));
+                const itemsBySale = new Map();
+                items.forEach(i => { if (!itemsBySale.has(i.sale_id)) itemsBySale.set(i.sale_id, []); itemsBySale.get(i.sale_id).push(i); });
+
+                const rows = [];
                 for (const sale of sales) {
-                    const saleItems = items.filter(item => item.sale_id === sale.id);
-                    for (const item of saleItems) {
-                        let product = null;
-                        if (item.product_id) {
-                            product = await db.products.get(item.product_id);
-                        }
-                        result.push({
+                    for (const it of (itemsBySale.get(sale.id) || [])) {
+                        const p = it.product_id ? prodById.get(it.product_id) : null;
+                        rows.push({
                             sale_id: sale.id,
-                            name: product?.name || 'Unknown',
-                            brand: product?.brand || '',
-                            category: product?.category || '',
-                            quantity: item.quantity,
-                            selling_price: item.selling_price,
-                            subtotal: item.quantity * item.selling_price,
+                            name: (p && p.name) || 'Unknown',
+                            brand: (p && p.brand) || '',
+                            category: (p && p.category) || '',
+                            quantity: it.quantity || 0,
                             discount: sale.discount || 0,
                             total: sale.total || 0,
-                            profit: item.profit || 0,
-                            batch_id: item.batch_id,
-                            cost_price: item.cost_price || 0,
-                            sale_date: sale.date,
-                            is_deleted_batch: item.batch_id === -1 || false,
                             net_profit: sale.profit || 0,
-                            payment_method: sale.payment_method || 'cash',
-                            cheque_number: sale.cheque_number || null,
-                            username: 'Unknown'
+                            sale_date: sale.date
                         });
                     }
                 }
-                return result;
-            } catch (e) {
-                console.warn('Error loading from Dexie:', e);
-                return [];
+                return rows;
+            } catch (e) { console.warn('Error loading from Dexie:', e); return []; }
+        }
+
+        async function fetchRowsFromApi() {
+            try {
+                const res = await fetch('/api/today_sales?period=all', { credentials: 'same-origin', cache: 'no-store' });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const data = await res.json();
+                if (!Array.isArray(data)) { console.error('API error:', data && data.error); return null; }
+                return data.map(r => ({ ...r, sale_date: r.sale_date || r.date }));
+            } catch (e) { console.warn('Refresh from API failed:', e); return null; }
+        }
+
+        // ---------- Filtering ----------
+        function filterRows(rows) {
+            if (!rows.length) return [];
+            if (currentPeriod === 'custom' && customStart && customEnd) {
+                const s = parseDate(customStart + ' 00:00:00');
+                const e = parseDate(customEnd + ' 23:59:59');
+                return rows.filter(r => { const d = parseDate(r.sale_date); return d >= s && d <= e; });
             }
+            if (currentPeriod === 'all') return rows;
+
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfWeek = new Date(today); startOfWeek.setDate(today.getDate() - today.getDay());
+            const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+            const startOfYear = new Date(today.getFullYear(), 0, 1);
+            const from = { daily: today, weekly: startOfWeek, monthly: startOfMonth, yearly: startOfYear }[currentPeriod];
+            return from ? rows.filter(r => parseDate(r.sale_date) >= from) : rows;
         }
 
-        // ---------- Helper: date filtering ----------
-        function filterSalesByDate(salesData, period, startDate, endDate) {
-            if (!salesData || salesData.length === 0) return [];
-            let filtered = salesData;
-            if (startDate && endDate) {
-                const start = new Date(startDate);
-                start.setHours(0,0,0,0);
-                const end = new Date(endDate);
-                end.setHours(23,59,59,999);
-                filtered = salesData.filter(item => {
-                    const d = new Date(item.sale_date || item.date);
-                    return d >= start && d <= end;
-                });
-            } else if (period !== 'all') {
-                const now = new Date();
-                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-                const startOfWeek = new Date(today);
-                startOfWeek.setDate(today.getDate() - today.getDay());
-                const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-                const startOfYear = new Date(today.getFullYear(), 0, 1);
-                filtered = salesData.filter(item => {
-                    const d = new Date(item.sale_date || item.date);
-                    if (period === 'daily') return d >= today;
-                    if (period === 'weekly') return d >= startOfWeek;
-                    if (period === 'monthly') return d >= startOfMonth;
-                    if (period === 'yearly') return d >= startOfYear;
-                    return true;
-                });
-            }
-            return filtered;
-        }
-
-        // ---------- Main variables ----------
-        let currentPeriod = 'daily';
-        let customStartDate = null;
-        let customEndDate = null;
-        let trendChart = null;
-
-        function formatMoney(amount) {
-            return '₵' + (parseFloat(amount) || 0).toFixed(2);
-        }
-
-        // ---------- Compute summary from filtered sales ----------
-        function renderSummary(salesData) {
-            const seenSales = new Set();
-            let totalSales = 0, totalProfit = 0, totalDiscount = 0, totalItems = 0;
-            for (const sale of salesData) {
-                if (!seenSales.has(sale.sale_id)) {
-                    totalSales += sale.total || 0;
-                    totalDiscount += sale.discount || 0;
-                    totalProfit += sale.net_profit || 0;
-                    seenSales.add(sale.sale_id);
+        // ---------- Renderers ----------
+        function renderSummary(rows) {
+            const seen = new Set();
+            let revenue = 0, profit = 0, discount = 0, items = 0;
+            for (const r of rows) {
+                if (!seen.has(r.sale_id)) {          // sale-level values counted once per sale
+                    seen.add(r.sale_id);
+                    revenue += r.total || 0;
+                    discount += r.discount || 0;
+                    profit += r.net_profit || 0;
                 }
-                totalItems += sale.quantity || 0;
+                items += r.quantity || 0;
             }
-            document.getElementById('itemsSold').innerText = totalItems;
-            document.getElementById('revenue').innerText = formatMoney(totalSales);
-            document.getElementById('profit').innerText = formatMoney(totalProfit);
-            document.getElementById('discount').innerText = formatMoney(totalDiscount);
+            $('itemsSold').textContent = items.toLocaleString();
+            $('revenue').textContent = formatMoney(revenue);
+            $('profit').textContent = formatMoney(profit);
+            $('discount').textContent = formatMoney(discount);
+            $('ordersCount').textContent = seen.size.toLocaleString();
+            $('marginValue').textContent = revenue > 0 ? ((profit / revenue) * 100).toFixed(1) + '%' : '—';
         }
 
-        // ---------- Render trend chart ----------
-        function renderTrend(salesData) {
-            if (!salesData || salesData.length === 0) {
-                document.getElementById('trendOfflineMsg').classList.remove('hidden');
-                if (trendChart) trendChart.destroy();
-                trendChart = null;
+        function renderTrend(rows) {
+            const msg = $('trendOfflineMsg');
+            const canvas = $('trendChart');
+            if (trendChart) { trendChart.destroy(); trendChart = null; }
+
+            if (typeof Chart === 'undefined') {
+                canvas.classList.add('hidden');
+                msg.textContent = 'Chart library unavailable (you may be offline).';
+                msg.classList.remove('hidden');
                 return;
             }
-
-            // Group by date
-            const trendMap = new Map();
-            for (const sale of salesData) {
-                const date = sale.sale_date ? sale.sale_date.split(' ')[0] : sale.date;
-                if (!trendMap.has(date)) {
-                    trendMap.set(date, { sales: 0, profit: 0 });
-                }
-                const current = trendMap.get(date);
-                trendMap.set(date, {
-                    sales: current.sales + (sale.total || 0),
-                    profit: current.profit + (sale.net_profit || 0)
-                });
+            if (!rows.length) {
+                canvas.classList.add('hidden');
+                msg.textContent = 'No trend data for this period';
+                msg.classList.remove('hidden');
+                return;
             }
+            canvas.classList.remove('hidden');
+            msg.classList.add('hidden');
 
-            const sortedDates = Array.from(trendMap.keys()).sort();
-            const labels = sortedDates;
-            const sales = sortedDates.map(d => trendMap.get(d).sales);
-            const profits = sortedDates.map(d => trendMap.get(d).profit);
+            // Group by day — each SALE counted once (rows are per item)
+            const byDay = new Map();
+            const seen = new Set();
+            for (const r of rows) {
+                if (seen.has(r.sale_id)) continue;
+                seen.add(r.sale_id);
+                const k = dayKey(r.sale_date);
+                const cur = byDay.get(k) || { sales: 0, profit: 0 };
+                cur.sales += r.total || 0;
+                cur.profit += r.net_profit || 0;
+                byDay.set(k, cur);
+            }
+            const days = [...byDay.keys()].sort();
+            const labels = days.map(d => parseDate(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }));
+            const tick = isDark() ? '#9ca3af' : '#6b7280';
+            const grid = isDark() ? 'rgba(255,255,255,.08)' : '#f3f4f6';
+            const asBar = days.length <= 2;                      // a line with 1–2 points looks empty
 
-            if (trendChart) trendChart.destroy();
-            const ctx = document.getElementById('trendChart').getContext('2d');
-            trendChart = new Chart(ctx, {
-                type: 'line',
+            trendChart = new Chart(canvas.getContext('2d'), {
+                type: asBar ? 'bar' : 'line',
                 data: {
-                    labels: labels,
+                    labels,
                     datasets: [
-                        {
-                            label: 'Sales (₵)',
-                            data: sales,
-                            borderColor: '#2E7D32',
-                            backgroundColor: 'rgba(46, 125, 50, 0.1)',
-                            tension: 0.3,
-                            fill: true
-                        },
-                        {
-                            label: 'Profit (₵)',
-                            data: profits,
-                            borderColor: '#F1C40F',
-                            backgroundColor: 'rgba(241, 196, 15, 0.15)',
-                            tension: 0.3,
-                            fill: true
-                        }
+                        { label: 'Sales (₵)',  data: days.map(d => byDay.get(d).sales),  borderColor: '#2E7D32', backgroundColor: asBar ? '#2E7D32' : 'rgba(46,125,50,.12)',  tension: .35, fill: !asBar, pointRadius: 3, borderRadius: 6 },
+                        { label: 'Profit (₵)', data: days.map(d => byDay.get(d).profit), borderColor: '#F1C40F', backgroundColor: asBar ? '#F1C40F' : 'rgba(241,196,15,.15)', tension: .35, fill: !asBar, pointRadius: 3, borderRadius: 6 }
                     ]
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
-                        tooltip: {
-                            callbacks: {
-                                label: function(context) {
-                                    return `${context.dataset.label}: ₵${context.raw.toFixed(2)}`;
-                                }
-                            }
-                        }
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, color: tick, font: { weight: 'bold' } } },
+                        tooltip: { backgroundColor: 'rgba(13,43,29,.92)', padding: 10, cornerRadius: 8, callbacks: { label: c => ` ${c.dataset.label}: ₵${(c.raw || 0).toFixed(2)}` } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: tick, font: { weight: 'bold' } } },
+                        x: { grid: { display: false }, border: { display: false }, ticks: { color: tick, font: { weight: 'bold' } } }
                     }
                 }
             });
-            document.getElementById('trendOfflineMsg').classList.add('hidden');
         }
 
-        // ---------- Render top products from filtered sales ----------
-        function renderTopProducts(salesData) {
-            const container = document.getElementById('topProductsList');
-            container.innerHTML = '';
+        function renderTopProducts(rows) {
+            const box = $('topProductsList');
+            if (!rows.length) { box.innerHTML = '<div class="ap-empty">No product data available.</div>'; return; }
 
-            if (!salesData || salesData.length === 0) {
-                container.innerHTML = '<div class="text-gray-400 text-center py-4">No product data available.</div>';
-                return;
+            const map = new Map();
+            for (const r of rows) {
+                const key = `${r.name}|${r.brand}`;
+                if (!map.has(key)) map.set(key, { name: r.name, brand: r.brand, category: r.category, qty: 0 });
+                map.get(key).qty += r.quantity || 0;
             }
+            const top = [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, 10);
+            const max = top[0] ? top[0].qty || 1 : 1;
 
-            const productMap = new Map();
-            for (const sale of salesData) {
-                const key = `${sale.name}|${sale.brand}`;
-                if (!productMap.has(key)) {
-                    productMap.set(key, { name: sale.name, brand: sale.brand, category: sale.category || '', qty: 0 });
-                }
-                productMap.get(key).qty += sale.quantity || 0;
-            }
-
-            const sorted = Array.from(productMap.values())
-                .sort((a, b) => b.qty - a.qty)
-                .slice(0, 10);
-
-            sorted.forEach((p, index) => {
-                const div = document.createElement('div');
-                div.className = 'border-b pb-2 flex justify-between items-center';
-                let medal = '';
-                if (index === 0) medal = '🥇 ';
-                else if (index === 1) medal = '🥈 ';
-                else if (index === 2) medal = '🥉 ';
-                div.innerHTML = `
+            box.innerHTML = top.map((p, i) => {
+                const pct = Math.max(Math.round((p.qty / max) * 100), 2);
+                const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1;
+                return `
                     <div>
-                        <span class="font-medium">${medal}${p.name}</span>
-                        <span class="text-sm text-gray-500"> (${p.brand || 'No brand'} | ${p.category || 'No category'})</span>
-                    </div>
-                    <div>
-                        <span class="font-bold text-[#2E7D32]">${p.qty} sold</span>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
+                        <div class="ap-top-head">
+                            <span class="ap-top-name">
+                                <span class="ap-rank ${i < 3 ? 'r' + (i + 1) : ''}">${medal}</span>
+                                <span class="t">${escapeHtml(p.name)}</span>
+                                <span class="m">${escapeHtml(p.brand || 'No brand')} | ${escapeHtml(p.category || 'No category')}</span>
+                            </span>
+                            <span class="ap-top-qty">${p.qty} sold</span>
+                        </div>
+                        <div class="ap-bar"><div style="width:${pct}%"></div></div>
+                    </div>`;
+            }).join('') + (isStale ? '<div class="ap-stale">⚠️ Data may be outdated (cached)</div>' : '');
         }
 
-        // ---------- Background refresh from API ----------
-        async function refreshDataFromAPI() {
-            try {
-                // Fetch all sales (no filter) to update Dexie
-                const res = await fetch('/api/today_sales?period=all');
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (data.error) {
-                    console.error("API error:", data.error);
-                    return;
-                }
-                await storeSalesInDexie(data);
-                // Re-render with current filters
-                await loadAnalyticsData();
-                console.log('✅ Analytics background refresh completed');
-            } catch (e) {
-                console.warn('Background refresh failed:', e);
+        function renderStatus(mode) {
+            const el = $('dataStatus');
+            el.classList.remove('hidden');
+            if (mode === 'live') {
+                el.className = 'ap-status';
+                el.textContent = '● Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            } else if (mode === 'failed') {
+                el.className = 'ap-status cached';
+                el.textContent = '● Could not refresh – showing cached data';
+            } else {
+                el.className = 'ap-status cached';
+                el.textContent = navigator.onLine ? '● Cached – refreshing…' : '● Offline – cached data';
             }
         }
 
-        // ---------- Main load function: Dexie-first ----------
-        async function loadAnalyticsData() {
-            updateOfflineBanner();
-            console.log("Loading analytics data (Dexie-first)");
+        function renderFilterLabel() {
+            const labels = { daily: 'Today', weekly: 'This week', monthly: 'This month', yearly: 'This year', all: 'All time' };
+            if (currentPeriod === 'custom') $('filterLabel').textContent = `${customStart} → ${customEnd}`;
+            else $('filterLabel').textContent = labels[currentPeriod] || '';
+            document.querySelectorAll('.ap-period').forEach(b =>
+                b.classList.toggle('active', currentPeriod !== 'custom' && b.dataset.period === currentPeriod));
+        }
 
-            // 1. Always read from Dexie
-            let salesData = await loadSalesFromDexie();
-
-            // 2. Apply date filters
-            let filtered = filterSalesByDate(salesData, currentPeriod, customStartDate, customEndDate);
-
-            // 3. Render summary, trend, top products
+        // Render everything from in-memory rows (instant — no network)
+        function renderAll() {
+            renderFilterLabel();
+            const filtered = filterRows(allRows);
             renderSummary(filtered);
             renderTrend(filtered);
             renderTopProducts(filtered);
+        }
 
-            // 4. If online, refresh in background
-            if (navigator.onLine) {
-                refreshDataFromAPI().catch(err => console.warn('Background refresh failed:', err));
+        // ---------- Load: cache first, then ONE network refresh ----------
+        async function loadAnalytics() {
+            const token = ++loadToken;
+            updateOfflineBanner();
+
+            allRows = await loadSalesFromDexie();
+            if (token !== loadToken) return;
+            isStale = true;
+            renderAll();
+            renderStatus('cached');
+
+            if (!navigator.onLine) return;
+
+            const fresh = await fetchRowsFromApi();
+            if (token !== loadToken) return;
+            if (fresh) {
+                allRows = fresh;
+                isStale = false;
+                renderAll();
+                renderStatus('live');
+                storeSalesInDexie(fresh);        // keep the offline cache up to date (background)
             } else {
-                const container = document.getElementById('topProductsList');
-                const note = document.createElement('div');
-                note.className = 'text-xs text-gray-400 mt-2 text-center';
-                note.innerText = '⚠️ Data may be outdated (offline)';
-                container.appendChild(note);
+                renderStatus('failed');
             }
         }
 
-        // ---------- Reload with current filters ----------
-        async function reloadAnalytics() {
-            console.log("📊 Reloading analytics for period:", currentPeriod, customStartDate, customEndDate);
-            await loadAnalyticsData();
-        }
-
-        // ---------- Event listeners ----------
-        document.querySelectorAll('.period-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                currentPeriod = btn.getAttribute('data-period');
-                customStartDate = null;
-                customEndDate = null;
-                document.getElementById('startDate').value = '';
-                document.getElementById('endDate').value = '';
-                reloadAnalytics();
-            });
+        // ---------- Events ----------
+        $('periodBar').addEventListener('click', e => {
+            const btn = e.target.closest('[data-period]');
+            if (!btn) return;
+            currentPeriod = btn.dataset.period;
+            customStart = customEnd = null;
+            $('startDate').value = '';
+            $('endDate').value = '';
+            renderAll();                         // filtering is client-side — no refetch needed
         });
 
-        document.getElementById('applyCustomRange').addEventListener('click', () => {
-            const start = document.getElementById('startDate').value;
-            const end = document.getElementById('endDate').value;
-            if (start && end) {
-                customStartDate = start;
-                customEndDate = end;
-                currentPeriod = 'custom';
-                reloadAnalytics();
-            } else {
-                alert('Please select both start and end dates.');
-            }
+        $('applyCustomRange').addEventListener('click', () => {
+            let s = $('startDate').value, e = $('endDate').value;
+            if (!s || !e) { alert('Please select both start and end dates.'); return; }
+            if (s > e) { const t = s; s = e; e = t; }
+            customStart = s; customEnd = e; currentPeriod = 'custom';
+            renderAll();
         });
 
-        window.addEventListener('online', function() {
-            reloadAnalytics();
-        });
+        $('refreshBtn').addEventListener('click', loadAnalytics);
+        window.addEventListener('online', loadAnalytics);
 
-        // ---------- Initial load ----------
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('startDate').value = today;
-        document.getElementById('endDate').value = today;
-        reloadAnalytics();
+        // ---------- Init ----------
+        const today = ymd(new Date());
+        $('startDate').value = today;
+        $('endDate').value = today;
+        loadAnalytics();
     });
 </script>
 {% endblock %}

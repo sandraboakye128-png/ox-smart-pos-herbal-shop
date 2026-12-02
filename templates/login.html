@@ -1,44 +1,147 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Offline banner -->
-<div id="offlineBanner" class="fixed top-0 left-0 w-full bg-red-500 text-white text-center py-2 z-50 hidden">
-    ⚠️ You are offline – cannot login. Please connect to the internet.
-</div>
+<style>
+/* ============================================================
+   LOGIN PAGE — self-contained styles, scoped to #authPage ("au-" prefix)
+   ============================================================ */
+#authPage {
+    --au-green: #2E7D32;
+    --au-green-dark: #1B5E20;
+    --au-head: #1B5E20;
+    --au-surface: var(--bg-secondary, #ffffff);
+    --au-line: rgba(128, 128, 128, 0.30);
+    --au-tint: rgba(46, 125, 50, 0.10);
+    color: inherit;
+}
+#authPage *, #authPage *::before, #authPage *::after { box-sizing: border-box; }
+[data-theme="dark"] #authPage,
+.dark #authPage,
+.dark-theme #authPage,
+.dark-mode #authPage {
+    --au-head: #A5D6A7;
+    --au-green: #43A047;
+    --au-green-dark: #2E7D32;
+    --au-tint: rgba(102, 187, 106, 0.14);
+}
+#authPage .au-hidden { display: none !important; }
 
-<div class="min-h-[80vh] flex items-center justify-center">
-    <div class="bg-white rounded-xl shadow-lg p-8 w-full max-w-md border border-[#E8F5E9]">
-        <div class="text-center mb-6">
-            <h2 class="text-3xl font-bold text-[#1B5E20]">🔐 Welcome Back</h2>
-            <p class="text-gray-500 mt-1">Login to your account</p>
-        </div>
-        
-        <form id="loginForm">
-            <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2">👤 Username</label>
-                <input type="text" id="username" name="username" required autocomplete="off"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32]">
+#authPage .au-banner {
+    position: fixed; top: 0; left: 0; width: 100%; z-index: 60;
+    padding: 10px 16px; text-align: center; font-weight: 700; font-size: 0.9rem;
+    background: #DC2626; color: #ffffff;
+}
+
+#authPage .au-wrap {
+    min-height: 78vh; display: flex; align-items: center; justify-content: center; padding: 24px 12px;
+}
+#authPage .au-card {
+    width: 100%; max-width: 430px; padding: 34px 30px 28px;
+    background: var(--au-surface); color: inherit;
+    border: 1px solid var(--au-line); border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+    position: relative; overflow: hidden;
+}
+#authPage .au-card::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+    background: linear-gradient(90deg, #1B5E20, #43A047, #A5D6A7);
+}
+
+#authPage .au-brand { text-align: center; margin-bottom: 22px; }
+#authPage .au-logo {
+    width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center; font-size: 2rem;
+    background: var(--au-tint); border: 1px solid var(--au-line);
+}
+#authPage .au-brand h1 { margin: 0; font-size: 1.7rem; font-weight: 800; color: var(--au-head); }
+#authPage .au-brand p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.7; }
+
+#authPage .au-alert {
+    margin-bottom: 16px; padding: 10px 14px; border-radius: 10px;
+    font-size: 0.85rem; font-weight: 600; line-height: 1.4;
+}
+#authPage .au-alert-err { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+#authPage .au-alert-ok  { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+
+#authPage .au-field { margin-bottom: 16px; }
+#authPage .au-label { display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 700; }
+#authPage .au-input {
+    width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; font-size: 0.95rem;
+    border: 1px solid var(--au-line) !important;
+    background: var(--au-surface) !important;
+    color: inherit !important;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+}
+#authPage .au-input:focus {
+    border-color: var(--au-green) !important;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.20);
+}
+#authPage .au-check {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font-size: 0.85rem; user-select: none;
+}
+#authPage .au-check input { width: 16px; height: 16px; accent-color: #2E7D32; cursor: pointer; }
+
+#authPage .au-btn {
+    width: 100%; height: 46px; margin-top: 8px; border: 0 !important; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 0.95rem; font-weight: 800; cursor: pointer;
+    background: #2E7D32 !important; color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(46, 125, 50, 0.30);
+    transition: filter .15s, transform .1s, opacity .15s;
+}
+#authPage .au-btn:hover { filter: brightness(1.08); }
+#authPage .au-btn:active { transform: translateY(1px); }
+#authPage .au-btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; box-shadow: none; }
+
+#authPage .au-foot { margin-top: 22px; text-align: center; font-size: 0.9rem; }
+#authPage .au-foot a { color: var(--au-green) !important; font-weight: 700; text-decoration: none; }
+#authPage .au-foot a:hover { text-decoration: underline; }
+</style>
+
+<div id="authPage">
+
+    <!-- Offline banner -->
+    <div id="offlineBanner" class="au-banner au-hidden">
+        ⚠️ You are offline – cannot login. Please connect to the internet.
+    </div>
+
+    <div class="au-wrap">
+        <div class="au-card">
+            <div class="au-brand">
+                <div class="au-logo">🌿</div>
+                <h1>Welcome Back</h1>
+                <p>Login to your account</p>
             </div>
-            <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2">🔒 Password</label>
-                <input type="password" id="password" name="password" required autocomplete="new-password"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32]">
+
+            <div id="formAlert" class="au-alert au-alert-err au-hidden" role="alert"></div>
+
+            <form id="loginForm" autocomplete="off">
+                <div class="au-field">
+                    <label class="au-label" for="username">👤 Username</label>
+                    <input type="text" id="username" name="username" class="au-input" required autocomplete="off"
+                           autocapitalize="none" spellcheck="false">
+                </div>
+                <div class="au-field">
+                    <label class="au-label" for="password">🔒 Password</label>
+                    <input type="password" id="password" name="password" class="au-input" required autocomplete="new-password">
+                </div>
+                <div class="au-field">
+                    <label class="au-check">
+                        <input type="checkbox" id="showPassword">
+                        <span>👁 Show Password</span>
+                    </label>
+                </div>
+                <button type="submit" id="loginBtn" class="au-btn">
+                    <span id="loginBtnText">🚀 Login</span>
+                </button>
+            </form>
+
+            <div class="au-foot">
+                <p style="margin:0">Don't have an account?
+                    <a href="/signup">Create Account</a>
+                </p>
             </div>
-            <div class="mb-6">
-                <label class="flex items-center">
-                    <input type="checkbox" id="showPassword" class="mr-2">
-                    <span class="text-sm text-gray-600">👁 Show Password</span>
-                </label>
-            </div>
-            <button type="submit" id="loginBtn" class="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white font-bold py-2 px-4 rounded-lg transition">
-                🚀 Login
-            </button>
-        </form>
-        
-        <div class="mt-6 text-center">
-            <p class="text-gray-600">Don't have an account? 
-                <a href="/signup" class="text-[#2E7D32] hover:text-[#1B5E20] hover:underline font-medium">Create Account</a>
-            </p>
         </div>
     </div>
 </div>
@@ -47,27 +150,38 @@
     // ============================================================
     //  CLEAR ALL BROWSER DATA (localStorage, sessionStorage, IndexedDB, caches)
     // ============================================================
+    function deleteIndexedDb(name) {
+        // Resolves on success, error, blocked or after a short timeout,
+        // so one stuck database can never freeze the login flow.
+        return new Promise(function (resolve) {
+            let finished = false;
+            const finish = function () { if (!finished) { finished = true; resolve(); } };
+            try {
+                const req = indexedDB.deleteDatabase(name);
+                req.onsuccess = finish;
+                req.onerror = finish;
+                req.onblocked = finish;
+            } catch (e) { finish(); }
+            setTimeout(finish, 1500);
+        });
+    }
+
     async function clearAllBrowserData() {
         console.log('🧹 Clearing all browser data...');
-        
-        // 1. Clear localStorage
+
+        // 1. localStorage
         try {
-            const keysToPreserve = []; // Preserve nothing on login
-            Object.keys(localStorage).forEach(key => {
-                if (!keysToPreserve.includes(key)) {
-                    localStorage.removeItem(key);
-                }
-            });
+            localStorage.clear();
             console.log('✅ localStorage cleared');
-        } catch(e) { console.warn('localStorage clear failed:', e); }
-        
-        // 2. Clear sessionStorage
+        } catch (e) { console.warn('localStorage clear failed:', e); }
+
+        // 2. sessionStorage
         try {
             sessionStorage.clear();
             console.log('✅ sessionStorage cleared');
-        } catch(e) { console.warn('sessionStorage clear failed:', e); }
-        
-        // 3. Clear IndexedDB databases
+        } catch (e) { console.warn('sessionStorage clear failed:', e); }
+
+        // 3. IndexedDB databases
         const dbNames = [
             'OxSmartOfflineDB',
             'OfflineSalesDB',
@@ -77,115 +191,112 @@
             'ImportQueueDB',
             'DexieDB'
         ];
-        for (const dbName of dbNames) {
-            try {
-                const deleteRequest = indexedDB.deleteDatabase(dbName);
-                deleteRequest.onsuccess = () => console.log(`✅ Deleted IndexedDB: ${dbName}`);
-                deleteRequest.onerror = () => console.warn(`⚠️ Failed to delete: ${dbName}`);
-            } catch(e) {}
-        }
-        
-        // 4. Clear browser caches
+        try {
+            await Promise.all(dbNames.map(deleteIndexedDb));
+            console.log('✅ IndexedDB cleanup finished');
+        } catch (e) { console.warn('IndexedDB clear failed:', e); }
+
+        // 4. Browser caches
         if ('caches' in window) {
             try {
                 const cacheNames = await caches.keys();
-                await Promise.all(cacheNames.map(name => caches.delete(name)));
-                console.log(`✅ Cleared ${cacheNames.length} caches`);
-            } catch(e) { console.warn('Cache clear failed:', e); }
+                await Promise.all(cacheNames.map(function (name) { return caches.delete(name); }));
+                console.log('✅ Cleared ' + cacheNames.length + ' caches');
+            } catch (e) { console.warn('Cache clear failed:', e); }
         }
-        
+
         console.log('🎉 All browser data cleared');
     }
 
     // ============================================================
     //  SMART SESSION CHECK – redirect if valid, otherwise clear stale
     // ============================================================
-    (function() {
+    (function () {
         const storedUser = localStorage.getItem('ox_user');
-        if (storedUser) {
-            try {
-                const session = JSON.parse(storedUser);
-                const isExpired = session.expiresAt && Date.now() >= session.expiresAt;
-                
-                // If online, verify with server
-                if (navigator.onLine) {
-                    fetch('/api/auth/check', { credentials: 'include' })
-                        .then(res => res.json())
-                        .then(data => {
-                            if (data.logged_in) {
-                                // Server says we're logged in – redirect
-                                window.location.href = '/';
-                            } else {
-                                // Server says not logged in – clear stale session
-                                localStorage.removeItem('ox_user');
-                                localStorage.removeItem('pin_unlocked');
-                                window.location.reload();
-                            }
-                        })
-                        .catch(() => {
-                            if (!isExpired) {
-                                window.location.href = '/';
-                            } else {
-                                localStorage.removeItem('ox_user');
-                            }
-                        });
-                } else {
-                    if (!isExpired) {
-                        window.location.href = '/';
-                    } else {
-                        localStorage.removeItem('ox_user');
-                    }
-                }
-            } catch (e) {
+        if (!storedUser) return;
+        try {
+            const session = JSON.parse(storedUser);
+            const isExpired = session.expiresAt && Date.now() >= session.expiresAt;
+
+            if (navigator.onLine) {
+                fetch('/api/auth/check', { credentials: 'include' })
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
+                        if (data.logged_in) {
+                            window.location.href = '/';
+                        } else {
+                            localStorage.removeItem('ox_user');
+                            localStorage.removeItem('pin_unlocked');
+                            window.location.reload();
+                        }
+                    })
+                    .catch(function () {
+                        if (!isExpired) window.location.href = '/';
+                        else localStorage.removeItem('ox_user');
+                    });
+            } else if (!isExpired) {
+                window.location.href = '/';
+            } else {
                 localStorage.removeItem('ox_user');
             }
+        } catch (e) {
+            localStorage.removeItem('ox_user');
         }
     })();
+
+    // ============================================================
+    //  HELPERS
+    // ============================================================
+    function showAlert(message) {
+        const box = document.getElementById('formAlert');
+        box.textContent = message;
+        box.classList.remove('au-hidden');
+    }
+    function hideAlert() {
+        document.getElementById('formAlert').classList.add('au-hidden');
+    }
+    function setButton(label, disabled) {
+        document.getElementById('loginBtnText').textContent = label;
+        document.getElementById('loginBtn').disabled = !!disabled;
+    }
 
     // ============================================================
     //  OFFLINE BANNER
     // ============================================================
     function updateOfflineBanner() {
         const banner = document.getElementById('offlineBanner');
-        const loginBtn = document.getElementById('loginBtn');
         if (!navigator.onLine) {
-            banner.classList.remove('hidden');
-            loginBtn.disabled = true;
-            loginBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            loginBtn.textContent = '🚫 Offline – Cannot Login';
+            banner.classList.remove('au-hidden');
+            setButton('🚫 Offline – Cannot Login', true);
         } else {
-            banner.classList.add('hidden');
-            loginBtn.disabled = false;
-            loginBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            loginBtn.textContent = '🚀 Login';
+            banner.classList.add('au-hidden');
+            setButton('🚀 Login', false);
         }
     }
     window.addEventListener('online', updateOfflineBanner);
     window.addEventListener('offline', updateOfflineBanner);
 
     // ============================================================
-    //  CLEAR FORM FIELDS
+    //  CLEAR FORM FIELDS (beats browser autofill)
     // ============================================================
     function clearFormFields() {
-        document.querySelectorAll('#loginForm input[type="text"], #loginForm input[type="password"]').forEach(input => {
+        document.querySelectorAll('#loginForm input[type="text"], #loginForm input[type="password"]').forEach(function (input) {
             input.value = '';
         });
         document.getElementById('showPassword').checked = false;
         document.getElementById('password').type = 'password';
     }
-
     function forceClear() {
         clearFormFields();
         setTimeout(clearFormFields, 50);
         setTimeout(clearFormFields, 200);
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         forceClear();
         updateOfflineBanner();
     });
-
-    window.addEventListener('pageshow', function(event) {
+    window.addEventListener('pageshow', function (event) {
         if (event.persisted) {
             forceClear();
             updateOfflineBanner();
@@ -197,70 +308,72 @@
     // ============================================================
     const showPasswordCheckbox = document.getElementById('showPassword');
     const passwordField = document.getElementById('password');
-    showPasswordCheckbox.addEventListener('change', () => {
+    showPasswordCheckbox.addEventListener('change', function () {
         passwordField.type = showPasswordCheckbox.checked ? 'text' : 'password';
     });
-    
+    document.getElementById('username').addEventListener('input', hideAlert);
+    passwordField.addEventListener('input', hideAlert);
+
     // ============================================================
-    //  HANDLE LOGIN SUBMISSION (with full data clear + 7‑day expiry)
+    //  HANDLE LOGIN SUBMISSION (full data clear + 7-day expiry)
     // ============================================================
-    const loginForm = document.getElementById('loginForm');
-    loginForm.addEventListener('submit', async (e) => {
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
         e.preventDefault();
+        hideAlert();
+
         if (!navigator.onLine) {
-            alert('You are offline. Please connect to the internet and try again.');
+            showAlert('You are offline. Please connect to the internet and try again.');
             return;
         }
+
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
-        
-        // Show loading state
-        const loginBtn = document.getElementById('loginBtn');
-        const originalText = loginBtn.textContent;
-        loginBtn.disabled = true;
-        loginBtn.textContent = '⏳ Logging in...';
-        
+        if (!username || !password) {
+            showAlert('Please enter your username and password.');
+            return;
+        }
+
+        setButton('⏳ Logging in...', true);
+
         try {
             const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',  // ✅ Ensure cookies are sent
-                body: JSON.stringify({ username, password })
+                credentials: 'include',
+                body: JSON.stringify({ username: username, password: password })
             });
-            if (!response.ok) {
-                const data = await response.json();
-                throw new Error(data.error || 'Login failed');
+
+            let data = null;
+            try { data = await response.json(); } catch (_) { data = null; }
+
+            if (!response.ok || !data || !data.success) {
+                showAlert((data && data.error) || ('Login failed (error ' + response.status + '). Please try again.'));
+                setButton('🚀 Login', false);
+                return;
             }
-            const data = await response.json();
-            if (data.success) {
-                // ✅ CLEAR ALL OLD BROWSER DATA FIRST
-                loginBtn.textContent = '🧹 Clearing old data...';
-                await clearAllBrowserData();
-                
-                // ✅ Store NEW session with 7‑day expiry
-                const session = {
-                    username: data.user.username,
-                    role: data.user.role,
-                    id: data.user.id,
-                    loginTime: Date.now(),
-                    expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
-                };
-                localStorage.setItem('ox_user', JSON.stringify(session));
-                console.log('✅ New session stored for:', data.user.username);
-                
-                // ✅ Redirect with cache-buster to force fresh page load
-                loginBtn.textContent = '✅ Success! Loading...';
-                window.location.href = '/?_t=' + Date.now();
-            } else {
-                alert('Login failed: ' + data.error);
-                loginBtn.disabled = false;
-                loginBtn.textContent = originalText;
-            }
+
+            // Clear all old browser data first
+            setButton('🧹 Clearing old data...', true);
+            await clearAllBrowserData();
+
+            // Store NEW session with 7-day expiry
+            const session = {
+                username: data.user.username,
+                role: data.user.role,
+                id: data.user.id,
+                loginTime: Date.now(),
+                expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000
+            };
+            localStorage.setItem('ox_user', JSON.stringify(session));
+            console.log('✅ New session stored for:', data.user.username);
+
+            // Redirect with cache-buster to force a fresh page load
+            setButton('✅ Success! Loading...', true);
+            window.location.href = '/?_t=' + Date.now();
         } catch (error) {
             console.error('Login error:', error);
-            alert('Login failed. Please check your internet connection and try again.');
-            loginBtn.disabled = false;
-            loginBtn.textContent = originalText;
+            showAlert('Could not reach the server. Please check your internet connection and try again.');
+            setButton('🚀 Login', false);
         }
     });
 </script>

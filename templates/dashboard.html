@@ -1,651 +1,684 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<!-- Offline banner (hidden by default) -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl text-sm hidden shadow-sm transition-all">
-    <i class="fas fa-wifi mr-2"></i> You are offline – showing cached data. Data will update when you reconnect.
+<div id="dashPage">
+
+<!-- Offline banner -->
+<div id="offlineBanner" class="dp-banner dp-banner-red hidden">
+    <i class="fas fa-wifi"></i> <strong>You are offline</strong> – showing cached data. It will update when you reconnect.
 </div>
 
-<!-- Header with date range, time range and real-time clock -->
-<div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6">
+<!-- Header + filters -->
+<div class="dp-header">
     <div>
-        <h1 class="text-2xl font-bold text-[#1B5E20] flex items-center gap-2">
-            <i class="fas fa-leaf text-[#2E7D32]"></i> Dashboard
-        </h1>
-        <p class="text-sm text-gray-500 mt-1">Welcome back! Here's your shop overview.</p>
-    </div>
-    
-    <div class="flex flex-wrap items-center gap-3 bg-white p-2.5 rounded-2xl shadow-sm border border-gray-100">
-        <!-- Date Range Picker -->
-        <div class="flex items-center gap-2">
-            <input type="date" id="startDate" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition">
-            <span class="text-gray-400 text-sm font-medium">to</span>
-            <input type="date" id="endDate" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition">
-        </div>
-        <!-- Time Range Picker -->
-        <div class="flex items-center gap-2 border-l border-gray-200 pl-3">
-            <input type="time" id="startTime" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition" step="60">
-            <span class="text-gray-400 text-sm font-medium">to</span>
-            <input type="time" id="endTime" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition" step="60">
-        </div>
-        <button id="applyFilterBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all ml-1 flex items-center gap-2">
-            <i class="fas fa-filter"></i> Apply
-        </button>
-        <span id="clock" class="text-gray-600 font-mono text-sm font-semibold ml-2 hidden md:block bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200"></span>
-    </div>
-</div>
-
-<!-- KPI Cards -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
-    <!-- Total Sales -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#E8F5E9] to-[#C8E6C9] flex items-center justify-center text-[#1B5E20] text-xl shadow-inner">
-                <i class="fas fa-shopping-cart"></i>
-            </div>
-            <div class="text-right">
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Sales</p>
-                <p id="salesValue" class="text-2xl font-extrabold text-[#1B5E20] mt-1">₵0.00</p>
-            </div>
-        </div>
-        <div class="mt-4 text-xs text-[#2E7D32] font-bold flex items-center gap-1 bg-[#E8F5E9] w-max px-2 py-1 rounded-md">
-            <i class="fas fa-arrow-up"></i> +12% vs last period
-        </div>
+        <h1 class="dp-title"><i class="fas fa-leaf"></i> Dashboard</h1>
+        <p class="dp-sub">Welcome back! Here's your shop overview.</p>
+        <span id="dataStatus" class="dp-status hidden"></span>
     </div>
 
-    <!-- Total Profit -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#E8F5E9] to-[#C8E6C9] flex items-center justify-center text-[#2E7D32] text-xl shadow-inner">
-                <i class="fas fa-chart-line"></i>
-            </div>
-            <div class="text-right">
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Profit</p>
-                <p id="profitValue" class="text-2xl font-extrabold text-[#2E7D32] mt-1">₵0.00</p>
-            </div>
+    <div class="dp-filterbar">
+        <div class="dp-presets" id="presetBar">
+            <button type="button" class="dp-chip-btn" data-preset="today">Today</button>
+            <button type="button" class="dp-chip-btn" data-preset="yesterday">Yesterday</button>
+            <button type="button" class="dp-chip-btn" data-preset="7d">Last 7 days</button>
+            <button type="button" class="dp-chip-btn" data-preset="month">This month</button>
         </div>
-        <div class="mt-4 text-xs text-[#2E7D32] font-bold flex items-center gap-1 bg-[#E8F5E9] w-max px-2 py-1 rounded-md">
-            <i class="fas fa-arrow-up"></i> +8% vs last period
-        </div>
-    </div>
-
-    <!-- Total Products -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0D2B1D] to-[#1A3F2B] flex items-center justify-center text-[#F1C40F] text-xl shadow-inner">
-                <i class="fas fa-cube"></i>
+        <div class="dp-filter-row">
+            <div class="dp-pair">
+                <input type="date" id="startDate" class="dp-input" aria-label="Start date">
+                <span class="dp-to">to</span>
+                <input type="date" id="endDate" class="dp-input" aria-label="End date">
             </div>
-            <div class="text-right">
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Products</p>
-                <p id="productsValue" class="text-2xl font-extrabold text-gray-800 mt-1">0</p>
+            <div class="dp-pair dp-pair-time">
+                <input type="time" id="startTime" class="dp-input" step="60" aria-label="Start time">
+                <span class="dp-to">to</span>
+                <input type="time" id="endTime" class="dp-input" step="60" aria-label="End time">
             </div>
-        </div>
-        <div class="mt-4 text-xs text-gray-500 font-bold flex items-center gap-1 bg-gray-100 w-max px-2 py-1 rounded-md">
-            <i class="fas fa-minus"></i> +0% vs last period
-        </div>
-    </div>
-
-    <!-- Total Batches -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-50 to-yellow-100 flex items-center justify-center text-[#d97706] text-xl shadow-inner">
-                <i class="fas fa-box-open"></i>
-            </div>
-            <div class="text-right">
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Batches</p>
-                <p id="batchesValue" class="text-2xl font-extrabold text-gray-800 mt-1">0</p>
-            </div>
-        </div>
-        <div class="mt-4 text-xs text-[#2E7D32] font-bold flex items-center gap-1 bg-[#E8F5E9] w-max px-2 py-1 rounded-md">
-            <i class="fas fa-arrow-up"></i> +5% vs last period
-        </div>
-    </div>
-
-    <!-- Low Stock -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 border-l-4 border-l-red-500 hover:shadow-md transition-shadow">
-        <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center text-red-600 text-xl shadow-inner">
-                <i class="fas fa-exclamation-triangle"></i>
-            </div>
-            <div class="text-right">
-                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Low Stock</p>
-                <p id="lowStockValue" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
-            </div>
-        </div>
-        <div class="mt-4 text-xs text-red-600 font-bold flex items-center gap-1 bg-red-50 w-max px-2 py-1 rounded-md">
-            <i class="fas fa-arrow-down"></i> Products < 10 units
+            <button type="button" id="applyFilterBtn" class="dp-btn dp-btn-primary"><i class="fas fa-filter"></i> <span>Apply</span></button>
+            <span id="clock" class="dp-clock"></span>
         </div>
     </div>
 </div>
 
-<!-- Middle Section: Charts & Alerts -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-    
-    <!-- Sales Overview Bar Chart -->
-    <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 lg:col-span-2 flex flex-col">
-        <div class="flex justify-between items-center mb-6">
-            <h2 class="font-extrabold text-[#1B5E20] text-lg flex items-center gap-2">
-                <i class="fas fa-chart-bar text-[#2E7D32]"></i> Sales Overview
-            </h2>
-            <div class="flex bg-gray-100 rounded-lg p-1 text-xs font-bold">
-                <button class="px-3 py-1.5 rounded-md text-[#1B5E20] bg-white shadow-sm transition" id="todayHistoryBtn">Today</button>
+<!-- KPI cards -->
+<div class="dp-kpis">
+    <div class="dp-kpi">
+        <div class="dp-kpi-top">
+            <div class="dp-ico dp-ico-green"><i class="fas fa-shopping-cart"></i></div>
+            <div class="dp-kpi-text">
+                <div class="dp-kpi-label">Total Sales</div>
+                <div id="salesValue" class="dp-kpi-value dp-c-title">₵0.00</div>
             </div>
         </div>
-        <div class="flex-1 w-full relative min-h-[300px]">
+        <div id="salesDelta" class="dp-delta dp-delta-flat"><i class="fas fa-minus"></i> <span>Loading…</span></div>
+    </div>
+
+    <div class="dp-kpi">
+        <div class="dp-kpi-top">
+            <div class="dp-ico dp-ico-green"><i class="fas fa-chart-line"></i></div>
+            <div class="dp-kpi-text">
+                <div class="dp-kpi-label">Total Profit</div>
+                <div id="profitValue" class="dp-kpi-value dp-c-green">₵0.00</div>
+            </div>
+        </div>
+        <div id="profitDelta" class="dp-delta dp-delta-flat"><i class="fas fa-minus"></i> <span>Loading…</span></div>
+    </div>
+
+    <div class="dp-kpi">
+        <div class="dp-kpi-top">
+            <div class="dp-ico dp-ico-dark"><i class="fas fa-cube"></i></div>
+            <div class="dp-kpi-text">
+                <div class="dp-kpi-label">Total Products</div>
+                <div id="productsValue" class="dp-kpi-value">0</div>
+            </div>
+        </div>
+        <div class="dp-delta dp-delta-flat"><i class="fas fa-boxes"></i> <span>In your catalogue</span></div>
+    </div>
+
+    <div class="dp-kpi">
+        <div class="dp-kpi-top">
+            <div class="dp-ico dp-ico-amber"><i class="fas fa-box-open"></i></div>
+            <div class="dp-kpi-text">
+                <div class="dp-kpi-label">Total Batches</div>
+                <div id="batchesValue" class="dp-kpi-value">0</div>
+            </div>
+        </div>
+        <div class="dp-delta dp-delta-flat"><i class="fas fa-layer-group"></i> <span>Purchase batches</span></div>
+    </div>
+
+    <div class="dp-kpi dp-kpi-alert">
+        <div class="dp-kpi-top">
+            <div class="dp-ico dp-ico-red"><i class="fas fa-exclamation-triangle"></i></div>
+            <div class="dp-kpi-text">
+                <div class="dp-kpi-label">Low Stock</div>
+                <div id="lowStockValue" class="dp-kpi-value dp-c-red">0</div>
+            </div>
+        </div>
+        <div class="dp-delta dp-delta-down"><i class="fas fa-arrow-down"></i> <span>Products &le; 10 units</span></div>
+    </div>
+</div>
+
+<!-- Charts + low stock -->
+<div class="dp-mid">
+    <div class="dp-card dp-chart-card">
+        <div class="dp-card-head">
+            <h2 class="dp-h2"><i class="fas fa-chart-bar"></i> Sales Overview</h2>
+            <div class="dp-row">
+                <span id="rangeLabel" class="dp-range-label"></span>
+                <button type="button" class="dp-btn dp-btn-soft dp-btn-xs" id="todayHistoryBtn">Today</button>
+            </div>
+        </div>
+        <div class="dp-chart-wrap">
             <canvas id="salesChart"></canvas>
-            <div id="chartOfflineMsg" class="absolute inset-0 flex items-center justify-center text-gray-400 font-medium text-sm hidden bg-white/80 backdrop-blur-sm rounded-xl">
-                Offline – chart unavailable
-            </div>
+            <div id="chartOfflineMsg" class="dp-chart-msg hidden">No chart data for this period</div>
         </div>
     </div>
 
-    <!-- Low Stock Alert List (Expanded) -->
     {% set low_stock_category = 'all' %}
-    <div class="lg:col-span-1 h-full">
+    <div class="dp-lowstock">
         {% include '_low_stock_split.html' %}
     </div>
 </div>
 
-<!-- Bottom Section: Top Products & Sales History Calendar -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    
-    <!-- Top Products -->
-    <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 flex flex-col">
-        <div class="flex justify-between items-center mb-5">
-            <h2 class="font-extrabold text-[#1B5E20] text-lg flex items-center gap-2">
-                <i class="fas fa-trophy text-[#F1C40F]"></i> Top Products
-            </h2>
-            <a href="/analytics" class="text-xs text-[#2E7D32] font-bold bg-[#E8F5E9] hover:bg-[#C8E6C9] px-3 py-1.5 rounded-lg transition">View All</a>
+<!-- Top products + sales history -->
+<div class="dp-bottom">
+    <div class="dp-card">
+        <div class="dp-card-head">
+            <h2 class="dp-h2"><i class="fas fa-trophy" style="color:#F1C40F"></i> Top Products</h2>
+            <a href="/analytics" class="dp-btn dp-btn-soft dp-btn-xs">View All</a>
         </div>
-        
-        <div id="topProductsList" class="space-y-5 flex-1 overflow-y-auto pr-1">
-            <!-- Dynamic content -->
-            <div class="animate-pulse flex space-x-4">
-                <div class="flex-1 space-y-3 py-1">
-                    <div class="h-3 bg-gray-200 rounded w-3/4"></div>
-                    <div class="h-2 bg-gray-200 rounded w-1/2"></div>
-                </div>
-            </div>
+        <div id="topProductsList" class="dp-top-list">
+            <div class="dp-skel"><div class="dp-skel-bar" style="width:75%"></div><div class="dp-skel-bar" style="width:50%"></div></div>
         </div>
     </div>
 
-    <!-- Sales History & Calendar -->
-    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm p-6 border border-gray-100 flex flex-col">
-        <div class="flex justify-between items-center mb-5">
-            <h2 class="font-extrabold text-[#1B5E20] text-lg flex items-center gap-2">
-                <i class="fas fa-calendar-alt text-[#2E7D32]"></i> Sales History
-            </h2>
-            <div class="flex items-center gap-2">
-                <button id="calTodayBtn" class="bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#1B5E20] px-4 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">Today</button>
-            </div>
+    <div class="dp-card dp-history-card">
+        <div class="dp-card-head">
+            <h2 class="dp-h2"><i class="fas fa-calendar-alt"></i> Sales History</h2>
+            <button type="button" id="calTodayBtn" class="dp-btn dp-btn-soft dp-btn-xs">Today</button>
         </div>
-        
-        <div class="flex flex-col md:flex-row gap-6 h-full">
-            <!-- Calendar Side -->
-            <div id="calendarContainer" class="w-full md:w-1/2 bg-gray-50 p-4 rounded-xl border border-gray-100">
-                <div class="flex justify-between items-center mb-4">
-                    <button id="prevMonthBtn" class="bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 p-2 rounded-lg transition shadow-sm"><i class="fas fa-chevron-left text-xs"></i></button>
-                    <span id="calendarMonthYear" class="font-extrabold text-[#1B5E20] text-sm md:text-base"></span>
-                    <button id="nextMonthBtn" class="bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 p-2 rounded-lg transition shadow-sm"><i class="fas fa-chevron-right text-xs"></i></button>
+        <div class="dp-history-body">
+            <div id="calendarContainer" class="dp-cal">
+                <div class="dp-cal-head">
+                    <button type="button" id="prevMonthBtn" class="dp-cal-nav" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>
+                    <span id="calendarMonthYear" class="dp-cal-title"></span>
+                    <button type="button" id="nextMonthBtn" class="dp-cal-nav" aria-label="Next month"><i class="fas fa-chevron-right"></i></button>
                 </div>
-                <table class="w-full text-center border-collapse">
+                <table class="dp-cal-table">
                     <thead>
-                        <tr>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Su</th>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Mo</th>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Tu</th>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">We</th>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Th</th>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Fr</th>
-                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Sa</th>
-                        </tr>
+                        <tr><th>Su</th><th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th></tr>
                     </thead>
                     <tbody id="calendarBody"></tbody>
                 </table>
             </div>
-
-            <!-- History List Side -->
-            <div id="salesHistoryList" class="w-full md:w-1/2 flex-1 max-h-64 md:max-h-full overflow-y-auto space-y-3 pr-2">
-                <!-- dynamic content -->
-            </div>
+            <div id="salesHistoryList" class="dp-history-list"></div>
         </div>
     </div>
-
 </div>
+
+</div><!-- /#dashPage -->
+
+<style>
+    /* =========================================================
+       DASHBOARD — self-contained, theme-aware styles.
+       Reads your style.css variables so light/dark both work and
+       never depends on Tailwind arbitrary-value classes.
+       ========================================================= */
+    #dashPage {
+        --dp-g1:#1B5E20; --dp-g2:#2E7D32;
+        --dp-surface:var(--bg-card,#fff);
+        --dp-text:var(--text-primary,#1E293B);
+        --dp-muted:var(--text-secondary,#4B5563);
+        --dp-border:var(--border-color,#e5e7eb);
+        --dp-title:#1B5E20;
+        --dp-tint:#E8F5E9; --dp-tint2:#C8E6C9;
+        --dp-soft:#f8fafc;
+        --dp-red:#dc2626; --dp-red-bg:#fef2f2; --dp-red-bd:#fecaca;
+        --dp-ok:#16a34a;  --dp-ok-bg:#ecfdf5;
+        --dp-amber:#b45309; --dp-amber-bg:#fffbeb; --dp-amber-bd:#fcd34d;
+        color:var(--dp-text);
+    }
+    body.dark-theme #dashPage {
+        --dp-title:#A5D6A7; --dp-tint:#1A3F2B; --dp-tint2:#2E7D32; --dp-soft:#0a1f14;
+        --dp-red:#fca5a5; --dp-red-bg:#2a1414; --dp-red-bd:#7f1d1d;
+        --dp-ok:#6ee7b7; --dp-ok-bg:#0d2818;
+        --dp-amber:#fcd34d; --dp-amber-bg:#2a1e0a; --dp-amber-bd:#78350f;
+    }
+    #dashPage * { box-sizing:border-box; }
+    #dashPage .hidden { display:none !important; }
+
+    #dashPage .dp-row { display:flex; align-items:center; gap:.6rem; }
+    #dashPage .dp-banner { margin-bottom:1rem; padding:.75rem 1rem; border-radius:.75rem; border:1px solid; font-size:.9rem; }
+    #dashPage .dp-banner-red { background:var(--dp-red-bg); border-color:var(--dp-red-bd); color:var(--dp-red); }
+
+    /* header */
+    #dashPage .dp-header { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1.2rem; }
+    #dashPage .dp-title { font-size:1.6rem; font-weight:800; color:var(--dp-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #dashPage .dp-title i { color:var(--dp-g2); }
+    #dashPage .dp-sub { color:var(--dp-muted); font-size:.9rem; margin:.3rem 0 0; }
+    #dashPage .dp-status { display:inline-block; margin-top:.5rem; font-size:.72rem; font-weight:700; padding:.15rem .6rem; border-radius:999px; border:1px solid var(--dp-tint2); background:var(--dp-tint); color:var(--dp-title); }
+    #dashPage .dp-status.cached { background:var(--dp-amber-bg); border-color:var(--dp-amber-bd); color:var(--dp-amber); }
+
+    #dashPage .dp-filterbar { background:var(--dp-surface); border:1px solid var(--dp-border); border-radius:1rem; padding:.8rem; box-shadow:0 1px 3px rgba(0,0,0,.06); display:flex; flex-direction:column; gap:.6rem; max-width:100%; }
+    #dashPage .dp-presets { display:flex; gap:.4rem; flex-wrap:wrap; }
+    #dashPage .dp-chip-btn { border:1px solid var(--dp-border); background:var(--dp-soft) !important; color:var(--dp-muted) !important; font-size:.75rem; font-weight:700; padding:.3rem .7rem; border-radius:999px; cursor:pointer; transition:all .15s; }
+    #dashPage .dp-chip-btn:hover { border-color:var(--dp-g2); color:var(--dp-title) !important; }
+    #dashPage .dp-chip-btn.active { background:var(--dp-g2) !important; color:#fff !important; border-color:var(--dp-g2); }
+    #dashPage .dp-filter-row { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+    #dashPage .dp-pair { display:flex; align-items:center; gap:.4rem; }
+    #dashPage .dp-pair-time { padding-left:.6rem; border-left:1px solid var(--dp-border); }
+    #dashPage .dp-to { color:var(--dp-muted); font-size:.8rem; font-weight:600; }
+    #dashPage .dp-input { border:1px solid var(--input-border,#d1d5db); border-radius:.6rem; padding:.4rem .6rem; font-size:.82rem; outline:none; transition:all .15s; }
+    #dashPage .dp-input:focus { border-color:var(--dp-g2); box-shadow:0 0 0 3px rgba(46,125,50,.2); }
+    #dashPage .dp-clock { font-family:monospace; font-size:.85rem; font-weight:700; color:var(--dp-muted); background:var(--dp-soft); border:1px solid var(--dp-border); padding:.35rem .7rem; border-radius:.6rem; }
+    @media (max-width:640px){ #dashPage .dp-clock { display:none; } #dashPage .dp-pair-time { padding-left:0; border-left:0; } #dashPage .dp-filterbar { width:100%; } }
+
+    /* buttons */
+    #dashPage .dp-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid transparent; border-radius:.65rem; font-weight:700; cursor:pointer; line-height:1.15; text-decoration:none; transition:all .15s; white-space:nowrap; }
+    #dashPage .dp-btn i, #dashPage .dp-btn span { color:inherit !important; }
+    #dashPage .dp-btn-xs { padding:.35rem .7rem; font-size:.75rem; border-radius:.5rem; }
+    #dashPage .dp-btn:not(.dp-btn-xs) { padding:.5rem 1rem; font-size:.82rem; }
+    #dashPage .dp-btn-primary { background:var(--dp-g2) !important; color:#fff !important; box-shadow:0 2px 6px rgba(46,125,50,.3); }
+    #dashPage .dp-btn-primary:hover { background:var(--dp-g1) !important; }
+    #dashPage .dp-btn-soft { background:var(--dp-tint) !important; color:var(--dp-title) !important; border-color:var(--dp-tint2); }
+    #dashPage .dp-btn-soft:hover { background:var(--dp-tint2) !important; }
+
+    /* KPI cards */
+    #dashPage .dp-kpis { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1rem; margin-bottom:1.2rem; }
+    @media (max-width:1280px){ #dashPage .dp-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:860px){ #dashPage .dp-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:480px){ #dashPage .dp-kpis { grid-template-columns:1fr; } }
+    #dashPage .dp-kpi { background:var(--dp-surface); border:1px solid var(--dp-border); border-radius:1rem; padding:1.1rem; box-shadow:0 1px 3px rgba(0,0,0,.06); transition:box-shadow .15s, transform .15s; }
+    #dashPage .dp-kpi:hover { box-shadow:0 8px 20px rgba(0,0,0,.1); transform:translateY(-1px); }
+    #dashPage .dp-kpi-alert { border-left:4px solid #ef4444; }
+    #dashPage .dp-kpi-top { display:flex; align-items:center; justify-content:space-between; gap:.8rem; }
+    #dashPage .dp-kpi-text { text-align:right; min-width:0; }
+    #dashPage .dp-kpi-label { font-size:.68rem; font-weight:800; color:var(--dp-muted); text-transform:uppercase; letter-spacing:.06em; }
+    #dashPage .dp-kpi-value { font-size:1.6rem; font-weight:800; margin-top:.15rem; color:var(--dp-text); word-break:break-word; }
+    #dashPage .dp-c-title { color:var(--dp-title); } #dashPage .dp-c-green { color:var(--dp-g2); } #dashPage .dp-c-red { color:var(--dp-red); }
+    body.dark-theme #dashPage .dp-c-green { color:#6ee7b7; }
+    #dashPage .dp-ico { width:3rem; height:3rem; border-radius:.9rem; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+    #dashPage .dp-ico-green { background:linear-gradient(135deg,#E8F5E9,#C8E6C9); color:#1B5E20; }
+    #dashPage .dp-ico-dark { background:linear-gradient(135deg,#0D2B1D,#1A3F2B); color:#F1C40F; }
+    #dashPage .dp-ico-amber { background:linear-gradient(135deg,#fef9c3,#fde68a); color:#b45309; }
+    #dashPage .dp-ico-red { background:#fee2e2; color:#dc2626; }
+    body.dark-theme #dashPage .dp-ico-green { background:linear-gradient(135deg,#1A3F2B,#2E7D32); color:#E8F5E9; }
+    body.dark-theme #dashPage .dp-ico-amber { background:linear-gradient(135deg,#3b2a0a,#78350f); color:#fcd34d; }
+    body.dark-theme #dashPage .dp-ico-red { background:#3b1414; color:#fca5a5; }
+    #dashPage .dp-delta { display:inline-flex; align-items:center; gap:.35rem; margin-top:.9rem; font-size:.72rem; font-weight:700; padding:.2rem .6rem; border-radius:.5rem; }
+    #dashPage .dp-delta-up { background:var(--dp-ok-bg); color:var(--dp-ok); }
+    #dashPage .dp-delta-down { background:var(--dp-red-bg); color:var(--dp-red); }
+    #dashPage .dp-delta-flat { background:var(--dp-soft); color:var(--dp-muted); border:1px solid var(--dp-border); }
+
+    /* cards + layout */
+    #dashPage .dp-card { background:var(--dp-surface); border:1px solid var(--dp-border); border-radius:1rem; padding:1.2rem; box-shadow:0 1px 3px rgba(0,0,0,.06); display:flex; flex-direction:column; min-width:0; }
+    #dashPage .dp-card-head { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-bottom:1rem; }
+    #dashPage .dp-h2 { font-size:1.05rem; font-weight:800; color:var(--dp-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #dashPage .dp-h2 i { color:var(--dp-g2); }
+    #dashPage .dp-range-label { font-size:.75rem; font-weight:700; color:var(--dp-muted); }
+    #dashPage .dp-mid { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:1.2rem; margin-bottom:1.2rem; align-items:stretch; }
+    #dashPage .dp-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:1.2rem; }
+    @media (max-width:1024px){ #dashPage .dp-mid, #dashPage .dp-bottom { grid-template-columns:1fr; } }
+    #dashPage .dp-lowstock { min-width:0; display:flex; flex-direction:column; }
+    #dashPage .dp-lowstock > * { flex:1 1 auto; }
+
+    /* chart */
+    #dashPage .dp-chart-wrap { position:relative; flex:1 1 auto; min-height:300px; }
+    #dashPage .dp-chart-msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:1rem; color:var(--dp-muted); font-size:.9rem; font-weight:600; background:var(--dp-surface); border-radius:.8rem; }
+
+    /* top products */
+    #dashPage .dp-top-list { display:flex; flex-direction:column; gap:1rem; flex:1 1 auto; overflow-y:auto; }
+    #dashPage .dp-top-row-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.35rem; font-size:.85rem; }
+    #dashPage .dp-top-name { display:flex; align-items:center; gap:.5rem; font-weight:700; color:var(--dp-text); min-width:0; }
+    #dashPage .dp-top-name span.t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #dashPage .dp-rank { width:1.35rem; height:1.35rem; border-radius:50%; background:var(--dp-soft); border:1px solid var(--dp-border); color:var(--dp-muted); font-size:.65rem; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    #dashPage .dp-rank.r1 { background:#F1C40F; color:#0D2B1D; border-color:#F1C40F; }
+    #dashPage .dp-top-qty { font-size:.72rem; font-weight:800; background:var(--dp-tint); color:var(--dp-title); padding:.1rem .5rem; border-radius:.4rem; white-space:nowrap; }
+    #dashPage .dp-bar { width:100%; height:.6rem; background:var(--dp-soft); border:1px solid var(--dp-border); border-radius:999px; overflow:hidden; }
+    #dashPage .dp-bar > div { height:100%; background:linear-gradient(90deg,#4CAF50,#2E7D32); border-radius:999px; }
+    #dashPage .dp-empty { text-align:center; color:var(--dp-muted); padding:1.8rem 1rem; font-size:.88rem; font-weight:600; }
+    #dashPage .dp-skel { display:flex; flex-direction:column; gap:.6rem; }
+    #dashPage .dp-skel-bar { height:.7rem; background:var(--dp-border); border-radius:.4rem; animation:dp-pulse 1.4s ease-in-out infinite; }
+    @keyframes dp-pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
+
+    /* history + calendar */
+    #dashPage .dp-history-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.2rem; flex:1 1 auto; min-height:0; }
+    @media (max-width:760px){ #dashPage .dp-history-body { grid-template-columns:1fr; } }
+    #dashPage .dp-cal { background:var(--dp-soft); border:1px solid var(--dp-border); border-radius:.9rem; padding:.9rem; align-self:start; }
+    #dashPage .dp-cal-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:.7rem; }
+    #dashPage .dp-cal-title { font-weight:800; color:var(--dp-title); font-size:.9rem; }
+    #dashPage .dp-cal-nav { background:var(--dp-surface) !important; border:1px solid var(--dp-border); color:var(--dp-muted) !important; width:2rem; height:2rem; border-radius:.5rem; cursor:pointer; }
+    #dashPage .dp-cal-nav:hover { background:var(--dp-tint) !important; color:var(--dp-title) !important; }
+    #dashPage .dp-cal-table { width:100%; border-collapse:collapse; text-align:center; table-layout:fixed; }
+    #dashPage .dp-cal-table th { font-size:.68rem; color:var(--dp-muted); font-weight:800; padding-bottom:.4rem; }
+    #dashPage .dp-cal-table td { padding:.12rem; }
+    #dashPage .dp-day { display:block; width:100%; padding:.45rem 0; border-radius:.5rem; font-size:.8rem; font-weight:600; cursor:pointer; color:var(--dp-text); background:var(--dp-surface); border:1px solid transparent; transition:all .12s; }
+    #dashPage .dp-day:hover { background:var(--dp-tint); border-color:var(--dp-tint2); }
+    #dashPage .dp-day.today { background:var(--dp-tint); color:var(--dp-title); font-weight:800; border-color:var(--dp-tint2); }
+    #dashPage .dp-day.in-range { background:var(--dp-tint); border-color:var(--dp-tint2); }
+    #dashPage .dp-day.selected { background:var(--dp-g2) !important; color:#fff !important; font-weight:800; border-color:var(--dp-g2); box-shadow:0 2px 8px rgba(46,125,50,.35); }
+    #dashPage .dp-history-list { display:flex; flex-direction:column; gap:.6rem; max-height:20rem; overflow-y:auto; padding-right:.3rem; }
+    #dashPage .dp-hist { border:1px solid var(--dp-border); background:var(--dp-soft); border-radius:.8rem; padding:.7rem .85rem; transition:all .15s; }
+    #dashPage .dp-hist:hover { background:var(--dp-tint); border-color:var(--dp-tint2); }
+    #dashPage .dp-hist-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.25rem; }
+    #dashPage .dp-hist-date { font-weight:700; font-size:.85rem; color:var(--dp-text); }
+    #dashPage .dp-hist-total { font-weight:800; font-size:1rem; color:var(--dp-title); }
+    #dashPage .dp-hist-sub { display:flex; justify-content:space-between; gap:.5rem; font-size:.75rem; color:var(--dp-muted); font-weight:600; }
+    #dashPage .dp-hist-sub .p { color:var(--dp-ok); font-weight:800; }
+    #dashPage .dp-hist-sub .d { color:var(--dp-red); font-weight:800; }
+    #dashPage .dp-stale { font-size:.72rem; font-weight:700; text-align:center; color:var(--dp-amber); background:var(--dp-amber-bg); border:1px solid var(--dp-amber-bd); border-radius:.6rem; padding:.4rem; }
+</style>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        console.log("DOM loaded – Dashboard with herbal theme & modern UI");
+    document.addEventListener('DOMContentLoaded', function () {
+        const $ = id => document.getElementById(id);
+        const pad = n => String(n).padStart(2, '0');
+        const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        const fmtDT = d => `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        const hasDb = () => typeof db !== 'undefined' && !!db && !!db.cache;
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) {
-                banner.classList.remove('hidden');
-            } else {
-                banner.classList.add('hidden');
-            }
-        }
-        window.addEventListener('online', updateOfflineBanner);
-        window.addEventListener('offline', updateOfflineBanner);
-
-        // ---------- Helpers ----------
+        // ---------- State ----------
         let salesChart = null;
-        let startDate = null;
-        let endDate = null;
-        let startTime = null;
-        let endTime = null;
+        let startDate = null, endDate = null, startTime = null, endTime = null;
         let selectedDate = null;
-        
-        // Calendar state
         let calendarYear = new Date().getFullYear();
         let calendarMonth = new Date().getMonth();
+        let loadToken = 0;
 
+        // ---------- Helpers ----------
         function formatMoney(amount) {
-            return '₵' + (parseFloat(amount) || 0).toFixed(2);
+            const n = parseFloat(amount) || 0;
+            return '₵' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
-
         function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>]/g, function(m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
-                return m;
-            });
+            if (!str && str !== 0) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
         }
+        // Parse "YYYY-MM-DD…" as a LOCAL date (avoids the UTC off-by-one of new Date('YYYY-MM-DD'))
+        function parseLocalDate(s) {
+            const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+            return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(s);
+        }
+        function niceDate(s, withYear) {
+            const d = parseLocalDate(s);
+            if (isNaN(d)) return String(s || '');
+            return d.toLocaleDateString('en-GB', withYear ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+        }
+        function isDark() { return document.body.classList.contains('dark-theme'); }
+
+        function updateOfflineBanner() {
+            $('offlineBanner').classList.toggle('hidden', navigator.onLine);
+        }
+        window.addEventListener('offline', updateOfflineBanner);
 
         function updateClock() {
-            const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            document.getElementById('clock').innerText = timeStr;
-            setTimeout(updateClock, 1000);
+            $('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
         updateClock();
+        setInterval(updateClock, 1000);
 
-        // Get datetime range
-        function getDateTimeRange() {
-            let startDateTime = null, endDateTime = null;
-            if (startDate) {
-                startDateTime = startTime ? `${startDate} ${startTime}:00` : `${startDate} 00:00:00`;
-            }
-            if (endDate) {
-                endDateTime = endTime ? `${endDate} ${endTime}:00` : `${endDate} 23:59:59`;
-            }
-            return { start_datetime: startDateTime, end_datetime: endDateTime };
+        // ---------- Dexie cache (optional) ----------
+        async function cachePut(key, value) {
+            if (!hasDb() || value === null || value === undefined) return;
+            try { await db.cache.put({ key, value, timestamp: Date.now() }); } catch (e) { /* cache is best-effort */ }
+        }
+        async function cacheGet(key) {
+            if (!hasDb()) return null;
+            try { return (await db.cache.get(key)) || null; } catch (e) { return null; }
+        }
+        async function fetchJson(url) {
+            try {
+                const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
+                return res.ok ? await res.json() : null;
+            } catch (e) { return null; }
         }
 
-        // ---------- Calendar Rendering ----------
-        function renderCalendar(year, month) {
-            const monthNames = ['January','February','March','April','May','June',
-                                'July','August','September','October','November','December'];
-            document.getElementById('calendarMonthYear').innerText = `${monthNames[month]} ${year}`;
+        // ---------- Range ----------
+        function getDateTimeRange() {
+            let s = null, e = null;
+            if (startDate) s = `${startDate} ${startTime ? startTime + ':00' : '00:00:00'}`;
+            if (endDate)   e = `${endDate} ${endTime ? endTime + ':59' : '23:59:59'}`;   // inclusive of the whole last minute
+            return { start_datetime: s, end_datetime: e };
+        }
+        function previousRange() {
+            if (!startDate || !endDate) return null;
+            const s = new Date(`${startDate}T${startTime || '00:00'}:00`);
+            const e = new Date(`${endDate}T${endTime || '23:59'}:59`);
+            if (isNaN(s) || isNaN(e) || e < s) return null;
+            const duration = e - s + 1000;
+            return { start_datetime: fmtDT(new Date(s - duration)), end_datetime: fmtDT(new Date(s - 1000)) };
+        }
+        function rangeParams(r) {
+            const p = new URLSearchParams();
+            if (r.start_datetime) p.append('start_datetime', r.start_datetime);
+            if (r.end_datetime) p.append('end_datetime', r.end_datetime);
+            const q = p.toString();
+            return q ? '?' + q : '';
+        }
+        function setRange(s, e, st, et) {
+            startDate = s; endDate = e; startTime = st || null; endTime = et || null;
+            selectedDate = (s && s === e) ? s : null;
+            $('startDate').value = s || '';
+            $('endDate').value = e || '';
+            $('startTime').value = st || '';
+            $('endTime').value = et || '';
+            const anchor = parseLocalDate(s || e);
+            if (!isNaN(anchor)) { calendarYear = anchor.getFullYear(); calendarMonth = anchor.getMonth(); }
+            renderCalendar();
+            markPresets();
+            loadDashboard();
+        }
 
-            const firstDay = new Date(year, month, 1).getDay();
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
+        // ---------- Presets ----------
+        function presetRange(name) {
+            const now = new Date();
+            const today = ymd(now);
+            if (name === 'today') return [today, today];
+            if (name === 'yesterday') { const y = new Date(now); y.setDate(y.getDate() - 1); return [ymd(y), ymd(y)]; }
+            if (name === '7d') { const s = new Date(now); s.setDate(s.getDate() - 6); return [ymd(s), today]; }
+            if (name === 'month') return [ymd(new Date(now.getFullYear(), now.getMonth(), 1)), today];
+            return null;
+        }
+        function markPresets() {
+            document.querySelectorAll('#presetBar .dp-chip-btn').forEach(btn => {
+                const r = presetRange(btn.dataset.preset);
+                const active = r && !startTime && !endTime && r[0] === startDate && r[1] === endDate;
+                btn.classList.toggle('active', !!active);
+            });
+        }
+        $('presetBar').addEventListener('click', e => {
+            const btn = e.target.closest('[data-preset]');
+            if (!btn) return;
+            const r = presetRange(btn.dataset.preset);
+            if (r) setRange(r[0], r[1]);
+        });
+        function setToday() { const t = ymd(new Date()); setRange(t, t); }
+        $('calTodayBtn').addEventListener('click', setToday);
+        $('todayHistoryBtn').addEventListener('click', setToday);
+
+        // ---------- Calendar ----------
+        function renderCalendar() {
+            const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            $('calendarMonthYear').textContent = `${names[calendarMonth]} ${calendarYear}`;
+            const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
+            const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
+            const todayStr = ymd(new Date());
 
             let html = '<tr>';
-            for (let i = 0; i < firstDay; i++) {
-                html += '<td></td>';
-            }
+            for (let i = 0; i < firstDay; i++) html += '<td></td>';
             for (let d = 1; d <= daysInMonth; d++) {
-                const dateObj = new Date(year, month, d);
-                const dateStr = dateObj.toISOString().split('T')[0];
-                const isSelected = (selectedDate === dateStr);
-                const isToday = (dateStr === new Date().toISOString().split('T')[0]);
-                
-                let cls = 'p-2 rounded-lg cursor-pointer hover:bg-[#E8F5E9] text-xs md:text-sm font-medium transition-all m-0.5 '; 
-                if (isSelected) {
-                    cls += 'bg-[#2E7D32] text-white font-bold shadow-md hover:bg-[#1B5E20] '; 
-                } else if (isToday) {
-                    cls += 'bg-[#E8F5E9] text-[#1B5E20] font-bold border border-[#C8E6C9] '; 
-                } else {
-                    cls += 'text-gray-700 bg-white border border-transparent hover:border-gray-200 '; 
-                }
-                
-                html += `<td class="${cls}" data-date="${dateStr}">${d}</td>`;
-                if ((firstDay + d) % 7 === 0 && d !== daysInMonth) {
-                    html += '</tr><tr>';
-                }
+                const dateStr = ymd(new Date(calendarYear, calendarMonth, d));
+                let cls = 'dp-day';
+                if (startDate && endDate && dateStr >= startDate && dateStr <= endDate) cls += ' in-range';
+                if (dateStr === todayStr) cls += ' today';
+                if (selectedDate === dateStr) cls += ' selected';
+                html += `<td><button type="button" class="${cls}" data-date="${dateStr}">${d}</button></td>`;
+                if ((firstDay + d) % 7 === 0 && d !== daysInMonth) html += '</tr><tr>';
             }
             html += '</tr>';
-            document.getElementById('calendarBody').innerHTML = html;
+            $('calendarBody').innerHTML = html;
+        }
+        $('calendarBody').addEventListener('click', e => {
+            const btn = e.target.closest('[data-date]');
+            if (btn) setRange(btn.dataset.date, btn.dataset.date);
+        });
+        $('prevMonthBtn').addEventListener('click', () => {
+            if (calendarMonth === 0) { calendarMonth = 11; calendarYear--; } else calendarMonth--;
+            renderCalendar();
+        });
+        $('nextMonthBtn').addEventListener('click', () => {
+            if (calendarMonth === 11) { calendarMonth = 0; calendarYear++; } else calendarMonth++;
+            renderCalendar();
+        });
 
-            document.querySelectorAll('#calendarBody td[data-date]').forEach(td => {
-                td.addEventListener('click', function() {
-                    const newDate = this.dataset.date;
-                    startDate = newDate;
-                    endDate = newDate;
-                    startTime = '';
-                    endTime = '';
-                    selectedDate = newDate;
-                    
-                    document.getElementById('startDate').value = newDate;
-                    document.getElementById('endDate').value = newDate;
-                    document.getElementById('startTime').value = '';
-                    document.getElementById('endTime').value = '';
-                    
-                    loadDashboard();
-                    renderCalendar(calendarYear, calendarMonth);
-                });
+        // ---------- Renderers ----------
+        function renderDelta(elId, current, previous, hasPrev) {
+            const el = $(elId);
+            let cls = 'dp-delta-flat', icon = 'fa-minus', text = 'No comparison';
+            if (hasPrev) {
+                const cur = parseFloat(current) || 0, prev = parseFloat(previous) || 0;
+                if (prev === 0 && cur === 0) { text = 'No change vs previous period'; }
+                else if (prev === 0) { cls = 'dp-delta-up'; icon = 'fa-arrow-up'; text = 'New vs previous period'; }
+                else {
+                    const pct = ((cur - prev) / Math.abs(prev)) * 100;
+                    if (Math.abs(pct) < 0.05) { text = 'No change vs previous period'; }
+                    else if (pct > 0) { cls = 'dp-delta-up'; icon = 'fa-arrow-up'; text = `+${pct.toFixed(1)}% vs previous period`; }
+                    else { cls = 'dp-delta-down'; icon = 'fa-arrow-down'; text = `${pct.toFixed(1)}% vs previous period`; }
+                }
+            }
+            el.className = 'dp-delta ' + cls;
+            el.innerHTML = `<i class="fas ${icon}"></i> <span>${escapeHtml(text)}</span>`;
+        }
+
+        function renderKpis(summary, prev, lowStock) {
+            if (summary) {
+                $('salesValue').textContent = formatMoney(summary.sales);
+                $('profitValue').textContent = formatMoney(summary.profit);
+                $('productsValue').textContent = summary.total_products || 0;
+                $('batchesValue').textContent = summary.total_batches || 0;
+            }
+            $('lowStockValue').textContent = lowStock ? lowStock.length : 0;
+            const hasPrev = !!(summary && prev);
+            renderDelta('salesDelta', summary && summary.sales, prev && prev.sales, hasPrev);
+            renderDelta('profitDelta', summary && summary.profit, prev && prev.profit, hasPrev);
+        }
+
+        function renderChart(history) {
+            const canvas = $('salesChart');
+            const msg = $('chartOfflineMsg');
+            if (salesChart) { salesChart.destroy(); salesChart = null; }
+
+            if (typeof Chart === 'undefined') {
+                canvas.classList.add('hidden');
+                msg.textContent = 'Chart library unavailable (you may be offline).';
+                msg.classList.remove('hidden');
+                return;
+            }
+            if (!history || !history.length) {
+                canvas.classList.add('hidden');
+                msg.textContent = 'No chart data for this period';
+                msg.classList.remove('hidden');
+                return;
+            }
+            canvas.classList.remove('hidden');
+            msg.classList.add('hidden');
+
+            const sorted = [...history].reverse();                       // chronological
+            const labels = sorted.map(i => niceDate(i.date));
+            const tick = isDark() ? '#9ca3af' : '#6b7280';
+            const grid = isDark() ? 'rgba(255,255,255,.08)' : '#f3f4f6';
+
+            salesChart = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Sales',  data: sorted.map(i => parseFloat(i.total_sales) || 0), backgroundColor: '#2E7D32', hoverBackgroundColor: '#1B5E20', borderRadius: 6, barPercentage: 0.55, categoryPercentage: 0.8 },
+                        { label: 'Profit', data: sorted.map(i => parseFloat(i.profit) || 0),      backgroundColor: '#F1C40F', hoverBackgroundColor: '#d97706', borderRadius: 6, barPercentage: 0.55, categoryPercentage: 0.8 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, color: tick, font: { weight: 'bold' } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(13,43,29,.92)', padding: 10, cornerRadius: 8,
+                            bodyFont: { size: 13, weight: 'bold' },
+                            callbacks: { label: c => ` ${c.dataset.label}: ${formatMoney(c.parsed.y)}` }
+                        }
+                    },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: grid }, border: { display: false }, ticks: { color: tick, font: { weight: 'bold' } } },
+                        x: { grid: { display: false }, border: { display: false }, ticks: { color: tick, font: { weight: 'bold' } } }
+                    }
+                }
             });
         }
 
-        document.getElementById('prevMonthBtn').addEventListener('click', function() {
-            if (calendarMonth === 0) { calendarMonth = 11; calendarYear--; }
-            else { calendarMonth--; }
-            renderCalendar(calendarYear, calendarMonth);
-        });
-        document.getElementById('nextMonthBtn').addEventListener('click', function() {
-            if (calendarMonth === 11) { calendarMonth = 0; calendarYear++; }
-            else { calendarMonth++; }
-            renderCalendar(calendarYear, calendarMonth);
-        });
-        
-        // Both "Today" buttons sync to today's date
-        function setTodayFilter() {
-            const today = new Date().toISOString().split('T')[0];
-            startDate = today; endDate = today; startTime = ''; endTime = '';
-            selectedDate = today;
-            
-            document.getElementById('startDate').value = today;
-            document.getElementById('endDate').value = today;
-            document.getElementById('startTime').value = '';
-            document.getElementById('endTime').value = '';
-            
-            const now = new Date();
-            calendarYear = now.getFullYear();
-            calendarMonth = now.getMonth();
-            renderCalendar(calendarYear, calendarMonth);
-            loadDashboard();
+        function renderTop(top) {
+            const box = $('topProductsList');
+            if (!top || !top.length) { box.innerHTML = '<div class="dp-empty">No sales data for this period.</div>'; return; }
+            const list = top.slice(0, 5);
+            const max = Math.max(...list.map(p => p.qty || 0)) || 1;
+            box.innerHTML = list.map((p, i) => {
+                const pct = Math.round(((p.qty || 0) / max) * 100);
+                return `
+                    <div>
+                        <div class="dp-top-row-head">
+                            <span class="dp-top-name"><span class="dp-rank ${i === 0 ? 'r1' : ''}">${i + 1}</span><span class="t">${escapeHtml(p.name)}</span></span>
+                            <span class="dp-top-qty">${escapeHtml(p.qty || 0)} sold</span>
+                        </div>
+                        <div class="dp-bar"><div style="width:${pct}%"></div></div>
+                    </div>`;
+            }).join('');
         }
-        
-        document.getElementById('calTodayBtn').addEventListener('click', setTodayFilter);
-        document.getElementById('todayHistoryBtn').addEventListener('click', setTodayFilter);
 
-        // ========== MAIN DASHBOARD LOAD – API‑FIRST ==========
-        async function loadDashboard() {
-            if (typeof db === 'undefined' || !db) {
-                console.warn('Dexie not available – showing empty');
-                return;
+        function renderHistory(history, stale) {
+            const box = $('salesHistoryList');
+            if (!history || !history.length) { box.innerHTML = '<div class="dp-empty">No sales history found for this period.</div>'; return; }
+            box.innerHTML = history.map(item => `
+                <div class="dp-hist">
+                    <div class="dp-hist-top">
+                        <span class="dp-hist-date">${escapeHtml(niceDate(item.date, true))}</span>
+                        <span class="dp-hist-total">${formatMoney(item.total_sales)}</span>
+                    </div>
+                    <div class="dp-hist-sub">
+                        <span>Profit: <span class="p">${formatMoney(item.profit)}</span></span>
+                        <span>Discount: <span class="d">${formatMoney(item.discount)}</span></span>
+                    </div>
+                </div>`).join('') + (stale ? '<div class="dp-stale">⚠️ Data may be outdated (cached)</div>' : '');
+        }
+
+        function renderStatus(live, ts) {
+            const el = $('dataStatus');
+            el.classList.remove('hidden');
+            if (live) {
+                el.className = 'dp-status';
+                el.textContent = '● Live · updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            } else {
+                el.className = 'dp-status cached';
+                el.textContent = ts ? '● Cached · ' + new Date(ts).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '● Offline · no cached data';
             }
+        }
 
+        function renderRangeLabel() {
+            if (!startDate && !endDate) { $('rangeLabel').textContent = ''; return; }
+            const a = niceDate(startDate || endDate), b = niceDate(endDate || startDate);
+            $('rangeLabel').textContent = a === b ? a : `${a} – ${b}`;
+        }
+
+        // ============================================================
+        //  MAIN LOAD — API first, per-piece cache fallback
+        // ============================================================
+        async function loadDashboard() {
+            const token = ++loadToken;                  // ignore results of older, slower requests
             updateOfflineBanner();
+            renderRangeLabel();
 
             const range = getDateTimeRange();
-            const params = new URLSearchParams();
-            if (range.start_datetime) params.append('start_datetime', range.start_datetime);
-            if (range.end_datetime) params.append('end_datetime', range.end_datetime);
+            const q = rangeParams(range);
+            const prevRange = previousRange();
 
-            let summary = null;
-            let topProducts = [];
-            let salesHistory = [];
-            let lowStock = [];
-            let lowStockSplit = null;
-            let apiSuccess = false;
+            let summary = null, top = null, history = null, split = null, prevSummary = null;
+            let usedCache = false, cacheTs = 0;
 
-            // 1. Try API first (if online)
             if (navigator.onLine) {
-                try {
-                    const summaryUrl = `/api/dashboard/summary${params.toString() ? '?' + params.toString() : ''}`;
-                    const topUrl = `/api/dashboard/top_products${params.toString() ? '?' + params.toString() : ''}`;
-                    const historyUrl = `/api/dashboard/sales_history${params.toString() ? '?' + params.toString() : ''}`;
-                    const lowStockUrl = '/api/low_stock/split?category=all';
-
-                    const [summaryRes, topRes, historyRes, lowStockRes] = await Promise.all([
-                        fetch(summaryUrl),
-                        fetch(topUrl),
-                        fetch(historyUrl),
-                        fetch(lowStockUrl)
-                    ]);
-
-                    if (summaryRes.ok) summary = await summaryRes.json();
-                    if (topRes.ok) topProducts = await topRes.json();
-                    if (historyRes.ok) salesHistory = await historyRes.json();
-                    if (lowStockRes.ok) {
-                        lowStockSplit = await lowStockRes.json();
-                        if (lowStockSplit && lowStockSplit.product_level) {
-                            lowStock = lowStockSplit.product_level.low_stock || [];
-                        }
-                    }
-
-                    // Store in Dexie cache for offline
-                    await db.cache.put({ key: 'dashboard_summary', value: summary, timestamp: Date.now() });
-                    await db.cache.put({ key: 'dashboard_top_products', value: topProducts, timestamp: Date.now() });
-                    await db.cache.put({ key: 'dashboard_sales_history', value: salesHistory, timestamp: Date.now() });
-                    await db.cache.put({ key: 'dashboard_low_stock_split', value: lowStockSplit, timestamp: Date.now() });
-                    await db.cache.put({ key: 'dashboard_last_update', value: Date.now(), timestamp: Date.now() });
-
-                    apiSuccess = true;
-                    console.log('✅ Dashboard data loaded from API');
-                } catch (e) {
-                    console.warn('API failed, falling back to Dexie cache', e);
-                }
+                [summary, top, history, split, prevSummary] = await Promise.all([
+                    fetchJson('/api/dashboard/summary' + q),
+                    fetchJson('/api/dashboard/top_products' + q),
+                    fetchJson('/api/dashboard/sales_history' + q),
+                    fetchJson('/api/low_stock/split?category=all'),
+                    prevRange ? fetchJson('/api/dashboard/summary' + rangeParams(prevRange)) : Promise.resolve(null)
+                ]);
+                if (token !== loadToken) return;
+                await Promise.all([
+                    cachePut('dashboard_summary', summary), cachePut('dashboard_top_products', top),
+                    cachePut('dashboard_sales_history', history), cachePut('dashboard_low_stock_split', split),
+                    cachePut('dashboard_prev_summary', prevSummary)
+                ]);
             }
 
-            // 2. If API failed or offline, read from Dexie cache
-            if (!apiSuccess || !navigator.onLine) {
-                try {
-                    const cachedSummary = await db.cache.get('dashboard_summary');
-                    if (cachedSummary) summary = cachedSummary.value;
-                    const cachedTop = await db.cache.get('dashboard_top_products');
-                    if (cachedTop) topProducts = cachedTop.value;
-                    const cachedHistory = await db.cache.get('dashboard_sales_history');
-                    if (cachedHistory) salesHistory = cachedHistory.value;
+            // Fill any piece the server didn't give us from the cache
+            const fill = async (cur, key) => {
+                if (cur !== null && cur !== undefined) return cur;
+                const c = await cacheGet(key);
+                if (c) { usedCache = true; cacheTs = Math.max(cacheTs, c.timestamp || 0); return c.value; }
+                return null;
+            };
+            summary = await fill(summary, 'dashboard_summary');
+            top = await fill(top, 'dashboard_top_products');
+            history = await fill(history, 'dashboard_sales_history');
+            split = await fill(split, 'dashboard_low_stock_split');
+            if (prevRange) prevSummary = await fill(prevSummary, 'dashboard_prev_summary');
+            if (token !== loadToken) return;
 
-                    const cachedSplit = await db.cache.get('dashboard_low_stock_split');
-                    if (cachedSplit && cachedSplit.value && cachedSplit.value.product_level) {
-                        lowStockSplit = cachedSplit.value;
-                        lowStock = lowStockSplit.product_level.low_stock || [];
-                    }
-                    console.log('📦 Dashboard data loaded from Dexie cache');
-                } catch (e) {
-                    console.warn('Failed to read from Dexie cache:', e);
-                }
-            }
+            const lowStock = (split && split.product_level && split.product_level.low_stock) || [];
 
-            // 3. Render KPI cards
-            if (summary) {
-                document.getElementById('salesValue').innerText = formatMoney(summary.sales || 0);
-                document.getElementById('profitValue').innerText = formatMoney(summary.profit || 0);
-                document.getElementById('productsValue').innerText = summary.total_products || 0;
-                document.getElementById('batchesValue').innerText = summary.total_batches || 0;
-                document.getElementById('lowStockValue').innerText = lowStock ? lowStock.length : 0;
-            }
-
-            // 4. Render Sales Chart (Bar Chart)
-            const chartCanvas = document.getElementById('salesChart');
-            const chartOfflineMsg = document.getElementById('chartOfflineMsg');
-            
-            if (salesChart) {
-                salesChart.destroy();
-                salesChart = null;
-            }
-
-            if (salesHistory && salesHistory.length > 0) {
-                chartCanvas.classList.remove('hidden');
-                chartOfflineMsg.classList.add('hidden');
-                
-                // Reverse to show chronological order
-                const sortedHistory = [...salesHistory].reverse();
-                const labels = sortedHistory.map(item => {
-                    const d = new Date(item.date);
-                    return isNaN(d) ? item.date : d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' });
-                });
-                const salesData = sortedHistory.map(item => item.total_sales);
-                const profitData = sortedHistory.map(item => item.profit);
-
-                salesChart = new Chart(chartCanvas, {
-                    type: 'bar', // Changed to Bar Chart
-                    data: {
-                        labels: labels,
-                        datasets: [
-                            {
-                                label: 'Sales',
-                                data: salesData,
-                                backgroundColor: '#2E7D32', // Herbal Green
-                                hoverBackgroundColor: '#1B5E20',
-                                borderRadius: 6, // Rounded bars
-                                barPercentage: 0.5,
-                                categoryPercentage: 0.8
-                            },
-                            {
-                                label: 'Profit',
-                                data: profitData,
-                                backgroundColor: '#F1C40F', // Herbal Gold
-                                hoverBackgroundColor: '#d97706',
-                                borderRadius: 6,
-                                barPercentage: 0.5,
-                                categoryPercentage: 0.8
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'inherit', weight: 'bold' } } },
-                            tooltip: {
-                                backgroundColor: 'rgba(13, 43, 29, 0.9)',
-                                titleFont: { size: 13 },
-                                bodyFont: { size: 13, weight: 'bold' },
-                                padding: 10,
-                                cornerRadius: 8
-                            }
-                        },
-                        scales: {
-                            y: { 
-                                beginAtZero: true, 
-                                grid: { borderDash: [5, 5], color: '#f3f4f6', drawBorder: false },
-                                ticks: { font: { weight: 'bold' }, color: '#6b7280' }
-                            },
-                            x: { 
-                                grid: { display: false, drawBorder: false },
-                                ticks: { font: { weight: 'bold' }, color: '#6b7280' }
-                            }
-                        }
-                    }
-                });
-            } else {
-                chartCanvas.classList.add('hidden');
-                chartOfflineMsg.classList.remove('hidden');
-            }
-
-            // 5. Render Top Products
-            const topContainer = document.getElementById('topProductsList');
-            topContainer.innerHTML = '';
-            if (topProducts && topProducts.length) {
-                const maxQty = Math.max(...topProducts.map(p => p.qty || 0)) || 1;
-
-                topProducts.slice(0, 5).forEach((p, index) => {
-                    const percent = Math.round(((p.qty || 0) / maxQty) * 100);
-                    const div = document.createElement('div');
-                    div.innerHTML = `
-                        <div class="flex justify-between text-sm mb-1.5 items-center">
-                            <span class="font-bold text-gray-700 truncate mr-2 flex items-center gap-2">
-                                <span class="w-5 h-5 rounded-full bg-gray-100 text-gray-500 text-[10px] flex items-center justify-center font-bold">#${index+1}</span>
-                                ${escapeHtml(p.name)}
-                            </span>
-                            <span class="font-extrabold text-[#1B5E20] bg-[#E8F5E9] px-2 py-0.5 rounded text-xs whitespace-nowrap">${p.qty || 0} sold</span>
-                        </div>
-                        <div class="w-full bg-gray-100 rounded-full h-2.5">
-                            <div class="bg-gradient-to-r from-[#4CAF50] to-[#2E7D32] h-2.5 rounded-full" style="width: ${percent}%"></div>
-                        </div>
-                    `;
-                    topContainer.appendChild(div);
-                });
-            } else {
-                topContainer.innerHTML = '<div class="text-gray-400 text-center py-6 text-sm font-medium">No sales data for this period.</div>';
-            }
-
-            // 6. Render Sales History List
-            const historyContainer = document.getElementById('salesHistoryList');
-            historyContainer.innerHTML = '';
-            if (salesHistory && salesHistory.length) {
-                salesHistory.forEach(item => {
-                    const div = document.createElement('div');
-                    div.className = 'border border-gray-100 bg-gray-50 pb-3 mb-3 hover:bg-[#F4F9F4] hover:border-[#C8E6C9] p-3 rounded-xl transition-all shadow-sm';
-                    div.innerHTML = `
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="font-bold text-gray-700 text-sm">${item.date}</span>
-                            <span class="font-extrabold text-[#1B5E20] text-base">${formatMoney(item.total_sales)}</span>
-                        </div>
-                        <div class="text-xs text-gray-500 flex justify-between font-medium">
-                            <span>Profit: <span class="text-[#2E7D32] font-bold">${formatMoney(item.profit)}</span></span>
-                            <span>Discount: <span class="text-red-400 font-bold">${formatMoney(item.discount)}</span></span>
-                        </div>
-                    `;
-                    historyContainer.appendChild(div);
-                });
-                if (!navigator.onLine) {
-                    const note = document.createElement('div');
-                    note.className = 'text-[10px] md:text-xs text-amber-600 bg-amber-50 border border-amber-200 mt-2 p-2 rounded-lg text-center font-bold';
-                    note.innerText = '⚠️ Data may be outdated (offline mode)';
-                    historyContainer.appendChild(note);
-                }
-            } else {
-                historyContainer.innerHTML = '<div class="text-gray-400 text-center py-6 text-sm font-medium">No sales history found for this period.</div>';
-            }
+            renderKpis(summary, prevSummary, lowStock);
+            renderChart(history);
+            renderTop(top);
+            renderHistory(history, usedCache || !navigator.onLine);
+            renderStatus(navigator.onLine && !usedCache, cacheTs);
         }
 
         // ---------- Apply filter ----------
         function applyFilter() {
-            const start = document.getElementById('startDate').value;
-            const end = document.getElementById('endDate').value;
-            const st = document.getElementById('startTime').value;
-            const et = document.getElementById('endTime').value;
-            if (!start && !end) {
-                alert('Please select at least a start date or end date');
-                return;
-            }
-            startDate = start || null;
-            endDate = end || null;
-            startTime = st || null;
-            endTime = et || null;
-            
-            if (startDate && startDate === endDate) {
-                selectedDate = startDate;
-            } else {
-                selectedDate = null;
-            }
-            
-            if (startDate) {
-                const d = new Date(startDate);
-                calendarYear = d.getFullYear();
-                calendarMonth = d.getMonth();
-                renderCalendar(calendarYear, calendarMonth);
-            }
-            
-            loadDashboard();
+            let s = $('startDate').value, e = $('endDate').value;
+            if (!s && !e) { alert('Please select at least a start date or end date'); return; }
+            if (s && e && s > e) { const t = s; s = e; e = t; }          // swap a reversed range
+            setRange(s || null, e || null, $('startTime').value || null, $('endTime').value || null);
         }
+        $('applyFilterBtn').addEventListener('click', applyFilter);
+        ['startDate', 'endDate', 'startTime', 'endTime'].forEach(id =>
+            $(id).addEventListener('keydown', ev => { if (ev.key === 'Enter') applyFilter(); }));
 
-        document.getElementById('applyFilterBtn').addEventListener('click', applyFilter);
+        window.addEventListener('online', () => loadDashboard());
 
-        // ---------- Initialisation ----------
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('startDate').value = today;
-        document.getElementById('endDate').value = today;
-        document.getElementById('startTime').value = '00:00';
-        document.getElementById('endTime').value = '23:59';
-        startDate = today;
-        endDate = today;
-        startTime = '00:00';
-        endTime = '23:59';
-        selectedDate = today;
-
-        const now = new Date();
-        calendarYear = now.getFullYear();
-        calendarMonth = now.getMonth();
-        renderCalendar(calendarYear, calendarMonth);
-
-        // Initial load
-        loadDashboard();
-
-        // Refresh on reconnect
-        window.addEventListener('online', function() {
-            loadDashboard();
-        });
+        // ---------- Init ----------
+        const todayStr = ymd(new Date());
+        setRange(todayStr, todayStr);
     });
 </script>
 {% endblock %}

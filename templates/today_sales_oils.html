@@ -1,21 +1,18 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<div id="salesPage">
+
 <!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – Please connect to the internet to view oil sales data.
+<div id="offlineBanner" class="sp-banner sp-banner-red hidden">
+    <i class="fas fa-wifi"></i> <strong>You are offline</strong> – please connect to the internet to view sales data.
 </div>
 
-<!-- Batch Filter Banner -->
-<div id="batchFilterBanner" class="mb-4 bg-[#E8F5E9] border border-[#2E7D32] text-[#1B5E20] px-4 py-3 rounded-lg hidden">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-sm">
-            <span>🎯</span>
-            <span>Showing oil sales for <strong id="batchFilterLabel">Batch #--</strong></span>
-        </div>
-        <button id="clearBatchFilterBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 rounded text-xs md:text-sm font-medium transition">
-            ✕ Clear Batch Filter
-        </button>
+<!-- Batch filter banner (shown only for ?batch_id=N) -->
+<div id="batchFilterBanner" class="sp-banner sp-banner-green hidden">
+    <div class="sp-row" style="justify-content:space-between;flex-wrap:wrap">
+        <span>🎯 Showing sales for <strong id="batchFilterLabel">Batch #--</strong></span>
+        <button type="button" id="clearBatchFilterBtn" class="sp-btn sp-btn-primary sp-btn-xs"><span>✕ Clear Batch Filter</span></button>
     </div>
 </div>
 
@@ -23,34 +20,34 @@
 <div id="userRole" data-role="{{ current_user.role if current_user else 'user' }}" style="display:none;"></div>
 
 <!-- Header -->
-<div class="flex flex-wrap justify-between items-center gap-3 mb-6">
-    <div class="flex items-center gap-2">
-        <h1 class="text-2xl md:text-3xl font-bold text-[#1B5E20]">📊 Sales Overview</h1>
-        <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded" id="todaySalesGroupBadge">Oils</span>
+<div class="sp-card sp-header">
+    <div>
+        <div class="sp-row" style="flex-wrap:wrap">
+            <h1 class="sp-title"><i class="fas fa-chart-bar"></i> Sales Overview</h1>
+            <span class="sp-badge" id="todaySalesGroupBadge">Oils</span>
+        </div>
+        <p class="sp-sub" id="headerSubtitle">Review, search and reverse sales</p>
     </div>
-    <button id="refreshBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1.5 md:px-4 md:py-2 rounded-lg text-sm md:text-base font-medium transition">🔄 Refresh</button>
+    <button type="button" id="refreshBtn" class="sp-btn sp-btn-primary"><i class="fas fa-sync-alt"></i> <span>Refresh</span></button>
 </div>
 
-<!-- Search Bar with Advanced Options -->
-<div class="mb-4 bg-white rounded-xl shadow-md p-3 md:p-4 border border-[#E8F5E9]">
-    <div class="flex flex-col md:flex-row gap-3">
-        <div class="flex-1">
-            <input type="text" id="searchInput" placeholder="🔍 Search oil product, brand, user, or category..."
-                   class="w-full border border-gray-300 rounded-lg px-3 py-1.5 md:px-4 md:py-2 text-sm md:text-base focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+<!-- Search -->
+<div class="sp-card">
+    <div class="sp-search-row">
+        <div style="flex:1;min-width:220px">
+            <input type="text" id="searchInput" class="sp-input" autocomplete="off" placeholder="🔍 Search product, brand, user, or category...">
         </div>
-        <div class="flex flex-wrap gap-2 items-center">
-            <button id="advancedToggle" class="bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#1B5E20] px-3 py-1.5 rounded-lg text-sm font-medium transition">
-                ⚙️ Advanced
-            </button>
-            <button id="clearSearchBtn" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-sm transition">✕ Clear</button>
+        <div class="sp-row">
+            <button type="button" id="advancedToggle" class="sp-btn sp-btn-soft sp-btn-sm"><i class="fas fa-sliders-h"></i> <span>Advanced</span></button>
+            <button type="button" id="clearSearchBtn" class="sp-btn sp-btn-danger sp-btn-sm"><span>✕ Clear</span></button>
         </div>
     </div>
 
-    <div id="advancedSearch" class="hidden mt-3 pt-3 border-t border-gray-200">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+    <div id="advancedSearch" class="sp-advanced hidden">
+        <div class="sp-adv-grid">
             <div>
-                <label class="block text-xs font-medium text-gray-700">Search Mode</label>
-                <select id="searchMode" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="sp-label" for="searchMode">Search Mode</label>
+                <select id="searchMode" class="sp-input">
                     <option value="contains">Contains (Partial Match)</option>
                     <option value="exact">Exact Match</option>
                     <option value="starts">Starts With</option>
@@ -59,8 +56,8 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700">Search In</label>
-                <select id="searchField" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="sp-label" for="searchField">Search In</label>
+                <select id="searchField" class="sp-input">
                     <option value="all">All Fields</option>
                     <option value="name">Product Name</option>
                     <option value="brand">Brand</option>
@@ -69,290 +66,416 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700">Case Sensitive</label>
-                <select id="caseSensitive" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="sp-label" for="caseSensitive">Case Sensitive</label>
+                <select id="caseSensitive" class="sp-input">
                     <option value="false">No</option>
                     <option value="true">Yes</option>
                 </select>
             </div>
-            <div class="flex items-end">
-                <button id="applyAdvancedSearch" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg text-sm w-full font-medium transition">
-                    🔍 Apply
-                </button>
+            <div style="display:flex;align-items:flex-end">
+                <button type="button" id="applyAdvancedSearch" class="sp-btn sp-btn-primary sp-btn-block"><i class="fas fa-search"></i> <span>Apply</span></button>
             </div>
         </div>
-        <div class="mt-2 text-xs text-gray-500">
-            💡 Tip: Use "All Words" mode to search for multiple terms (e.g., "spiritual oil" finds products with both words)
-        </div>
+        <div class="sp-hint" id="advTip" style="margin-top:.5rem">💡 "All Words" mode finds sales containing every term.</div>
     </div>
 
-    <p class="text-xs text-gray-500 mt-1">🔎 Type to filter oil sales records | <span id="resultCount" class="font-semibold">0</span> sales found</p>
+    <p class="sp-hint" style="margin:.6rem 0 0">🔎 Type to filter sales records | <strong id="resultCount">0</strong> sales found</p>
 </div>
 
-<!-- Period Filter Buttons -->
-<div class="flex flex-wrap gap-1.5 md:gap-2 mb-4">
-    <button data-period="daily" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2.5 py-1 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition">Today</button>
-    <button data-period="weekly" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2.5 py-1 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition">This Week</button>
-    <button data-period="monthly" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2.5 py-1 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition">This Month</button>
-    <button data-period="yearly" class="period-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2.5 py-1 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-medium transition">This Year</button>
-    <button data-period="all" class="period-btn bg-[#F1C40F] hover:bg-[#d4ac0d] text-[#0D2B1D] px-2.5 py-1 md:px-4 md:py-2 rounded-lg text-xs md:text-sm font-semibold transition">All Time</button>
+<!-- Period chips -->
+<div class="sp-periods" id="periodBar">
+    <button type="button" data-period="daily" class="period-btn sp-period">Today</button>
+    <button type="button" data-period="weekly" class="period-btn sp-period">This Week</button>
+    <button type="button" data-period="monthly" class="period-btn sp-period">This Month</button>
+    <button type="button" data-period="yearly" class="period-btn sp-period">This Year</button>
+    <button type="button" data-period="all" class="period-btn sp-period sp-period-gold">All Time</button>
 </div>
 
-<!-- Date Range Filter -->
-<div class="bg-white rounded-xl shadow-md p-3 md:p-4 mb-6 border border-[#E8F5E9]">
-    <div class="flex flex-wrap items-end gap-2 md:gap-4">
+<!-- Custom date range -->
+<div class="sp-card">
+    <div class="sp-date-row">
         <div>
-            <label class="block text-xs md:text-sm font-medium text-gray-700">From Date</label>
-            <input type="date" id="startDate" class="border border-gray-300 rounded-lg px-2 py-1 md:px-3 md:py-2 text-sm focus:border-[#2E7D32] outline-none">
+            <label class="sp-label" for="startDate">From Date</label>
+            <input type="date" id="startDate" class="sp-input">
         </div>
         <div>
-            <label class="block text-xs md:text-sm font-medium text-gray-700">To Date</label>
-            <input type="date" id="endDate" class="border border-gray-300 rounded-lg px-2 py-1 md:px-3 md:py-2 text-sm focus:border-[#2E7D32] outline-none">
+            <label class="sp-label" for="endDate">To Date</label>
+            <input type="date" id="endDate" class="sp-input">
         </div>
-        <button id="applyDateBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 md:px-5 md:py-2 rounded-lg text-xs md:text-sm font-medium transition">Apply Custom Range</button>
-        <button id="pdfBtn" class="bg-[#1B5E20] hover:bg-[#0D2B1D] text-white px-3 py-1 md:px-5 md:py-2 rounded-lg text-xs md:text-sm font-medium ml-auto transition">🖨️ PDF</button>
+        <button type="button" id="applyDateBtn" class="sp-btn sp-btn-primary"><i class="fas fa-calendar-check"></i> <span>Apply Custom Range</span></button>
+        <button type="button" id="pdfBtn" class="sp-btn sp-btn-dark" style="margin-left:auto"><i class="fas fa-file-pdf"></i> <span>PDF</span></button>
     </div>
-    <div id="filterInfo" class="text-xs text-gray-500 mt-2 hidden">
-        📋 Currently filtered by: <span id="filterDescription"></span>
+    <div id="filterInfo" class="sp-hint hidden" style="margin-top:.6rem">
+        📋 Currently filtered by: <strong id="filterDescription"></strong>
     </div>
 </div>
 
-<!-- Sales List -->
-<div id="salesList" class="space-y-3 md:space-y-4 scrollable-area" style="max-height: 60vh; overflow-y: auto; padding-right: 4px;">
-    <div class="text-center text-gray-400 py-8">Loading oil sales data...</div>
+<!-- Sales list -->
+<div id="salesList" class="sp-list">
+    <div class="sp-empty">⏳ Loading sales data...</div>
 </div>
 
-<!-- SUMMARY -->
-<div id="summaryBar" class="mt-6 p-3 md:p-4 bg-[#0D2B1D] rounded-xl text-[#E8F5E9] text-center font-bold shadow-lg text-xs md:text-sm">
-    <!-- totals will appear here -->
-</div>
+<!-- Summary -->
+<div id="summaryBar" class="sp-summary"></div>
 
-<!-- MODAL: REVERSE ITEMS -->
-<div id="reverseModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-3 md:p-4 border-b flex justify-between items-center">
-            <h3 class="text-base md:text-xl font-bold text-[#1B5E20]" id="reverseModalTitle">Select Items to Reverse</h3>
-            <button onclick="closeReverseModal()" class="text-gray-500 hover:text-gray-700 text-xl md:text-2xl">&times;</button>
+<!-- MODAL: reverse -->
+<div id="reverseModal" class="sp-modal hidden">
+    <div class="sp-modal-box">
+        <div class="sp-modal-head">
+            <h3 class="sp-modal-title" id="reverseModalTitle">Select Items to Reverse</h3>
+            <button type="button" onclick="closeReverseModal()" class="sp-x" aria-label="Close">&times;</button>
         </div>
-        <div id="reverseItemList" class="p-3 md:p-4 space-y-3"></div>
-        <div class="sticky bottom-0 bg-white p-3 md:p-4 border-t flex flex-wrap justify-between gap-2">
-            <div class="flex gap-2">
-                <button onclick="selectAllReverseItems()" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2 py-1 md:px-3 md:py-1 rounded text-xs md:text-sm font-medium transition">Select All</button>
-                <button onclick="deselectAllReverseItems()" class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 md:px-3 md:py-1 rounded text-xs md:text-sm font-medium transition">Deselect All</button>
+        <div id="reverseItemList" class="sp-modal-body"></div>
+        <div class="sp-modal-foot">
+            <div class="sp-row">
+                <button type="button" onclick="selectAllReverseItems()" class="sp-btn sp-btn-primary sp-btn-sm">Select All</button>
+                <button type="button" onclick="deselectAllReverseItems()" class="sp-btn sp-btn-amber sp-btn-sm">Deselect All</button>
             </div>
-            <div class="flex gap-2">
-                <button id="confirmReverseBtn" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 md:px-4 md:py-2 rounded text-xs md:text-sm font-medium transition">Reverse Selected</button>
-                <button onclick="closeReverseModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 md:px-4 md:py-2 rounded text-xs md:text-sm transition">Cancel</button>
+            <div class="sp-row">
+                <button type="button" id="confirmReverseBtn" class="sp-btn sp-btn-danger sp-btn-sm"><i class="fas fa-undo"></i> <span>Reverse Selected</span></button>
+                <button type="button" onclick="closeReverseModal()" class="sp-btn sp-btn-gray sp-btn-sm">Cancel</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- MODAL: VIEW DETAILS -->
-<div id="viewDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-3 md:p-4 border-b flex justify-between items-center">
-            <h3 class="text-base md:text-xl font-bold text-[#1B5E20]" id="viewDetailsTitle">Select Item to View Details</h3>
-            <button onclick="closeViewDetailsModal()" class="text-gray-500 hover:text-gray-700 text-xl md:text-2xl">&times;</button>
+<!-- MODAL: view details (admin) -->
+<div id="viewDetailsModal" class="sp-modal hidden">
+    <div class="sp-modal-box">
+        <div class="sp-modal-head">
+            <h3 class="sp-modal-title" id="viewDetailsTitle">Select Item to View Details</h3>
+            <button type="button" onclick="closeViewDetailsModal()" class="sp-x" aria-label="Close">&times;</button>
         </div>
-        <div id="viewDetailsItemList" class="p-3 md:p-4 space-y-3"></div>
-        <div class="sticky bottom-0 bg-white p-3 md:p-4 border-t text-right">
-            <button onclick="closeViewDetailsModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 md:px-4 md:py-2 rounded text-xs md:text-sm transition">Close</button>
+        <div id="viewDetailsItemList" class="sp-modal-body"></div>
+        <div class="sp-modal-foot" style="justify-content:flex-end">
+            <button type="button" onclick="closeViewDetailsModal()" class="sp-btn sp-btn-gray sp-btn-sm">Close</button>
         </div>
     </div>
 </div>
 
-<!-- MODAL: BATCH DETAILS -->
-<div id="batchDetailsModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-[#E8F5E9]">
-        <div class="sticky top-0 bg-white p-3 md:p-4 border-b flex justify-between items-center">
-            <h3 class="text-base md:text-xl font-bold text-[#1B5E20]" id="batchDetailsTitle">Batch Details</h3>
-            <button onclick="closeBatchDetailsModal()" class="text-gray-500 hover:text-gray-700 text-xl md:text-2xl">&times;</button>
+<!-- MODAL: batch details -->
+<div id="batchDetailsModal" class="sp-modal hidden" style="z-index:65">
+    <div class="sp-modal-box">
+        <div class="sp-modal-head">
+            <h3 class="sp-modal-title" id="batchDetailsTitle">Batch Details</h3>
+            <button type="button" onclick="closeBatchDetailsModal()" class="sp-x" aria-label="Close">&times;</button>
         </div>
-        <div id="batchDetailsContent" class="p-3 md:p-4"></div>
-        <div class="sticky bottom-0 bg-white p-3 md:p-4 border-t flex flex-wrap justify-between items-center gap-2">
-            <button id="openInPurchasesBtn" class="bg-[#1B5E20] hover:bg-[#0D2B1D] text-white px-3 py-1 md:px-4 md:py-2 rounded text-xs md:text-sm font-medium hidden transition">
-                🔗 Open in Purchases
-            </button>
-            <button onclick="closeBatchDetailsModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-3 py-1 md:px-4 md:py-2 rounded text-xs md:text-sm ml-auto transition">Close</button>
+        <div id="batchDetailsContent" class="sp-modal-body"></div>
+        <div class="sp-modal-foot">
+            <button type="button" id="openInPurchasesBtn" class="sp-btn sp-btn-dark sp-btn-sm hidden"><i class="fas fa-external-link-alt"></i> <span>Open in Purchases</span></button>
+            <button type="button" onclick="closeBatchDetailsModal()" class="sp-btn sp-btn-gray sp-btn-sm" style="margin-left:auto">Close</button>
         </div>
     </div>
 </div>
+
+</div><!-- /#salesPage -->
 
 <style>
-    .scrollable-area {
-        scrollbar-width: thin;
-        scrollbar-color: #cbd5e1 #f1f1f1;
+    /* =========================================================
+       TODAY'S OIL SALES — self-contained, theme-aware styles.
+       Reads your style.css variables so light/dark both work and
+       never depends on Tailwind arbitrary-value classes.
+       ========================================================= */
+    #salesPage {
+        --sp-g1:#1B5E20; --sp-g2:#2E7D32;
+        --sp-surface:var(--bg-card,#fff);
+        --sp-text:var(--text-primary,#1E293B);
+        --sp-muted:var(--text-secondary,#4B5563);
+        --sp-border:var(--border-color,#e5e7eb);
+        --sp-title:#1B5E20;
+        --sp-tint:#E8F5E9; --sp-tint2:#C8E6C9;
+        --sp-soft:#f8fafc;
+        --sp-red:#dc2626; --sp-red-bg:#fef2f2; --sp-red-bd:#fecaca;
+        --sp-ok:#16a34a;  --sp-ok-bg:#ecfdf5;
+        --sp-blue:#1d4ed8; --sp-blue-bg:#eff6ff;
+        --sp-amber:#b45309; --sp-amber-bg:#fffbeb; --sp-amber-bd:#fcd34d;
+        color:var(--sp-text);
     }
-    .scrollable-area::-webkit-scrollbar { width: 8px; height: 8px; }
-    .scrollable-area::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
-    .scrollable-area::-webkit-scrollbar-thumb {
-        background: #cbd5e1; border-radius: 10px; border: 2px solid #f1f1f1;
+    body.dark-theme #salesPage {
+        --sp-title:#A5D6A7; --sp-tint:#1A3F2B; --sp-tint2:#2E7D32; --sp-soft:#0a1f14;
+        --sp-red:#fca5a5; --sp-red-bg:#2a1414; --sp-red-bd:#7f1d1d;
+        --sp-ok:#6ee7b7; --sp-ok-bg:#0d2818;
+        --sp-blue:#93c5fd; --sp-blue-bg:#14263f;
+        --sp-amber:#fcd34d; --sp-amber-bg:#2a1e0a; --sp-amber-bd:#78350f;
     }
-    .scrollable-area::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    @media (max-width: 767px) {
-        .scrollable-area::-webkit-scrollbar { width: 10px; height: 10px; }
-        .scrollable-area::-webkit-scrollbar-thumb {
-            background: #94a3b8; border-radius: 10px; border: 2px solid #f1f1f1;
-        }
-        .scrollable-area { scrollbar-color: #94a3b8 #f1f1f1; }
+    #salesPage * { box-sizing:border-box; }
+    #salesPage .hidden { display:none !important; }
+
+    #salesPage .sp-row { display:flex; align-items:center; gap:.6rem; }
+    #salesPage .sp-card { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:1rem; box-shadow:0 1px 3px rgba(0,0,0,.07); padding:1.1rem 1.25rem; margin-bottom:1rem; }
+    #salesPage .sp-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+    #salesPage .sp-title { font-size:1.5rem; font-weight:800; color:var(--sp-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #salesPage .sp-sub { color:var(--sp-muted); margin:.3rem 0 0; font-size:.9rem; }
+    #salesPage .sp-hint { color:var(--sp-muted); font-size:.78rem; }
+    #salesPage .sp-badge { background:var(--sp-tint); color:var(--sp-title); border:1px solid var(--sp-tint2); font-size:.75rem; font-weight:700; padding:.2rem .65rem; border-radius:.5rem; }
+    #salesPage .sp-label { display:block; font-size:.75rem; font-weight:700; color:var(--sp-muted); margin-bottom:.25rem; }
+    #salesPage .sp-empty { text-align:center; color:var(--sp-muted); padding:2.5rem 1rem; font-size:.95rem; }
+    #salesPage .sp-empty.error { color:var(--sp-red); }
+
+    #salesPage .sp-banner { margin-bottom:1rem; padding:.75rem 1rem; border-radius:.75rem; border:1px solid; font-size:.9rem; }
+    #salesPage .sp-banner-red { background:var(--sp-red-bg); border-color:var(--sp-red-bd); color:var(--sp-red); }
+    #salesPage .sp-banner-green { background:var(--sp-tint); border-color:var(--sp-g2); color:var(--sp-title); }
+
+    /* inputs */
+    #salesPage .sp-input { width:100%; border:1px solid var(--input-border,#d1d5db); border-radius:.75rem; padding:.6rem .9rem; font-size:.9rem; outline:none; transition:all .15s; }
+    #salesPage .sp-input:focus { border-color:var(--sp-g2); box-shadow:0 0 0 3px rgba(46,125,50,.2); }
+    #salesPage .sp-search-row { display:flex; gap:.9rem; align-items:center; flex-wrap:wrap; }
+    #salesPage .sp-advanced { margin-top:.9rem; padding-top:.9rem; border-top:1px solid var(--sp-border); }
+    #salesPage .sp-adv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; }
+    @media (max-width:768px){ #salesPage .sp-adv-grid { grid-template-columns:1fr 1fr; } }
+    @media (max-width:480px){ #salesPage .sp-adv-grid { grid-template-columns:1fr; } }
+    #salesPage .sp-date-row { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.8rem; }
+    #salesPage .sp-date-row .sp-input { min-width:9.5rem; }
+
+    /* buttons — explicit bg + colour so text is always visible */
+    #salesPage .sp-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid transparent; border-radius:.65rem; font-weight:700; cursor:pointer; line-height:1.15; transition:all .15s; white-space:nowrap; padding:.55rem 1rem; font-size:.85rem; }
+    #salesPage .sp-btn:disabled { opacity:.55; cursor:not-allowed; }
+    #salesPage .sp-btn-xs { padding:.3rem .6rem; font-size:.72rem; border-radius:.45rem; }
+    #salesPage .sp-btn-sm { padding:.5rem .9rem; font-size:.8rem; }
+    #salesPage .sp-btn-block { width:100%; }
+    #salesPage .sp-btn i, #salesPage .sp-btn span { color:inherit !important; }
+    #salesPage .sp-btn-primary { background:var(--sp-g2) !important; color:#fff !important; box-shadow:0 2px 6px rgba(46,125,50,.3); }
+    #salesPage .sp-btn-primary:hover { background:var(--sp-g1) !important; }
+    #salesPage .sp-btn-dark { background:#14532d !important; color:#fff !important; }
+    #salesPage .sp-btn-dark:hover { background:#0D2B1D !important; }
+    #salesPage .sp-btn-danger { background:#dc2626 !important; color:#fff !important; }
+    #salesPage .sp-btn-danger:hover { background:#b91c1c !important; }
+    #salesPage .sp-btn-amber { background:#f59e0b !important; color:#fff !important; }
+    #salesPage .sp-btn-amber:hover { background:#d97706 !important; }
+    #salesPage .sp-btn-gray { background:#9ca3af !important; color:#fff !important; }
+    #salesPage .sp-btn-gray:hover { background:#6b7280 !important; }
+    #salesPage .sp-btn-soft { background:var(--sp-tint) !important; color:var(--sp-title) !important; border-color:var(--sp-tint2); }
+    #salesPage .sp-btn-soft:hover { background:var(--sp-tint2) !important; }
+    #salesPage .sp-x { background:none; border:none; font-size:1.8rem; line-height:1; cursor:pointer; color:var(--sp-muted); padding:0 .3rem; }
+    #salesPage .sp-x:hover { color:var(--sp-red); }
+
+    /* period chips */
+    #salesPage .sp-periods { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+    #salesPage .sp-period { border:1px solid var(--sp-border); background:var(--sp-surface) !important; color:var(--sp-muted) !important; font-weight:700; font-size:.82rem; padding:.5rem 1rem; border-radius:999px; cursor:pointer; transition:all .15s; }
+    #salesPage .sp-period:hover { border-color:var(--sp-g2); color:var(--sp-title) !important; }
+    #salesPage .sp-period.active { background:var(--sp-g2) !important; color:#fff !important; border-color:var(--sp-g2); box-shadow:0 2px 8px rgba(46,125,50,.3); }
+    #salesPage .sp-period-gold { border-color:#F1C40F; }
+    #salesPage .sp-period-gold.active { background:#F1C40F !important; color:#0D2B1D !important; border-color:#F1C40F; }
+
+    /* sales cards */
+    #salesPage .sp-list { display:flex; flex-direction:column; gap:.9rem; max-height:62vh; overflow-y:auto; padding:.15rem .25rem .15rem .15rem; }
+    @media (max-width:640px){ #salesPage .sp-list { max-height:none; overflow:visible; } }
+    #salesPage .sp-sale { background:var(--sp-surface); border:1px solid var(--sp-border); border-left:5px solid var(--sp-g2); border-radius:1rem; padding:1rem 1.1rem; box-shadow:0 1px 3px rgba(0,0,0,.05); transition:box-shadow .15s; flex-shrink:0; }
+    #salesPage .sp-sale:hover { box-shadow:0 6px 16px rgba(0,0,0,.1); }
+    #salesPage .sp-sale-top { display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap; margin-bottom:.35rem; }
+    #salesPage .sp-sale-id { font-weight:800; color:var(--sp-title); font-size:.95rem; }
+    #salesPage .sp-sale-date { font-size:.78rem; color:var(--sp-muted); margin-left:.5rem; font-weight:500; }
+    #salesPage .sp-user { font-size:.78rem; color:var(--sp-muted); margin-bottom:.6rem; }
+    #salesPage .sp-pay { display:inline-flex; align-items:center; gap:.3rem; font-size:.72rem; font-weight:700; padding:.15rem .6rem; border-radius:.45rem; border:1px solid; }
+    #salesPage .sp-pay.cash { background:var(--sp-tint); color:var(--sp-title); border-color:var(--sp-tint2); }
+    #salesPage .sp-pay.momo { background:var(--sp-blue-bg); color:var(--sp-blue); border-color:transparent; }
+    #salesPage .sp-pay.cheque { background:var(--sp-amber-bg); color:var(--sp-amber); border-color:var(--sp-amber-bd); }
+    #salesPage .sp-pay.other { background:var(--sp-soft); color:var(--sp-muted); border-color:var(--sp-border); }
+    #salesPage .sp-item { border:1px solid var(--sp-border); background:var(--sp-soft); border-radius:.75rem; padding:.65rem .8rem; margin-bottom:.5rem; }
+    #salesPage .sp-item-name { font-weight:800; color:var(--sp-title); font-size:.95rem; margin-bottom:.4rem; }
+    #salesPage .sp-item-name small { font-weight:500; color:var(--sp-muted); }
+    #salesPage .sp-warn { display:inline-block; font-size:.68rem; font-weight:700; color:var(--sp-amber); background:var(--sp-amber-bg); border:1px solid var(--sp-amber-bd); border-radius:.4rem; padding:.05rem .45rem; margin-left:.4rem; }
+    #salesPage .sp-metrics { display:flex; flex-wrap:wrap; gap:.4rem; }
+    #salesPage .sp-metric { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:.55rem; padding:.2rem .6rem; min-width:72px; }
+    #salesPage .sp-metric span { display:block; font-size:.62rem; font-weight:700; color:var(--sp-muted); text-transform:uppercase; letter-spacing:.03em; }
+    #salesPage .sp-metric strong { font-size:.9rem; font-weight:800; color:var(--sp-text); }
+    #salesPage .sp-metric.profit strong { color:var(--sp-ok); }
+    #salesPage .sp-sale-foot { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; margin-top:.7rem; padding-top:.7rem; border-top:1px solid var(--sp-border); }
+    #salesPage .sp-sale-total { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; font-size:.82rem; color:var(--sp-muted); }
+    #salesPage .sp-sale-total strong { font-size:1.15rem; font-weight:800; color:var(--sp-title); }
+    #salesPage .hl { background:#fef08a; color:#1E293B; padding:0 2px; border-radius:2px; }
+
+    /* summary */
+    #salesPage .sp-summary { margin-top:1rem; padding:.9rem 1rem; background:#0D2B1D; border-radius:1rem; color:#E8F5E9; text-align:center; font-weight:700; box-shadow:0 8px 20px rgba(0,0,0,.2); font-size:.8rem; line-height:1.9; }
+    #salesPage .sp-summary .sep { color:#4C6B56; margin:0 .35rem; }
+    #salesPage .sp-summary .g { color:#4ade80; } #salesPage .sp-summary .r { color:#f87171; }
+    #salesPage .sp-summary .y { color:#F1C40F; } #salesPage .sp-summary .b { color:#60a5fa; }
+    #salesPage .sp-summary .a { color:#fbbf24; } #salesPage .sp-summary .l { color:#A5D6A7; }
+    #salesPage .sp-summary .row2 { font-size:.74rem; margin-top:.15rem; }
+
+    /* modals */
+    #salesPage .sp-modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    #salesPage .sp-modal-box { background:var(--sp-surface); color:var(--sp-text); border:1px solid var(--sp-border); border-radius:1rem; box-shadow:0 25px 50px rgba(0,0,0,.35); width:100%; max-width:42rem; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; }
+    #salesPage .sp-modal-title { font-size:1.1rem; font-weight:800; color:var(--sp-title) !important; margin:0; }
+    #salesPage .sp-modal-head { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:1rem; border-bottom:1px solid var(--sp-border); }
+    #salesPage .sp-modal-body { flex:1 1 0; min-height:0; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.6rem; background:var(--sp-soft); }
+    #salesPage .sp-modal-foot { flex:0 0 auto; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.6rem; padding:1rem; border-top:1px solid var(--sp-border); background:var(--sp-surface); }
+    #salesPage .sp-pick { display:flex; gap:.7rem; align-items:flex-start; border:1px solid var(--sp-border); background:var(--sp-surface); border-radius:.75rem; padding:.7rem .8rem; font-size:.85rem; line-height:1.5; }
+    #salesPage .sp-pick input { width:17px; height:17px; margin-top:.2rem; accent-color:#2E7D32; flex-shrink:0; cursor:pointer; }
+    #salesPage .sp-pick strong.n { color:var(--sp-title); }
+    #salesPage .sp-pick .grow { flex:1; min-width:0; }
+    #salesPage .sp-kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:.5rem; }
+    #salesPage .sp-cell { background:var(--sp-surface); border:1px solid var(--sp-border); border-radius:.6rem; padding:.45rem .7rem; font-size:.82rem; color:var(--sp-muted); }
+    #salesPage .sp-cell strong { color:var(--sp-text); }
+    #salesPage .sp-cell.tint { background:var(--sp-tint); border-color:var(--sp-tint2); }
+    #salesPage .sp-cell.red { background:var(--sp-red-bg); border-color:var(--sp-red-bd); }
+    #salesPage .sp-cell.ok { background:var(--sp-ok-bg); }
+    #salesPage .sp-cell.amber { background:var(--sp-amber-bg); border-color:var(--sp-amber-bd); grid-column:1/-1; }
+    #salesPage .sp-note { border:1px solid; border-radius:.7rem; padding:.7rem .9rem; font-size:.85rem; }
+    #salesPage .sp-note.amber { background:var(--sp-amber-bg); border-color:var(--sp-amber-bd); color:var(--sp-amber); }
+    #salesPage .sp-note.red { background:var(--sp-red-bg); border-color:var(--sp-red-bd); color:var(--sp-red); }
+    @media (max-width:640px){
+        #salesPage .sp-modal { padding:0; }
+        #salesPage .sp-modal-box { max-width:100%; height:100vh; max-height:100vh; border-radius:0; }
     }
-    .highlight-match { background-color: #fef08a; padding: 0 2px; border-radius: 2px; }
 </style>
 
 <script>
     // ============================================================
-    //  OILS PAGE — category fixed to the 3 oils
+    //  OILS PAGE — group fixed to the 3 oils
+    //  (Spiritual / Anointing / Essential Oils)
     // ============================================================
-    const OIL_CATS = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
-    const GROUP_LABEL = 'Oils';
-    const GROUP_BADGE = 'Oils';
+    const GROUP        = 'oils';
+    const OIL_CATS     = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
+    const GROUP_LABEL  = GROUP === 'oils' ? 'Oils' : 'Roots, Barks & Others';
+    const GROUP_BADGE  = GROUP === 'oils' ? 'Oils' : 'Others';
+    const GROUP_NOUN   = GROUP === 'oils' ? 'oil sales' : 'sales';
+    const SUMMARY_LABEL = GROUP === 'oils' ? 'Oil Sales' : 'Sales';
+    const PURCHASES_URL = GROUP === 'oils' ? '/purchases/oils' : '/purchases';
 
     function isInGroup(category) {
-        return OIL_CATS.includes((category || '').trim());
+        const cat = (category || '').trim();
+        if (GROUP === 'oils') return OIL_CATS.includes(cat);
+        if (OIL_CATS.includes(cat)) return false;
+        if (cat === 'Screen') return false;
+        return true;
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        console.log("DOM loaded – initializing Oil Sales (API-only)");
+        const $ = id => document.getElementById(id);
+        const pad = n => String(n).padStart(2, '0');
+        const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-        const badgeEl = document.getElementById('todaySalesGroupBadge');
-        if (badgeEl) badgeEl.textContent = GROUP_BADGE;
+        $('todaySalesGroupBadge').textContent = GROUP_BADGE;
+        $('headerSubtitle').textContent = `Review, search and reverse ${GROUP_LABEL} sales`;
+        $('searchInput').placeholder = GROUP === 'oils'
+            ? '🔍 Search oil product, brand, user, or category...'
+            : '🔍 Search product, brand, user, or category...';
+        $('advTip').textContent = GROUP === 'oils'
+            ? '💡 "All Words" mode finds sales containing every term (e.g. "spiritual oil").'
+            : '💡 "All Words" mode finds sales containing every term (e.g. "bark root").';
 
-        const userRoleEl = document.getElementById('userRole');
-        const isAdmin = userRoleEl ? userRoleEl.getAttribute('data-role') === 'admin' : false;
+        const isAdmin = ($('userRole').getAttribute('data-role') || '') === 'admin';
 
+        const PERIOD_NAMES = { daily: 'Today', weekly: 'This Week', monthly: 'This Month', yearly: 'This Year', all: 'All Time' };
+
+        // ---------- State ----------
         let currentSalesData = [];
         let currentFilteredData = [];
         let currentPeriod = 'daily';
         let currentStartDate = null;
         let currentEndDate = null;
         let currentSearchTerm = '';
-
         let currentBatchId = null;
-
         let searchMode = 'contains';
         let searchField = 'all';
         let caseSensitive = false;
-
         let currentReverseSaleId = null;
         let currentReverseItems = [];
-        let currentViewSaleId = null;
-        let currentViewItems = [];
+        let saleIndex = new Map();          // sale_id -> [item rows] (for the buttons on each card)
+        let loadToken = 0;
 
-        // ---------- Offline banner ----------
-        function updateOfflineBanner() {
-            const banner = document.getElementById('offlineBanner');
-            if (!navigator.onLine) banner.classList.remove('hidden');
-            else banner.classList.add('hidden');
-        }
-        window.addEventListener('online', updateOfflineBanner);
-        window.addEventListener('offline', updateOfflineBanner);
-
-        // ---------- Formatting ----------
+        // ---------- Helpers ----------
         function formatMoney(amount) {
-            return '₵' + (parseFloat(amount) || 0).toFixed(2);
+            const n = parseFloat(amount) || 0;
+            return '₵' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
         function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>]/g, function (m) {
-                if (m === '&') return '&amp;';
-                if (m === '<') return '&lt;';
-                if (m === '>') return '&gt;';
-                return m;
-            });
+            if (!str && str !== 0) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
         }
         function formatDate(dateStr) {
             if (!dateStr) return '';
-            return new Date(dateStr).toLocaleString();
+            const d = new Date(dateStr);
+            return isNaN(d) ? String(dateStr) : d.toLocaleString();
         }
-        function getPaymentBadge(paymentMethod, chequeNumber) {
-            if (paymentMethod === 'cash' || paymentMethod === '') {
-                return '<span class="inline-flex items-center bg-[#E8F5E9] text-[#1B5E20] px-1.5 py-0.5 md:px-2 md:py-1 rounded text-xs font-medium">💵 Cash</span>';
-            } else if (paymentMethod === 'momo') {
-                return '<span class="inline-flex items-center bg-blue-100 text-blue-800 px-1.5 py-0.5 md:px-2 md:py-1 rounded text-xs font-medium">📱 MoMo</span>';
-            } else if (paymentMethod === 'cheque') {
-                return `<span class="inline-flex items-center bg-amber-100 text-amber-800 px-1.5 py-0.5 md:px-2 md:py-1 rounded text-xs font-medium">📝 Cheque ${chequeNumber ? '#' + escapeHtml(chequeNumber) : ''}</span>`;
+        // Wrap matches of `term` in <span class="hl"> without breaking HTML escaping
+        function highlight(text, term) {
+            const raw = String(text === null || text === undefined ? '' : text);
+            if (!term || !term.trim()) return escapeHtml(raw);
+            const t = term.trim();
+            const hay = caseSensitive ? raw : raw.toLowerCase();
+            const needle = caseSensitive ? t : t.toLowerCase();
+            let out = '', i = 0;
+            while (i < raw.length) {
+                const at = hay.indexOf(needle, i);
+                if (at === -1) { out += escapeHtml(raw.slice(i)); break; }
+                out += escapeHtml(raw.slice(i, at)) + '<span class="hl">' + escapeHtml(raw.slice(at, at + needle.length)) + '</span>';
+                i = at + needle.length;
             }
-            return '<span class="inline-flex items-center bg-gray-100 text-gray-800 px-1.5 py-0.5 md:px-2 md:py-1 rounded text-xs font-medium">❓ Unknown</span>';
+            return out;
+        }
+        function paymentBadge(method, cheque) {
+            const m = (method || '').toLowerCase();
+            if (m === 'cash' || m === '') return '<span class="sp-pay cash">💵 Cash</span>';
+            if (m === 'momo') return '<span class="sp-pay momo">📱 MoMo</span>';
+            if (m === 'cheque') return `<span class="sp-pay cheque">📝 Cheque${cheque ? ' #' + escapeHtml(cheque) : ''}</span>`;
+            return '<span class="sp-pay other">❓ Unknown</span>';
+        }
+        function updateOfflineBanner() { $('offlineBanner').classList.toggle('hidden', navigator.onLine); }
+        window.addEventListener('online', updateOfflineBanner);
+        window.addEventListener('offline', updateOfflineBanner);
+
+        function markPeriod() {
+            document.querySelectorAll('.period-btn').forEach(b =>
+                b.classList.toggle('active', !currentStartDate && b.getAttribute('data-period') === currentPeriod));
         }
 
-        // ---------- Advanced Search ----------
+        // ---------- Search ----------
         function matchesSearch(value, searchTerm, mode, cs) {
             if (!value) return false;
             let s = value, t = searchTerm;
             if (!cs) { s = s.toLowerCase(); t = t.toLowerCase(); }
-            switch(mode) {
-                case 'exact': return s === t;
+            switch (mode) {
+                case 'exact':  return s === t;
                 case 'starts': return s.startsWith(t);
-                case 'ends': return s.endsWith(t);
-                case 'words': {
-                    const words = t.split(/\s+/).filter(w => w.length > 0);
-                    return words.every(word => s.includes(word));
-                }
-                default: return s.includes(t);
+                case 'ends':   return s.endsWith(t);
+                case 'words':  return t.split(/\s+/).filter(Boolean).every(w => s.includes(w));
+                default:       return s.includes(t);
             }
         }
         function getSearchableText(sale, field) {
-            switch(field) {
-                case 'name': return sale.name || '';
-                case 'brand': return sale.brand || '';
+            switch (field) {
+                case 'name':     return sale.name || '';
+                case 'brand':    return sale.brand || '';
                 case 'username': return sale.username || '';
                 case 'category': return sale.category || '';
-                default: return [sale.name, sale.brand, sale.username, sale.category].filter(Boolean).join(' ');
+                default:         return [sale.name, sale.brand, sale.username, sale.category].filter(Boolean).join(' ');
             }
         }
+
         function applyAdvancedSearchAndRender() {
-            const searchInput = document.getElementById('searchInput');
-            currentSearchTerm = searchInput ? searchInput.value : '';
-            searchMode = document.getElementById('searchMode').value;
-            searchField = document.getElementById('searchField').value;
-            caseSensitive = document.getElementById('caseSensitive').value === 'true';
+            currentSearchTerm = $('searchInput').value;
+            searchMode = $('searchMode').value;
+            searchField = $('searchField').value;
+            caseSensitive = $('caseSensitive').value === 'true';
 
             let filtered = currentSalesData;
-            if (currentSearchTerm.trim()) {
-                const term = currentSearchTerm.trim();
-                filtered = currentSalesData.filter(sale => {
-                    const text = getSearchableText(sale, searchField);
-                    return matchesSearch(text, term, searchMode, caseSensitive);
-                });
+            const term = currentSearchTerm.trim();
+            if (term) {
+                filtered = currentSalesData.filter(s => matchesSearch(getSearchableText(s, searchField), term, searchMode, caseSensitive));
             }
             currentFilteredData = filtered;
             updateFilterInfo();
-            renderSales(filtered, currentSearchTerm);
+            renderSales(filtered, term);
 
-            const distinctSales = new Set();
-            filtered.forEach(item => distinctSales.add(item.sale_id));
-            const distinctCount = distinctSales.size;
-            const totalDistinct = new Set();
-            currentSalesData.forEach(item => totalDistinct.add(item.sale_id));
-            const totalDistinctCount = totalDistinct.size;
-
-            const resultCount = document.getElementById('resultCount');
-            if (resultCount) {
-                resultCount.textContent = currentSearchTerm.trim()
-                    ? `${distinctCount} (of ${totalDistinctCount})`
-                    : distinctCount;
-            }
+            const shown = new Set(filtered.map(i => i.sale_id)).size;
+            const total = new Set(currentSalesData.map(i => i.sale_id)).size;
+            $('resultCount').textContent = term ? `${shown} (of ${total})` : shown;
         }
 
-        // ---------- Data loading ----------
+        // ---------- Load (API only) ----------
         async function loadSalesData() {
+            const token = ++loadToken;
             updateOfflineBanner();
-            console.log("Loading oil sales data (API-only)");
-
-            const container = document.getElementById('salesList');
-            container.innerHTML = '<div class="text-center text-gray-400 py-8">⏳ Loading oil sales data...</div>';
+            const list = $('salesList');
+            list.innerHTML = '<div class="sp-empty">⏳ Loading sales data...</div>';
 
             if (!navigator.onLine) {
-                container.innerHTML = `
-                    <div class="text-center text-gray-400 py-8">
-                        ⚠️ You are offline. Please connect to the internet to view oil sales.
-                        <br><span class="text-sm text-gray-500">Sales data requires an active internet connection.</span>
-                    </div>`;
-                document.getElementById('summaryBar').innerHTML = '📡 Offline – connect to view oil sales';
+                list.innerHTML = `<div class="sp-empty">⚠️ You are offline. Please connect to the internet to view ${GROUP_NOUN}.<br><small>Sales data requires an active internet connection.</small></div>`;
+                $('summaryBar').innerHTML = '📡 Offline – connect to view sales';
                 return;
             }
-
             try {
                 const params = new URLSearchParams();
                 if (currentStartDate && currentEndDate) {
@@ -361,582 +484,411 @@
                 } else {
                     params.append('period', currentPeriod);
                 }
-                params.append('group', 'oils');
+                params.append('group', GROUP);
                 if (currentBatchId) params.append('batch_id', currentBatchId);
 
-                const url = `/api/today_sales?${params.toString()}`;
-                console.log('Fetching oil sales:', url);
-                const res = await fetch(url);
-
+                const res = await fetch(`/api/today_sales?${params.toString()}`, { credentials: 'same-origin', cache: 'no-store' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-
                 const apiData = await res.json();
+                if (token !== loadToken) return;                 // a newer request was started — ignore this one
 
-                if (Array.isArray(apiData)) {
-                    currentSalesData = apiData.filter(row => isInGroup(row.category));
-                } else {
-                    currentSalesData = [];
-                }
-                console.log(`📦 Loaded ${currentSalesData.length} oil sales`);
-
-                updateFilterInfo();
+                currentSalesData = Array.isArray(apiData) ? apiData.filter(row => isInGroup(row.category)) : [];
                 applyAdvancedSearchAndRender();
-
             } catch (error) {
-                console.error('Error loading oil sales:', error);
-                container.innerHTML = `
-                    <div class="text-center text-red-500 py-8">
-                        ❌ Error loading oil sales data. Please try refreshing.
-                        <br><span class="text-sm text-gray-400">${error.message}</span>
-                    </div>`;
-                document.getElementById('summaryBar').innerHTML = '❌ Failed to load oil sales data';
+                if (token !== loadToken) return;
+                console.error('Error loading sales:', error);
+                list.innerHTML = `<div class="sp-empty error">❌ Error loading sales data. Please try refreshing.<br><small>${escapeHtml(error.message)}</small></div>`;
+                $('summaryBar').innerHTML = '❌ Failed to load sales data';
             }
         }
 
         // ---------- Filter info ----------
         function updateFilterInfo() {
-            const filterInfo = document.getElementById('filterInfo');
-            const filterDesc = document.getElementById('filterDescription');
-            let hasFilter = false, descriptions = [];
+            const desc = [];
             if (currentSearchTerm) {
-                hasFilter = true;
-                let modeText = { 'contains': 'contains', 'exact': 'exactly matches', 'starts': 'starts with', 'ends': 'ends with', 'words': 'contains all words' }[searchMode] || 'contains';
-                let fieldText = { 'all': 'all fields', 'name': 'product name', 'brand': 'brand', 'username': 'user', 'category': 'category' }[searchField] || 'all fields';
-                descriptions.push(`Search: "${currentSearchTerm}" (${modeText} in ${fieldText})`);
+                const m = { contains: 'contains', exact: 'exactly matches', starts: 'starts with', ends: 'ends with', words: 'contains all words' }[searchMode] || 'contains';
+                const f = { all: 'all fields', name: 'product name', brand: 'brand', username: 'user', category: 'category' }[searchField] || 'all fields';
+                desc.push(`Search: "${currentSearchTerm}" (${m} in ${f})`);
             }
-            if (currentBatchId) {
-                hasFilter = true;
-                descriptions.push(`Batch #${currentBatchId}`);
-            }
-            if (currentStartDate && currentEndDate) {
-                hasFilter = true;
-                descriptions.push(`Date: ${currentStartDate} to ${currentEndDate}`);
-            } else if (currentPeriod) {
-                hasFilter = true;
-                const periodNames = { 'daily': 'Today', 'weekly': 'This Week', 'monthly': 'This Month', 'yearly': 'This Year', 'all': 'All Time' };
-                descriptions.push(`Period: ${periodNames[currentPeriod] || currentPeriod}`);
-            }
-            if (hasFilter) {
-                filterInfo.classList.remove('hidden');
-                filterDesc.textContent = descriptions.join(' | ');
-            } else {
-                filterInfo.classList.add('hidden');
-            }
+            if (currentBatchId) desc.push(`Batch #${currentBatchId}`);
+            if (currentStartDate && currentEndDate) desc.push(`Date: ${currentStartDate} to ${currentEndDate}`);
+            else if (currentPeriod) desc.push(`Period: ${PERIOD_NAMES[currentPeriod] || currentPeriod}`);
+            $('filterInfo').classList.toggle('hidden', desc.length === 0);
+            $('filterDescription').textContent = desc.join(' | ');
         }
 
-        // ---------- Render sales ----------
-        function renderSales(sales, searchTerm = '') {
-            const container = document.getElementById('salesList');
+        // ---------- Render ----------
+        function renderSales(sales, searchTerm) {
+            const container = $('salesList');
+            saleIndex = new Map();
             if (!sales || sales.length === 0) {
-                let message = searchTerm
-                    ? `No oil sales found matching "${searchTerm}"`
-                    : 'No oil sales recorded for this period.';
-                if (currentBatchId && !searchTerm) {
-                    message = `No oil sales found for Batch #${currentBatchId} in this period.`;
-                }
-                container.innerHTML = `<div class="text-center text-gray-400 py-8">${message}</div>`;
+                let msg = searchTerm ? `No ${GROUP_LABEL} sales found matching "${searchTerm}"` : `No ${GROUP_LABEL} sales recorded for this period.`;
+                if (currentBatchId && !searchTerm) msg = `No ${GROUP_LABEL} sales found for Batch #${currentBatchId} in this period.`;
+                container.innerHTML = `<div class="sp-empty">${escapeHtml(msg)}</div>`;
                 updateSummary([]);
                 return;
             }
+
             const saleMap = new Map();
             for (const sale of sales) {
                 if (!sale.sale_id) continue;
                 if (!saleMap.has(sale.sale_id)) {
                     saleMap.set(sale.sale_id, {
-                        sale_id: sale.sale_id,
-                        discount: sale.discount || 0,
-                        total: sale.total || 0,
-                        date: sale.sale_date || sale.date,
-                        netProfit: sale.net_profit || 0,
-                        payment_method: sale.payment_method || 'unknown',
-                        cheque_number: sale.cheque_number || null,
-                        username: sale.username || 'Unknown',
-                        items: []
+                        sale_id: sale.sale_id, discount: sale.discount || 0, total: sale.total || 0,
+                        date: sale.sale_date || sale.date, payment_method: sale.payment_method || 'unknown',
+                        cheque_number: sale.cheque_number || null, username: sale.username || 'Unknown', items: []
                     });
                 }
                 saleMap.get(sale.sale_id).items.push(sale);
             }
-            let html = '', saleCount = 0;
-            for (const [saleId, saleGroup] of saleMap) {
-                if (!saleGroup.items || saleGroup.items.length === 0) continue;
-                saleCount++;
-                const paymentBadge = getPaymentBadge(saleGroup.payment_method, saleGroup.cheque_number);
-                const itemsHtml = saleGroup.items.map(item => {
-                    const statusText = item.is_deleted_batch ? '⚠️ (Batch Deleted - History Only)' : '';
-                    let displayName = escapeHtml(item.name);
-                    let displayBrand = escapeHtml(item.brand);
-                    if (searchTerm && searchTerm.trim()) {
-                        const term = searchTerm.trim();
-                        if (item.name && item.name.toLowerCase().includes(term.toLowerCase())) {
-                            const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-                            displayName = escapeHtml(item.name).replace(regex, '<span class="highlight-match">$1</span>');
-                        }
-                        if (item.brand && item.brand.toLowerCase().includes(term.toLowerCase())) {
-                            const regex = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-                            displayBrand = escapeHtml(item.brand).replace(regex, '<span class="highlight-match">$1</span>');
-                        }
-                    }
-                    let extraDetails = '';
-                    if (isAdmin) {
-                        extraDetails = `
-                            <div>Cost: ${formatMoney(item.cost_price)}</div>
-                            <div>Profit: ${formatMoney(item.profit)}</div>`;
-                    }
-                    return `
-                        <div class="border-b pb-1 md:pb-2 mb-1 md:mb-2 last:border-0">
-                            <div class="font-semibold text-[#1B5E20] text-sm md:text-base">${displayName} (${displayBrand}) ${statusText}</div>
-                            <div class="text-xs md:text-sm grid grid-cols-2 gap-0.5 md:gap-1">
-                                <div>Qty: ${item.quantity}</div>
-                                <div>Selling: ${formatMoney(item.selling_price)}</div>
-                                <div>Batch: ${item.batch_id === -1 ? 'DELETED' : '#' + item.batch_id}</div>
-                                ${extraDetails}
-                                <div>Subtotal: ${formatMoney(item.subtotal)}</div>
-                            </div>
-                        </div>`;
-                }).join('');
+
+            let html = '';
+            for (const [saleId, g] of saleMap) {
+                if (!g.items.length) continue;
+                saleIndex.set(String(saleId), g.items);
+
+                const itemsHtml = g.items.map(item => `
+                    <div class="sp-item">
+                        <div class="sp-item-name">${highlight(item.name, searchTerm)} <small>(${highlight(item.brand, searchTerm)})</small>${item.is_deleted_batch ? '<span class="sp-warn">⚠️ Batch deleted – history only</span>' : ''}</div>
+                        <div class="sp-metrics">
+                            <div class="sp-metric"><span>Qty</span><strong>${escapeHtml(item.quantity)}</strong></div>
+                            <div class="sp-metric"><span>Selling</span><strong>${formatMoney(item.selling_price)}</strong></div>
+                            <div class="sp-metric"><span>Batch</span><strong>${item.batch_id === -1 ? 'DELETED' : '#' + escapeHtml(item.batch_id)}</strong></div>
+                            ${isAdmin ? `<div class="sp-metric"><span>Cost</span><strong>${formatMoney(item.cost_price)}</strong></div>
+                                         <div class="sp-metric profit"><span>Profit</span><strong>${formatMoney(item.profit)}</strong></div>` : ''}
+                            <div class="sp-metric"><span>Subtotal</span><strong>${formatMoney(item.subtotal)}</strong></div>
+                        </div>
+                    </div>`).join('');
 
                 html += `
-                    <div class="bg-white rounded-xl shadow-md p-3 md:p-4 border border-[#E8F5E9]" data-sale-id="${saleId}">
-                        <div class="flex flex-wrap justify-between items-start mb-1 md:mb-2 gap-1">
-                            <div class="text-xs md:text-sm text-gray-500">Sale #${saleId} | ${saleGroup.date}</div>
-                            <div>${paymentBadge}</div>
+                    <div class="sp-sale" data-sale-id="${escapeHtml(saleId)}">
+                        <div class="sp-sale-top">
+                            <div><span class="sp-sale-id">Sale #${escapeHtml(saleId)}</span><span class="sp-sale-date">${escapeHtml(formatDate(g.date))}</span></div>
+                            <div>${paymentBadge(g.payment_method, g.cheque_number)}</div>
                         </div>
-                        <div class="text-xs text-gray-600 mb-1">👤 User: ${escapeHtml(saleGroup.username)}</div>
+                        <div class="sp-user">👤 User: ${highlight(g.username, searchTerm)}</div>
                         ${itemsHtml}
-                        <div class="mt-1 md:mt-2 pt-1 md:pt-2 border-t flex flex-wrap justify-between items-center gap-2">
-                            <div class="flex gap-1">
-                                <button class="reverse-sale-btn bg-red-600 hover:bg-red-700 text-white px-2 py-0.5 md:px-3 md:py-1 rounded text-xs md:text-sm transition" data-sale-id="${saleId}" data-sale-items='${JSON.stringify(saleGroup.items)}'>↺ Reverse</button>
-                                ${isAdmin ? `<button class="view-details-btn bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2 py-0.5 md:px-3 md:py-1 rounded text-xs md:text-sm transition" data-sale-id="${saleId}" data-sale-items='${JSON.stringify(saleGroup.items)}'>📋 Details</button>` : ''}
+                        <div class="sp-sale-foot">
+                            <div class="sp-row">
+                                <button type="button" data-act="reverse" data-sale-id="${escapeHtml(saleId)}" class="sp-btn sp-btn-danger sp-btn-xs"><i class="fas fa-undo"></i> <span>Reverse</span></button>
+                                ${isAdmin ? `<button type="button" data-act="details" data-sale-id="${escapeHtml(saleId)}" class="sp-btn sp-btn-primary sp-btn-xs"><i class="fas fa-list"></i> <span>Details</span></button>` : ''}
                             </div>
-                            <div class="flex flex-wrap items-center gap-1 md:gap-2">
-                                <span class="text-xs md:text-sm">Discount: ${formatMoney(saleGroup.discount)}</span>
-                                <span class="text-base md:text-lg font-bold text-[#1B5E20]">Total: ${formatMoney(saleGroup.total)}</span>
+                            <div class="sp-sale-total">
+                                <span>Discount: <strong style="font-size:.9rem;color:var(--sp-red)">${formatMoney(g.discount)}</strong></span>
+                                <span>Total: <strong>${formatMoney(g.total)}</strong></span>
                             </div>
                         </div>
                     </div>`;
             }
             container.innerHTML = html;
             updateSummary(sales);
-
-            document.querySelectorAll('.reverse-sale-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const saleId = parseInt(btn.getAttribute('data-sale-id'));
-                    const saleItems = JSON.parse(btn.getAttribute('data-sale-items'));
-                    openReverseModal(saleId, saleItems);
-                });
-            });
-            if (isAdmin) {
-                document.querySelectorAll('.view-details-btn').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        const saleId = parseInt(btn.getAttribute('data-sale-id'));
-                        const saleItems = JSON.parse(btn.getAttribute('data-sale-items'));
-                        openViewDetailsModal(saleId, saleItems);
-                    });
-                });
-            }
-            console.log(`✅ Rendered ${saleCount} oil sales with ${sales.length} total items`);
         }
+
+        $('salesList').addEventListener('click', e => {
+            const btn = e.target.closest('[data-act]');
+            if (!btn) return;
+            const items = saleIndex.get(String(btn.dataset.saleId));
+            if (!items) return;
+            if (btn.dataset.act === 'reverse') openReverseModal(btn.dataset.saleId, items);
+            else if (btn.dataset.act === 'details') openViewDetailsModal(btn.dataset.saleId, items);
+        });
 
         // ---------- Summary ----------
         function updateSummary(sales) {
-            const seenSales = new Set();
-            let totalSales = 0, totalDiscount = 0, totalProfit = 0, totalItems = 0;
-            let cashTotal = 0, momoTotal = 0, chequeTotal = 0;
-            for (const sale of sales) {
-                if (!seenSales.has(sale.sale_id)) {
-                    totalSales += sale.total || 0;
-                    totalDiscount += sale.discount || 0;
-                    totalProfit += sale.net_profit || 0;
-                    seenSales.add(sale.sale_id);
-                    const method = (sale.payment_method || 'cash').toLowerCase();
-                    if (method === 'cash' || method === '') cashTotal += sale.total || 0;
-                    else if (method === 'momo') momoTotal += sale.total || 0;
-                    else if (method === 'cheque') chequeTotal += sale.total || 0;
-                    else cashTotal += sale.total || 0;
+            const seen = new Set();
+            let totalSales = 0, totalDiscount = 0, totalProfit = 0, totalItems = 0, cash = 0, momo = 0, cheque = 0;
+            for (const s of sales) {
+                if (!seen.has(s.sale_id)) {
+                    seen.add(s.sale_id);
+                    const t = s.total || 0;
+                    totalSales += t; totalDiscount += s.discount || 0; totalProfit += s.net_profit || 0;
+                    const m = (s.payment_method || 'cash').toLowerCase();
+                    if (m === 'momo') momo += t; else if (m === 'cheque') cheque += t; else cash += t;
                 }
-                totalItems += sale.quantity || 0;
+                totalItems += s.quantity || 0;
             }
-            const totalSalesCount = seenSales.size;
-            let periodText = '';
-            if (currentStartDate && currentEndDate) {
-                periodText = `📅 ${currentStartDate} to ${currentEndDate}`;
-            } else {
-                const periodNames = { 'daily': 'Today', 'weekly': 'This Week', 'monthly': 'This Month', 'yearly': 'This Year', 'all': 'All Time' };
-                periodText = `📅 ${periodNames[currentPeriod] || currentPeriod}`;
-            }
-            let filterSummary = currentSearchTerm ? ` | 🔍 "${currentSearchTerm}"` : '';
-            if (currentBatchId) filterSummary += ` | 🎯 Batch #${currentBatchId}`;
+            const periodText = (currentStartDate && currentEndDate)
+                ? `📅 ${currentStartDate} to ${currentEndDate}` : `📅 ${PERIOD_NAMES[currentPeriod] || currentPeriod}`;
+            let extra = currentSearchTerm ? `<span class="sep">|</span>🔍 "${escapeHtml(currentSearchTerm)}"` : '';
+            if (currentBatchId) extra += `<span class="sep">|</span>🎯 Batch #${currentBatchId}`;
 
-            let profitHtml = '';
-            if (isAdmin) {
-                profitHtml = `<span class="text-[#4C6B56]">|</span>
-                              <span>📈 Profit: <strong class="${totalProfit >= 0 ? 'text-[#F1C40F]' : 'text-red-400'}">${formatMoney(totalProfit)}</strong></span>`;
-            }
-
-            document.getElementById('summaryBar').innerHTML = `
-                <div class="flex flex-wrap justify-center items-center gap-1 md:gap-2 text-[10px] md:text-xs">
-                    <span class="text-[#A5D6A7]">${periodText}</span>
-                    <span class="text-[#4C6B56]">|</span>
-                    <span>🧾 Oil Sales: <strong>${totalSalesCount}</strong></span>
-                    <span class="text-[#4C6B56]">|</span>
-                    <span>📦 Items: <strong>${totalItems}</strong></span>
-                    <span class="text-[#4C6B56]">|</span>
-                    <span>💰 Sales: <strong class="text-green-400">${formatMoney(totalSales)}</strong></span>
-                    <span class="text-[#4C6B56]">|</span>
-                    <span>📉 Disc: <strong class="text-red-400">${formatMoney(totalDiscount)}</strong></span>
-                    ${profitHtml}
-                    ${filterSummary}
+            $('summaryBar').innerHTML = `
+                <div>
+                    <span class="l">${periodText}</span><span class="sep">|</span>
+                    <span>🧾 ${SUMMARY_LABEL}: <strong>${seen.size}</strong></span><span class="sep">|</span>
+                    <span>📦 Items: <strong>${totalItems}</strong></span><span class="sep">|</span>
+                    <span>💰 Sales: <strong class="g">${formatMoney(totalSales)}</strong></span><span class="sep">|</span>
+                    <span>📉 Disc: <strong class="r">${formatMoney(totalDiscount)}</strong></span>
+                    ${isAdmin ? `<span class="sep">|</span><span>📈 Profit: <strong class="${totalProfit >= 0 ? 'y' : 'r'}">${formatMoney(totalProfit)}</strong></span>` : ''}
+                    ${extra}
                 </div>
-                <div class="flex flex-wrap justify-center items-center gap-1 md:gap-2 text-[9px] md:text-xs mt-0.5">
-                    <span class="text-green-400">💵 Cash: ${formatMoney(cashTotal)}</span>
-                    <span class="text-[#4C6B56]">|</span>
-                    <span class="text-blue-400">📱 MoMo: ${formatMoney(momoTotal)}</span>
-                    <span class="text-[#4C6B56]">|</span>
-                    <span class="text-amber-400">📝 Cheque: ${formatMoney(chequeTotal)}</span>
+                <div class="row2">
+                    <span class="g">💵 Cash: ${formatMoney(cash)}</span><span class="sep">|</span>
+                    <span class="b">📱 MoMo: ${formatMoney(momo)}</span><span class="sep">|</span>
+                    <span class="a">📝 Cheque: ${formatMoney(cheque)}</span>
                 </div>`;
         }
 
-        // ---------- Reverse modal ----------
+        // ============================================================
+        //  REVERSE MODAL
+        // ============================================================
+        function itemDetailsHtml(item) {
+            return `<strong class="n">${escapeHtml(item.name)} (${escapeHtml(item.brand)})</strong><br>
+                Batch #${item.batch_id === -1 ? 'DELETED' : escapeHtml(item.batch_id)} · Qty: ${escapeHtml(item.quantity)} · Selling: ${formatMoney(item.selling_price)}
+                ${isAdmin ? `<br>Cost: ${formatMoney(item.cost_price)} · Profit: ${formatMoney(item.profit)}` : ''}`;
+        }
+
         window.openReverseModal = function (saleId, saleItems) {
             currentReverseSaleId = saleId;
-            const container = document.getElementById('reverseItemList');
-            container.innerHTML = '';
-            currentReverseItems = [];
-            saleItems.forEach((item) => {
-                const div = document.createElement('div');
-                div.className = 'border border-[#E8F5E9] rounded-lg p-2 md:p-3 flex items-start space-x-2 md:space-x-3';
-                const cb = document.createElement('input');
-                cb.type = 'checkbox';
-                cb.className = 'mt-1';
-                cb.dataset.item = JSON.stringify({ batch_id: item.batch_id, quantity: item.quantity, product_id: item.product_id });
-                const info = document.createElement('div');
-                info.className = 'flex-1 text-xs md:text-sm';
-                let details = `
-                    <strong class="text-[#1B5E20]">${escapeHtml(item.name)} (${escapeHtml(item.brand)})</strong><br>
-                    Batch #${item.batch_id === -1 ? 'DELETED' : item.batch_id}<br>
-                    Quantity: ${item.quantity}<br>
-                    Selling: ${formatMoney(item.selling_price)}`;
-                if (isAdmin) {
-                    details += `<br>Cost: ${formatMoney(item.cost_price)}<br>Profit: ${formatMoney(item.profit)}`;
-                }
-                info.innerHTML = details;
-                div.appendChild(cb);
-                div.appendChild(info);
-                container.appendChild(div);
-                currentReverseItems.push({ checkbox: cb, itemData: item });
-            });
-            document.getElementById('reverseModalTitle').innerHTML = `Reverse Items from Oil Sale #${saleId}`;
-            document.getElementById('reverseModal').classList.remove('hidden');
+            currentReverseItems = saleItems;
+            $('reverseItemList').innerHTML = saleItems.map((item, i) => `
+                <label class="sp-pick">
+                    <input type="checkbox" data-idx="${i}">
+                    <div class="grow">${itemDetailsHtml(item)}</div>
+                </label>`).join('');
+            $('reverseModalTitle').textContent = `Reverse Items from Sale #${saleId}`;
+            $('reverseModal').classList.remove('hidden');
         };
-
         window.closeReverseModal = function () {
-            document.getElementById('reverseModal').classList.add('hidden');
+            $('reverseModal').classList.add('hidden');
             currentReverseSaleId = null;
             currentReverseItems = [];
         };
-        window.selectAllReverseItems = function () { currentReverseItems.forEach(i => i.checkbox.checked = true); };
-        window.deselectAllReverseItems = function () { currentReverseItems.forEach(i => i.checkbox.checked = false); };
+        const reverseBoxes = () => Array.from(document.querySelectorAll('#reverseItemList input[type="checkbox"]'));
+        window.selectAllReverseItems   = () => reverseBoxes().forEach(c => c.checked = true);
+        window.deselectAllReverseItems = () => reverseBoxes().forEach(c => c.checked = false);
 
         async function confirmReverseSelected() {
             if (!navigator.onLine) { alert('Reversing sales requires internet. Please connect and try again.'); return; }
-            const selected = currentReverseItems.filter(i => i.checkbox.checked);
-            if (selected.length === 0) { alert('Please select at least one item to reverse.'); return; }
-            const itemsToReverse = selected.map(i => JSON.parse(i.checkbox.dataset.item));
+            const chosen = reverseBoxes().filter(c => c.checked).map(c => currentReverseItems[parseInt(c.dataset.idx, 10)]).filter(Boolean);
+            if (chosen.length === 0) { alert('Please select at least one item to reverse.'); return; }
+            if (!confirm(`Reverse ${chosen.length} item(s) from Sale #${currentReverseSaleId}?\n\nStock will be restored to the original batch(es).`)) return;
+
+            const btn = $('confirmReverseBtn');
+            btn.disabled = true;
             try {
-                const response = await fetch('/api/sales/reverse_items', {
+                const res = await fetch('/api/sales/reverse_items', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ sale_id: currentReverseSaleId, items: itemsToReverse })
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        sale_id: parseInt(currentReverseSaleId, 10),
+                        items: chosen.map(i => ({ batch_id: i.batch_id, quantity: i.quantity, product_id: i.product_id }))
+                    })
                 });
-                const data = await response.json();
-                if (data.success) {
-                    alert(`${selected.length} item(s) reversed successfully. Stock restored.`);
+                let data = {};
+                try { data = await res.json(); } catch (e) {}
+                if (res.ok && data.success) {
+                    alert(`${chosen.length} item(s) reversed successfully. Stock restored.`);
                     closeReverseModal();
                     loadSalesData();
                 } else {
-                    alert('Error: ' + data.error);
+                    alert('Error: ' + (data.error || `HTTP ${res.status}`));
                 }
             } catch (error) {
                 alert('Reverse failed. Please check your internet connection.');
+            } finally {
+                btn.disabled = false;
             }
         }
 
-        // ---------- View Details modal ----------
+        // ============================================================
+        //  VIEW DETAILS (admin) + BATCH DETAILS
+        // ============================================================
+        let viewItems = [];
         window.openViewDetailsModal = function (saleId, saleItems) {
             if (!isAdmin) return;
-            currentViewSaleId = saleId;
-            const container = document.getElementById('viewDetailsItemList');
-            container.innerHTML = '';
-            saleItems.forEach((item) => {
-                const div = document.createElement('div');
-                div.className = 'border border-[#E8F5E9] rounded-lg p-2 md:p-3 flex items-center justify-between';
-                const info = document.createElement('div');
-                info.className = 'flex-1 text-xs md:text-sm';
-                let details = `
-                    <strong class="text-[#1B5E20]">${escapeHtml(item.name)} (${escapeHtml(item.brand)})</strong><br>
-                    Batch #${item.batch_id === -1 ? 'DELETED' : item.batch_id}<br>
-                    Quantity: ${item.quantity}<br>
-                    Selling: ${formatMoney(item.selling_price)}`;
-                if (isAdmin) {
-                    details += `<br>Cost: ${formatMoney(item.cost_price)}<br>Profit: ${formatMoney(item.profit)}`;
-                }
-                info.innerHTML = details;
+            viewItems = saleItems;
+            $('viewDetailsItemList').innerHTML = saleItems.map((item, i) => `
+                <div class="sp-pick">
+                    <div class="grow">${itemDetailsHtml(item)}</div>
+                    <button type="button" data-idx="${i}" class="sp-btn sp-btn-primary sp-btn-xs"><i class="fas fa-box-open"></i> <span>View Batch Details</span></button>
+                </div>`).join('');
+            $('viewDetailsTitle').textContent = `Sale #${saleId} – Select Item`;
+            $('viewDetailsModal').classList.remove('hidden');
+        };
+        window.closeViewDetailsModal = function () { $('viewDetailsModal').classList.add('hidden'); viewItems = []; };
+        $('viewDetailsItemList').addEventListener('click', e => {
+            const btn = e.target.closest('button[data-idx]');
+            if (!btn) return;
+            const item = viewItems[parseInt(btn.dataset.idx, 10)];
+            if (item) showBatchDetails(parseInt(item.batch_id, 10), item.name, item.brand, parseInt(item.quantity, 10), parseFloat(item.selling_price), parseFloat(item.cost_price));
+        });
 
-                const viewBtn = document.createElement('button');
-                viewBtn.className = 'bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-2 py-1 md:px-3 md:py-1 rounded text-xs md:text-sm ml-2 flex-shrink-0 font-medium transition';
-                viewBtn.textContent = '📋 View Batch Details';
-                viewBtn.addEventListener('click', function(e) {
-                    e.stopPropagation();
-                    showBatchDetails(
-                        parseInt(item.batch_id),
-                        item.name,
-                        item.brand,
-                        parseInt(item.quantity),
-                        parseFloat(item.selling_price),
-                        parseFloat(item.cost_price)
-                    );
-                });
-
-                div.appendChild(info);
-                div.appendChild(viewBtn);
-                container.appendChild(div);
-            });
-            document.getElementById('viewDetailsTitle').innerHTML = `Oil Sale #${saleId} – Select Item`;
-            document.getElementById('viewDetailsModal').classList.remove('hidden');
+        window.openInPurchases = function (batchId) {
+            if (batchId && batchId !== -1) window.location.href = `${PURCHASES_URL}?show_history=${batchId}`;
         };
 
-        window.closeViewDetailsModal = function () {
-            document.getElementById('viewDetailsModal').classList.add('hidden');
-            currentViewSaleId = null;
-            currentViewItems = [];
-        };
-
-        // ---------- Batch details ----------
-        window.openInPurchases = function(batchId) {
-            if (batchId && batchId !== -1) {
-                window.location.href = `/purchases/oils?show_history=${batchId}`;
-            }
-        };
+        const cell = (label, value, cls) => `<div class="sp-cell ${cls || ''}">${label}: <strong>${value}</strong></div>`;
+        function saleSummaryCells(productName, productBrand, quantitySold, sellingPrice, costPrice) {
+            return cell('Product', escapeHtml(productName)) + cell('Brand', escapeHtml(productBrand)) +
+                   cell('Quantity Sold', escapeHtml(quantitySold)) + cell('Selling Price', formatMoney(sellingPrice)) +
+                   (isAdmin ? cell('Cost Price', formatMoney(costPrice)) + cell('Profit', formatMoney((sellingPrice - costPrice) * quantitySold)) : '');
+        }
 
         window.showBatchDetails = async function (batchId, productName, productBrand, quantitySold, sellingPrice, costPrice) {
-            const openInPurchasesBtn = document.getElementById('openInPurchasesBtn');
+            const openBtn = $('openInPurchasesBtn');
+            const title = $('batchDetailsTitle'), content = $('batchDetailsContent'), modal = $('batchDetailsModal');
+
             if (batchId === -1) {
-                openInPurchasesBtn.classList.add('hidden');
-                document.getElementById('batchDetailsTitle').innerHTML = `Batch #DELETED – ${productName} (${productBrand})`;
-                document.getElementById('batchDetailsContent').innerHTML = `
-                    <div class="bg-amber-50 border-l-4 border-amber-400 p-4 mb-4">
-                        <p class="text-amber-800">⚠️ This batch has been deleted. Only sale history is available.</p>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                        <div class="bg-gray-50 p-2 rounded">Product: <strong>${escapeHtml(productName)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Brand: <strong>${escapeHtml(productBrand)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Quantity Sold: <strong>${quantitySold}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Selling Price: <strong>${formatMoney(sellingPrice)}</strong></div>
-                        ${isAdmin ? `<div class="bg-gray-50 p-2 rounded">Cost Price: <strong>${formatMoney(costPrice)}</strong></div>
-                                     <div class="bg-gray-50 p-2 rounded">Profit: <strong>${formatMoney((sellingPrice - costPrice) * quantitySold)}</strong></div>` : ''}
-                    </div>`;
-                document.getElementById('batchDetailsModal').classList.remove('hidden');
+                openBtn.classList.add('hidden');
+                title.textContent = `Batch #DELETED – ${productName} (${productBrand})`;
+                content.innerHTML = `<div class="sp-note amber">⚠️ This batch has been deleted. Only sale history is available.</div>
+                    <div class="sp-kv">${saleSummaryCells(productName, productBrand, quantitySold, sellingPrice, costPrice)}</div>`;
+                modal.classList.remove('hidden');
                 return;
             }
 
-            openInPurchasesBtn.classList.remove('hidden');
-            openInPurchasesBtn.onclick = function() { window.openInPurchases(batchId); };
+            openBtn.classList.remove('hidden');
+            openBtn.onclick = () => window.openInPurchases(batchId);
+            title.textContent = `Batch #${batchId} – ${productName} (${productBrand})`;
+            content.innerHTML = '<div class="sp-empty">⏳ Loading batch details...</div>';
+            modal.classList.remove('hidden');
 
             try {
-                const response = await fetch(`/api/purchases/${batchId}/history`);
-                if (!response.ok) {
-                    if (response.status === 404) throw new Error('Batch not found');
-                    throw new Error('Failed to fetch batch details');
-                }
-                const data = await response.json();
+                const res = await fetch(`/api/purchases/${batchId}/history`, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error(res.status === 404 ? 'Batch not found' : 'Failed to fetch batch details');
+                const data = await res.json();
                 if (!data.success) throw new Error(data.error || 'Unknown error');
-                const purchase = data.purchase;
+                const p = data.purchase;
 
-                const totalQty = purchase.original_quantity || purchase.current_quantity || 0;
-                const remainingQty = purchase.remaining_quantity || 0;
-                const claimedQty = purchase.claimed_quantity || 0;
-                const soldQty = totalQty - remainingQty;
-                const goodQty = remainingQty - claimedQty;
+                const totalQty = p.original_quantity || p.current_quantity || 0;
+                const remaining = p.remaining_quantity || 0;
+                const claimed = p.claimed_quantity || 0;
+                const sold = totalQty - remaining;
+                const good = Math.max(remaining - claimed, 0);
 
-                document.getElementById('batchDetailsTitle').innerHTML = `Batch #${batchId} – ${productName} (${productBrand})`;
-                document.getElementById('batchDetailsContent').innerHTML = `
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                        <div class="bg-gray-50 p-2 rounded">Product: <strong>${escapeHtml(productName)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Brand: <strong>${escapeHtml(productBrand)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Batch ID: <strong>#${purchase.batch_id}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Original Date: <strong>${formatDate(purchase.original_date)}</strong></div>
-                        <div class="bg-[#E8F5E9] p-2 rounded">Total Quantity: <strong>${totalQty}</strong></div>
-                        <div class="bg-[#E8F5E9] p-2 rounded">Sold: <strong>${soldQty}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Remaining: <strong>${remainingQty}</strong></div>
-                        <div class="bg-red-50 p-2 rounded">Claimed: <strong>${claimedQty}</strong></div>
-                        <div class="bg-green-50 p-2 rounded">✅ Good Stock: <strong>${Math.max(goodQty, 0)}</strong></div>
+                content.innerHTML = `
+                    <div class="sp-kv">
+                        ${cell('Product', escapeHtml(productName))}${cell('Brand', escapeHtml(productBrand))}
+                        ${cell('Batch ID', '#' + escapeHtml(p.batch_id))}${cell('Original Date', escapeHtml(formatDate(p.original_date)))}
+                        ${cell('Total Quantity', totalQty, 'tint')}${cell('Sold', sold, 'tint')}
+                        ${cell('Remaining', remaining)}${cell('Claimed', claimed, 'red')}${cell('✅ Good Stock', good, 'ok')}
                     </div>
-                    <div class="grid grid-cols-2 gap-2 mt-3 text-sm border-t pt-3">
-                        <div class="bg-gray-50 p-2 rounded">Cost Price: <strong>${formatMoney(purchase.original_cost_price)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Selling Price: <strong>${formatMoney(purchase.original_selling_price)}</strong></div>
-                        ${purchase.original_discount > 0 ? `<div class="bg-gray-50 p-2 rounded col-span-2">Discount: <strong>${formatMoney(purchase.original_discount)}</strong></div>` : ''}
+                    <div class="sp-kv">
+                        ${cell('Cost Price', formatMoney(p.original_cost_price))}${cell('Selling Price', formatMoney(p.original_selling_price))}
+                        ${p.original_discount > 0 ? cell('Discount', formatMoney(p.original_discount)) : ''}
                     </div>
-                    <div class="mt-3 text-sm">
-                        <div class="bg-amber-50 p-2 rounded">📌 This sale sold <strong>${quantitySold}</strong> unit(s) from this batch at <strong>${formatMoney(sellingPrice)}</strong> each.</div>
-                        ${isAdmin ? `<div class="bg-[#E8F5E9] p-2 rounded mt-2 text-[#1B5E20]">📈 Profit on this sale: <strong>${formatMoney((sellingPrice - purchase.original_cost_price) * quantitySold)}</strong></div>` : ''}
+                    <div class="sp-kv">
+                        <div class="sp-cell amber">📌 This sale sold <strong>${escapeHtml(quantitySold)}</strong> unit(s) from this batch at <strong>${formatMoney(sellingPrice)}</strong> each.</div>
+                        ${isAdmin ? `<div class="sp-cell tint" style="grid-column:1/-1">📈 Profit on this sale: <strong>${formatMoney((sellingPrice - costPrice) * quantitySold)}</strong></div>` : ''}
                     </div>`;
-                document.getElementById('batchDetailsModal').classList.remove('hidden');
             } catch (error) {
-                alert('Could not load batch details: ' + error.message);
-                document.getElementById('batchDetailsTitle').innerHTML = `Batch #${batchId} – ${productName} (${productBrand})`;
-                document.getElementById('batchDetailsContent').innerHTML = `
-                    <div class="bg-red-50 border-l-4 border-red-400 p-4 mb-4">
-                        <p class="text-red-700">⚠️ Could not load batch details. Showing sale info only.</p>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                        <div class="bg-gray-50 p-2 rounded">Product: <strong>${escapeHtml(productName)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Brand: <strong>${escapeHtml(productBrand)}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Quantity Sold: <strong>${quantitySold}</strong></div>
-                        <div class="bg-gray-50 p-2 rounded">Selling Price: <strong>${formatMoney(sellingPrice)}</strong></div>
-                        ${isAdmin ? `<div class="bg-gray-50 p-2 rounded">Cost Price: <strong>${formatMoney(costPrice)}</strong></div>
-                                     <div class="bg-gray-50 p-2 rounded">Profit: <strong>${formatMoney((sellingPrice - costPrice) * quantitySold)}</strong></div>` : ''}
-                    </div>`;
-                document.getElementById('batchDetailsModal').classList.remove('hidden');
+                content.innerHTML = `<div class="sp-note red">⚠️ Could not load batch details (${escapeHtml(error.message)}). Showing sale info only.</div>
+                    <div class="sp-kv">${saleSummaryCells(productName, productBrand, quantitySold, sellingPrice, costPrice)}</div>`;
             }
         };
+        window.closeBatchDetailsModal = function () { $('batchDetailsModal').classList.add('hidden'); };
 
-        window.closeBatchDetailsModal = function () {
-            document.getElementById('batchDetailsModal').classList.add('hidden');
-        };
-
-        // ---------- PDF ----------
+        // ============================================================
+        //  PDF
+        // ============================================================
         async function exportPDF() {
             if (!navigator.onLine) { alert('PDF export requires internet. Please connect and try again.'); return; }
-            const dataToExport = currentFilteredData;
-            if (!dataToExport || dataToExport.length === 0) { alert('No data to export. Please adjust your filters.'); return; }
-            let periodText = '';
-            if (currentStartDate && currentEndDate) {
-                periodText = `Period: ${currentStartDate} to ${currentEndDate}`;
-            } else {
-                const periodNames = { 'daily': 'Today', 'weekly': 'This Week', 'monthly': 'This Month', 'yearly': 'This Year', 'all': 'All Time' };
-                periodText = periodNames[currentPeriod] || 'Today';
-            }
+            if (!currentFilteredData || currentFilteredData.length === 0) { alert('No data to export. Please adjust your filters.'); return; }
+
+            let periodText = (currentStartDate && currentEndDate)
+                ? `Period: ${currentStartDate} to ${currentEndDate}` : (PERIOD_NAMES[currentPeriod] || 'Today');
             if (currentBatchId) periodText += ` (Batch #${currentBatchId})`;
             if (currentSearchTerm) {
-                const modeText = { 'contains': 'contains', 'exact': 'exactly matches', 'starts': 'starts with', 'ends': 'ends with', 'words': 'contains all words' }[searchMode] || 'contains';
-                periodText += ` (Filtered by: "${currentSearchTerm}" - ${modeText})`;
+                const m = { contains: 'contains', exact: 'exactly matches', starts: 'starts with', ends: 'ends with', words: 'contains all words' }[searchMode] || 'contains';
+                periodText += ` (Filtered by: "${currentSearchTerm}" - ${m})`;
             }
-            const summary = document.getElementById('summaryBar').innerText;
             try {
-                const response = await fetch('/api/today_sales/pdf', {
+                const res = await fetch('/api/today_sales/pdf', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
                     body: JSON.stringify({
-                        sales_data: dataToExport,
+                        sales_data: currentFilteredData,
                         period_text: periodText + ` (${GROUP_LABEL})`,
-                        summary: summary,
+                        summary: $('summaryBar').innerText,
                         is_admin: isAdmin
                     })
                 });
-                if (response.ok) {
-                    const blob = await response.blob();
-                    const url = window.URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = `Oils_Sales_${periodText.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 19)}.pdf`;
-                    document.body.appendChild(a);
-                    a.click();
-                    a.remove();
-                    window.URL.revokeObjectURL(url);
-                } else {
-                    const errorData = await response.json();
-                    alert('Failed to generate PDF: ' + (errorData.error || 'Unknown error'));
+                if (!res.ok) {
+                    let msg = `HTTP ${res.status}`;
+                    try { const e = await res.json(); if (e.error) msg = e.error; } catch (_) {}
+                    alert('Failed to generate PDF: ' + msg);
+                    return;
                 }
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${GROUP === 'oils' ? 'Oils_Sales' : 'Sales_' + GROUP}_${periodText.replace(/[^a-zA-Z0-9]/g, '_')}_${new Date().toISOString().slice(0, 19)}.pdf`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
             } catch (error) {
                 alert('PDF generation failed. Please check your internet connection.');
             }
         }
 
-        // ---------- Batch filter helpers ----------
-        function showBatchFilterBanner(batchId) {
-            const banner = document.getElementById('batchFilterBanner');
-            const label = document.getElementById('batchFilterLabel');
-            if (!banner || !label) return;
-            label.textContent = `Batch #${batchId}`;
-            banner.classList.remove('hidden');
-        }
-        function hideBatchFilterBanner() {
-            const banner = document.getElementById('batchFilterBanner');
-            if (banner) banner.classList.add('hidden');
+        // ---------- Batch filter ----------
+        function showBatchFilterBanner(id) {
+            $('batchFilterLabel').textContent = `Batch #${id}`;
+            $('batchFilterBanner').classList.remove('hidden');
         }
         function readBatchIdFromURL() {
-            const params = new URLSearchParams(window.location.search);
-            const batchId = params.get('batch_id');
-            if (batchId && !isNaN(parseInt(batchId))) {
-                currentBatchId = parseInt(batchId);
-                showBatchFilterBanner(currentBatchId);
-                console.log(`🎯 Oil batch filter active: #${currentBatchId}`);
-                return true;
-            }
-            return false;
+            const v = new URLSearchParams(window.location.search).get('batch_id');
+            if (v && !isNaN(parseInt(v, 10))) { currentBatchId = parseInt(v, 10); showBatchFilterBanner(currentBatchId); }
         }
         function clearBatchFilter() {
             currentBatchId = null;
-            hideBatchFilterBanner();
+            $('batchFilterBanner').classList.add('hidden');
             const url = new URL(window.location.href);
             url.searchParams.delete('batch_id');
             window.history.replaceState({}, '', url.toString());
             loadSalesData();
         }
 
-        // ---------- Event listeners ----------
-        document.getElementById('refreshBtn').addEventListener('click', () => loadSalesData());
-        document.getElementById('pdfBtn').addEventListener('click', exportPDF);
-        document.getElementById('confirmReverseBtn').addEventListener('click', confirmReverseSelected);
-        document.getElementById('searchInput').addEventListener('input', applyAdvancedSearchAndRender);
-        document.getElementById('clearSearchBtn').addEventListener('click', () => {
-            document.getElementById('searchInput').value = '';
-            applyAdvancedSearchAndRender();
-        });
-        document.getElementById('advancedToggle').addEventListener('click', () => {
-            document.getElementById('advancedSearch').classList.toggle('hidden');
-        });
-        document.getElementById('applyAdvancedSearch').addEventListener('click', applyAdvancedSearchAndRender);
-        document.getElementById('searchInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') applyAdvancedSearchAndRender();
-        });
-        document.getElementById('applyDateBtn').addEventListener('click', () => {
-            const start = document.getElementById('startDate').value;
-            const end = document.getElementById('endDate').value;
-            if (start && end) {
-                currentStartDate = start;
-                currentEndDate = end;
-                currentPeriod = 'custom';
-                loadSalesData();
-            } else {
-                alert('Please select both start and end dates.');
-            }
+        // ---------- Events ----------
+        $('refreshBtn').addEventListener('click', loadSalesData);
+        $('pdfBtn').addEventListener('click', exportPDF);
+        $('confirmReverseBtn').addEventListener('click', confirmReverseSelected);
+        $('searchInput').addEventListener('input', applyAdvancedSearchAndRender);
+        $('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyAdvancedSearchAndRender(); });
+        $('clearSearchBtn').addEventListener('click', () => { $('searchInput').value = ''; applyAdvancedSearchAndRender(); });
+        $('advancedToggle').addEventListener('click', () => $('advancedSearch').classList.toggle('hidden'));
+        $('applyAdvancedSearch').addEventListener('click', applyAdvancedSearchAndRender);
+        ['searchMode', 'searchField', 'caseSensitive'].forEach(id => $(id).addEventListener('change', applyAdvancedSearchAndRender));
+
+        $('applyDateBtn').addEventListener('click', () => {
+            let start = $('startDate').value, end = $('endDate').value;
+            if (!start || !end) { alert('Please select both start and end dates.'); return; }
+            if (start > end) { const t = start; start = end; end = t; $('startDate').value = start; $('endDate').value = end; }
+            currentStartDate = start; currentEndDate = end; currentPeriod = 'custom';
+            markPeriod();
+            loadSalesData();
         });
         document.querySelectorAll('.period-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 currentPeriod = btn.getAttribute('data-period');
-                currentStartDate = null;
-                currentEndDate = null;
-                document.getElementById('startDate').value = '';
-                document.getElementById('endDate').value = '';
-                document.getElementById('searchInput').value = '';
-                currentSearchTerm = '';
+                currentStartDate = null; currentEndDate = null;
+                $('startDate').value = ''; $('endDate').value = '';
+                $('searchInput').value = ''; currentSearchTerm = '';
+                markPeriod();
                 loadSalesData();
             });
         });
-        const clearBatchBtn = document.getElementById('clearBatchFilterBtn');
-        if (clearBatchBtn) clearBatchBtn.addEventListener('click', clearBatchFilter);
+        $('clearBatchFilterBtn').addEventListener('click', clearBatchFilter);
+        window.addEventListener('online', () => { updateOfflineBanner(); loadSalesData(); });
 
-        window.addEventListener('online', () => {
-            updateOfflineBanner();
-            loadSalesData();
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            for (const id of ['batchDetailsModal', 'viewDetailsModal', 'reverseModal']) {
+                const el = $(id);
+                if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); break; }
+            }
         });
 
         // ---------- Initial load ----------
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('startDate').value = today;
-        document.getElementById('endDate').value = today;
-
+        const today = ymd(new Date());
+        $('startDate').value = today;
+        $('endDate').value = today;
+        markPeriod();
         readBatchIdFromURL();
         loadSalesData();
     });

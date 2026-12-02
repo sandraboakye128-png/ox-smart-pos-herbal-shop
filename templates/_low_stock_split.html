@@ -2,23 +2,99 @@
     Reusable two-panel low-stock section.
     Pass `low_stock_category` from the including template:
         dashboard   → "all"
-        products    → "Accessory"
+        products    → "non-Screen"
         screens     → "Screen"
+    Self-contained: works inside any page (dashboard, products, …) and in light/dark theme.
 -->
-<div id="lowStockSplitRoot"
-     data-category="{{ low_stock_category or 'all' }}"
-     class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 h-full flex flex-col transition-shadow hover:shadow-md">
-    
-    <div class="flex items-center justify-between mb-5 border-b border-gray-100 pb-3 flex-shrink-0">
-        <h2 class="text-lg font-extrabold text-[#1B5E20] flex items-center gap-2">
-            <i class="fas fa-exclamation-triangle text-[#F1C40F]"></i> Low Stock & Out of Stock
-        </h2>
-        <span class="text-[10px] font-bold text-gray-500 bg-gray-50 px-2 py-1 rounded-md border border-gray-200 uppercase tracking-wider" id="lowStockSplitSubtitle">Loading…</span>
+<style>
+    #lowStockSplitRoot {
+        --ls-surface:var(--bg-card,#fff);
+        --ls-text:var(--text-primary,#1E293B);
+        --ls-muted:var(--text-secondary,#4B5563);
+        --ls-border:var(--border-color,#e5e7eb);
+        --ls-title:#1B5E20; --ls-g2:#2E7D32;
+        --ls-tint:#E8F5E9; --ls-tint2:#C8E6C9; --ls-soft:#f8fafc;
+        --ls-amber:#b45309; --ls-amber-bg:#fffbeb; --ls-amber-bd:#fde68a;
+        --ls-red:#dc2626;   --ls-red-bg:#fef2f2;   --ls-red-bd:#fecaca;
+        height:100%; min-height:0; min-width:0;
+        display:flex; flex-direction:column;
+        background:var(--ls-surface); color:var(--ls-text);
+        border:1px solid var(--ls-border); border-radius:1rem;
+        padding:1.2rem; box-shadow:0 1px 3px rgba(0,0,0,.06);
+        transition:box-shadow .15s;
+    }
+    body.dark-theme #lowStockSplitRoot {
+        --ls-title:#A5D6A7; --ls-tint:#1A3F2B; --ls-tint2:#2E7D32; --ls-soft:#0a1f14;
+        --ls-amber:#fcd34d; --ls-amber-bg:#2a1e0a; --ls-amber-bd:#78350f;
+        --ls-red:#fca5a5;   --ls-red-bg:#2a1414;   --ls-red-bd:#7f1d1d;
+    }
+    #lowStockSplitRoot * { box-sizing:border-box; }
+    #lowStockSplitRoot:hover { box-shadow:0 6px 16px rgba(0,0,0,.1); }
+
+    #lowStockSplitRoot .ls-head { display:flex; justify-content:space-between; align-items:center; gap:.6rem; flex-wrap:wrap; padding-bottom:.8rem; margin-bottom:.9rem; border-bottom:1px solid var(--ls-border); flex:0 0 auto; }
+    #lowStockSplitRoot .ls-title { font-size:1.05rem; font-weight:800; color:var(--ls-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #lowStockSplitRoot .ls-title i { color:#F1C40F; }
+    #lowStockSplitRoot .ls-sub { font-size:.65rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--ls-muted); background:var(--ls-soft); border:1px solid var(--ls-border); padding:.2rem .55rem; border-radius:.45rem; }
+    #lowStockSplitRoot .ls-sub.cached { color:var(--ls-amber); background:var(--ls-amber-bg); border-color:var(--ls-amber-bd); }
+
+    #lowStockSplitRoot .ls-body { flex:1 1 auto; min-height:0; max-height:28rem; overflow-y:auto; padding-right:.25rem; }
+
+    /* summary pills */
+    #lowStockSplitRoot .ls-summary { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.9rem; }
+    #lowStockSplitRoot .ls-pill { font-size:.72rem; font-weight:800; padding:.25rem .7rem; border-radius:999px; border:1px solid; }
+    #lowStockSplitRoot .ls-pill.low { background:var(--ls-amber-bg); color:var(--ls-amber); border-color:var(--ls-amber-bd); }
+    #lowStockSplitRoot .ls-pill.out { background:var(--ls-red-bg); color:var(--ls-red); border-color:var(--ls-red-bd); }
+
+    /* two panels (stack in narrow cards, side-by-side in wide ones) */
+    #lowStockSplitRoot .ls-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:.9rem; }
+    #lowStockSplitRoot .ls-panel { background:var(--ls-soft); border:1px solid var(--ls-border); border-radius:.9rem; padding:.8rem; min-width:0; }
+    #lowStockSplitRoot .ls-panel-title { display:flex; align-items:center; gap:.45rem; font-size:.72rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--ls-title); margin:0 0 .7rem; padding-bottom:.55rem; border-bottom:1px solid var(--ls-border); }
+    #lowStockSplitRoot .ls-panel-title i { color:var(--ls-muted); }
+
+    #lowStockSplitRoot .ls-group { margin-bottom:.8rem; }
+    #lowStockSplitRoot .ls-group:last-child { margin-bottom:0; }
+    #lowStockSplitRoot .ls-group-title { display:flex; align-items:center; gap:.4rem; font-size:.7rem; font-weight:800; margin-bottom:.45rem; }
+    #lowStockSplitRoot .ls-group-title.low { color:var(--ls-amber); }
+    #lowStockSplitRoot .ls-group-title.out { color:var(--ls-red); }
+    #lowStockSplitRoot .ls-none { font-size:.75rem; font-style:italic; color:var(--ls-muted); padding:.1rem 0; }
+
+    /* rows */
+    #lowStockSplitRoot .ls-row { display:flex; justify-content:space-between; align-items:center; gap:.6rem; padding:.55rem .7rem; margin-bottom:.4rem; border-radius:.7rem; border:1px solid; border-left-width:4px; background:var(--ls-surface); transition:transform .12s, box-shadow .12s; }
+    #lowStockSplitRoot .ls-row:hover { transform:translateX(2px); box-shadow:0 2px 8px rgba(0,0,0,.08); }
+    #lowStockSplitRoot .ls-row.low { border-color:var(--ls-amber-bd); border-left-color:#f59e0b; }
+    #lowStockSplitRoot .ls-row.out { border-color:var(--ls-red-bd); border-left-color:#ef4444; }
+    #lowStockSplitRoot .ls-info { min-width:0; flex:1 1 auto; }
+    #lowStockSplitRoot .ls-name { font-size:.85rem; font-weight:800; color:var(--ls-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #lowStockSplitRoot .ls-meta { font-size:.68rem; font-weight:600; color:var(--ls-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:.1rem; }
+    #lowStockSplitRoot .ls-qty { text-align:center; flex:0 0 auto; min-width:2.6rem; }
+    #lowStockSplitRoot .ls-qty strong { display:block; font-size:1.05rem; font-weight:800; line-height:1.1; }
+    #lowStockSplitRoot .ls-qty span { font-size:.58rem; font-weight:800; text-transform:uppercase; letter-spacing:.06em; opacity:.85; }
+    #lowStockSplitRoot .ls-row.low .ls-qty { color:var(--ls-amber); }
+    #lowStockSplitRoot .ls-row.out .ls-qty { color:var(--ls-red); }
+
+    /* states */
+    #lowStockSplitRoot .ls-state { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:.35rem; padding:2.2rem 1rem; color:var(--ls-muted); }
+    #lowStockSplitRoot .ls-state i { font-size:2.2rem; }
+    #lowStockSplitRoot .ls-state strong { font-size:.9rem; color:var(--ls-text); }
+    #lowStockSplitRoot .ls-state small { font-size:.75rem; }
+    #lowStockSplitRoot .ls-state.ok i { color:#22c55e; opacity:.7; }
+    #lowStockSplitRoot .ls-state.err i { color:var(--ls-red); }
+    #lowStockSplitRoot .ls-retry { margin-top:.5rem; border:1px solid transparent; background:var(--ls-g2) !important; color:#fff !important; font-weight:700; font-size:.78rem; padding:.45rem .9rem; border-radius:.6rem; cursor:pointer; }
+    #lowStockSplitRoot .ls-retry:hover { background:#1B5E20 !important; }
+    #lowStockSplitRoot .ls-skel { display:flex; flex-direction:column; gap:.6rem; padding:.3rem 0; }
+    #lowStockSplitRoot .ls-skel div { height:2.4rem; border-radius:.7rem; background:var(--ls-border); animation:ls-pulse 1.4s ease-in-out infinite; }
+    @keyframes ls-pulse { 0%,100%{opacity:.35} 50%{opacity:.8} }
+</style>
+
+<div id="lowStockSplitRoot" data-category="{{ low_stock_category or 'all' }}">
+    <div class="ls-head">
+        <h2 class="ls-title"><i class="fas fa-exclamation-triangle"></i> Low Stock &amp; Out of Stock</h2>
+        <span class="ls-sub" id="lowStockSplitSubtitle">Loading…</span>
     </div>
-    
-    <!-- This body is now flex-1 and overflow-y-auto so it scrolls internally -->
-    <div id="lowStockSplitBody" class="flex-1 overflow-y-auto pr-1">
-        <div class="text-center text-gray-400 py-6 text-sm font-medium animate-pulse">Loading…</div>
+
+    <!-- Scrolls internally so it never stretches the page -->
+    <div id="lowStockSplitBody" class="ls-body">
+        <div class="ls-skel"><div></div><div></div><div></div></div>
     </div>
 </div>
 
@@ -26,7 +102,7 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const root = document.getElementById('lowStockSplitRoot');
-        if (root) {
+        if (root && window.LowStockSplit) {
             LowStockSplit.init({
                 rootId: 'lowStockSplitRoot',
                 category: root.dataset.category || 'all'

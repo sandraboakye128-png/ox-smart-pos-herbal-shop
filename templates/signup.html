@@ -1,84 +1,207 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Offline banner -->
-<div id="offlineBanner" class="fixed top-0 left-0 w-full bg-red-500 text-white text-center py-2 z-50 hidden">
-    ⚠️ You are offline – cannot sign up. Please connect to the internet.
-</div>
+<style>
+/* ============================================================
+   SIGNUP PAGE — self-contained styles, scoped to #authPage ("au-" prefix)
+   ============================================================ */
+#authPage {
+    --au-green: #2E7D32;
+    --au-green-dark: #1B5E20;
+    --au-head: #1B5E20;
+    --au-surface: var(--bg-secondary, #ffffff);
+    --au-line: rgba(128, 128, 128, 0.30);
+    --au-tint: rgba(46, 125, 50, 0.10);
+    color: inherit;
+}
+#authPage *, #authPage *::before, #authPage *::after { box-sizing: border-box; }
+[data-theme="dark"] #authPage,
+.dark #authPage,
+.dark-theme #authPage,
+.dark-mode #authPage {
+    --au-head: #A5D6A7;
+    --au-green: #43A047;
+    --au-green-dark: #2E7D32;
+    --au-tint: rgba(102, 187, 106, 0.14);
+}
+#authPage .au-hidden { display: none !important; }
 
-<div class="min-h-[80vh] flex items-center justify-center">
-    <div class="bg-white rounded-xl shadow-lg p-8 w-full max-w-md border border-[#E8F5E9]">
-        <div class="text-center mb-6">
-            <h2 class="text-3xl font-bold text-[#1B5E20]">📝 Create Account</h2>
-            <p class="text-gray-500 mt-1">Sign up to continue</p>
-        </div>
-        
-        <form id="signupForm">
-            <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2">👤 Username</label>
-                <input type="text" id="username" name="username" required autocomplete="off"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32]">
+#authPage .au-banner {
+    position: fixed; top: 0; left: 0; width: 100%; z-index: 60;
+    padding: 10px 16px; text-align: center; font-weight: 700; font-size: 0.9rem;
+    background: #DC2626; color: #ffffff;
+}
+
+#authPage .au-wrap {
+    min-height: 78vh; display: flex; align-items: center; justify-content: center; padding: 24px 12px;
+}
+#authPage .au-card {
+    width: 100%; max-width: 430px; padding: 34px 30px 28px;
+    background: var(--au-surface); color: inherit;
+    border: 1px solid var(--au-line); border-radius: 22px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.12);
+    position: relative; overflow: hidden;
+}
+#authPage .au-card::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 5px;
+    background: linear-gradient(90deg, #1B5E20, #43A047, #A5D6A7);
+}
+
+#authPage .au-brand { text-align: center; margin-bottom: 22px; }
+#authPage .au-logo {
+    width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center; font-size: 2rem;
+    background: var(--au-tint); border: 1px solid var(--au-line);
+}
+#authPage .au-brand h1 { margin: 0; font-size: 1.7rem; font-weight: 800; color: var(--au-head); }
+#authPage .au-brand p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.7; }
+
+#authPage .au-alert {
+    margin-bottom: 16px; padding: 10px 14px; border-radius: 10px;
+    font-size: 0.85rem; font-weight: 600; line-height: 1.4;
+}
+#authPage .au-alert-err { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
+#authPage .au-alert-ok  { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
+
+#authPage .au-field { margin-bottom: 16px; }
+#authPage .au-label { display: block; margin-bottom: 6px; font-size: 0.82rem; font-weight: 700; }
+#authPage .au-input,
+#authPage .au-select {
+    width: 100%; height: 44px; padding: 0 14px; border-radius: 12px; font-size: 0.95rem;
+    border: 1px solid var(--au-line) !important;
+    background: var(--au-surface) !important;
+    color: inherit !important;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+}
+#authPage .au-input:focus,
+#authPage .au-select:focus {
+    border-color: var(--au-green) !important;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.20);
+}
+#authPage .au-hint { margin: 6px 0 0; font-size: 0.75rem; opacity: 0.7; }
+#authPage .au-check {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    font-size: 0.85rem; user-select: none;
+}
+#authPage .au-check input { width: 16px; height: 16px; accent-color: #2E7D32; cursor: pointer; }
+
+#authPage .au-btn {
+    width: 100%; height: 46px; margin-top: 8px; border: 0 !important; border-radius: 12px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 0.95rem; font-weight: 800; cursor: pointer;
+    background: #2E7D32 !important; color: #ffffff !important;
+    box-shadow: 0 6px 16px rgba(46, 125, 50, 0.30);
+    transition: filter .15s, transform .1s, opacity .15s;
+}
+#authPage .au-btn:hover { filter: brightness(1.08); }
+#authPage .au-btn:active { transform: translateY(1px); }
+#authPage .au-btn:disabled { opacity: 0.55; cursor: not-allowed; filter: none; box-shadow: none; }
+
+#authPage .au-foot { margin-top: 22px; text-align: center; font-size: 0.9rem; }
+#authPage .au-foot a { color: var(--au-green) !important; font-weight: 700; text-decoration: none; }
+#authPage .au-foot a:hover { text-decoration: underline; }
+</style>
+
+<div id="authPage">
+
+    <!-- Offline banner -->
+    <div id="offlineBanner" class="au-banner au-hidden">
+        ⚠️ You are offline – cannot sign up. Please connect to the internet.
+    </div>
+
+    <div class="au-wrap">
+        <div class="au-card">
+            <div class="au-brand">
+                <div class="au-logo">🌿</div>
+                <h1>Create Account</h1>
+                <p>Sign up to continue</p>
             </div>
-            <div class="mb-4">
-                <label class="block text-gray-700 text-sm font-bold mb-2">🔒 Password</label>
-                <input type="password" id="password" name="password" required autocomplete="new-password"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32]">
-                <p class="text-xs text-gray-500 mt-1">Password must be at least 4 characters</p>
+
+            <div id="formAlert" class="au-alert au-alert-err au-hidden" role="alert"></div>
+
+            <form id="signupForm" autocomplete="off">
+                <div class="au-field">
+                    <label class="au-label" for="username">👤 Username</label>
+                    <input type="text" id="username" name="username" class="au-input" required autocomplete="off"
+                           autocapitalize="none" spellcheck="false">
+                </div>
+                <div class="au-field">
+                    <label class="au-label" for="password">🔒 Password</label>
+                    <input type="password" id="password" name="password" class="au-input" required autocomplete="new-password">
+                    <p class="au-hint">Password must be at least 4 characters</p>
+                </div>
+                <div class="au-field">
+                    <label class="au-label" for="confirmPassword">🔁 Confirm Password</label>
+                    <input type="password" id="confirmPassword" name="confirmPassword" class="au-input" required autocomplete="new-password">
+                </div>
+                <div class="au-field">
+                    <label class="au-check">
+                        <input type="checkbox" id="showPassword">
+                        <span>👁 Show Password</span>
+                    </label>
+                </div>
+                <div id="roleContainer" class="au-field">
+                    <label class="au-label" for="role">🛡 Role</label>
+                    <select id="role" class="au-select">
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <p id="roleNote" class="au-hint"></p>
+                </div>
+                <button type="submit" id="signupBtn" class="au-btn">
+                    <span id="signupBtnText">✅ Register</span>
+                </button>
+            </form>
+
+            <div class="au-foot">
+                <p style="margin:0">Already have an account?
+                    <a href="/login">Login</a>
+                </p>
             </div>
-            <div class="mb-4">
-                <label class="flex items-center">
-                    <input type="checkbox" id="showPassword" class="mr-2">
-                    <span class="text-sm text-gray-600">👁 Show Password</span>
-                </label>
-            </div>
-            <div id="roleContainer" class="mb-6">
-                <label class="block text-gray-700 text-sm font-bold mb-2">🛡 Role</label>
-                <select id="role" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
-                    <option value="user">User</option>
-                    <option value="admin">Admin</option>
-                </select>
-                <p id="roleNote" class="text-xs text-gray-500 mt-1"></p>
-            </div>
-            <button type="submit" id="signupBtn" class="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white font-bold py-2 px-4 rounded-lg transition">
-                ✅ Register
-            </button>
-        </form>
-        
-        <div class="mt-6 text-center">
-            <p class="text-gray-600">Already have an account? 
-                <a href="/login" class="text-[#2E7D32] hover:text-[#1B5E20] hover:underline font-medium">Login</a>
-            </p>
         </div>
     </div>
 </div>
 
 <script>
+    // ----- HELPERS -----
+    let submitting = false;
+
+    function showAlert(message, ok) {
+        const box = document.getElementById('formAlert');
+        box.textContent = message;
+        box.classList.remove('au-hidden', 'au-alert-err', 'au-alert-ok');
+        box.classList.add(ok ? 'au-alert-ok' : 'au-alert-err');
+    }
+    function hideAlert() {
+        document.getElementById('formAlert').classList.add('au-hidden');
+    }
+    function setButton(label, disabled) {
+        document.getElementById('signupBtnText').textContent = label;
+        document.getElementById('signupBtn').disabled = !!disabled;
+    }
+
     // ----- OFFLINE BANNER -----
     function updateOfflineBanner() {
         const banner = document.getElementById('offlineBanner');
-        const signupBtn = document.getElementById('signupBtn');
         if (!navigator.onLine) {
-            banner.classList.remove('hidden');
-            signupBtn.disabled = true;
-            signupBtn.classList.add('opacity-50', 'cursor-not-allowed');
-            signupBtn.textContent = '🚫 Offline – Cannot Sign Up';
+            banner.classList.remove('au-hidden');
+            setButton('🚫 Offline – Cannot Sign Up', true);
         } else {
-            banner.classList.add('hidden');
-            signupBtn.disabled = false;
-            signupBtn.classList.remove('opacity-50', 'cursor-not-allowed');
-            signupBtn.textContent = '✅ Register';
+            banner.classList.add('au-hidden');
+            if (!submitting) setButton('✅ Register', false);
         }
     }
-    window.addEventListener('online', updateOfflineBanner);
+    window.addEventListener('online', function () { updateOfflineBanner(); checkAdminCount(); });
     window.addEventListener('offline', updateOfflineBanner);
 
     // ----- CLEAR FORM FIELDS -----
     function clearFormFields() {
-        document.querySelectorAll('#signupForm input[type="text"], #signupForm input[type="password"]').forEach(input => {
+        document.querySelectorAll('#signupForm input[type="text"], #signupForm input[type="password"]').forEach(function (input) {
             input.value = '';
         });
         document.getElementById('showPassword').checked = false;
         document.getElementById('password').type = 'password';
+        document.getElementById('confirmPassword').type = 'password';
         document.getElementById('role').value = 'user';
     }
 
@@ -89,15 +212,14 @@
         setTimeout(clearFormFields, 200);
     }
 
-    // Clear on page load
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         forceClear();
         checkAdminCount();
         updateOfflineBanner();
     });
 
-    // Clear also when page is restored from bfcache (back/forward)
-    window.addEventListener('pageshow', function(event) {
+    // Clear also when the page is restored from bfcache (back/forward)
+    window.addEventListener('pageshow', function (event) {
         if (event.persisted) {
             forceClear();
             checkAdminCount();
@@ -108,25 +230,32 @@
     // ----- TOGGLE PASSWORD VISIBILITY -----
     const showPasswordCheckbox = document.getElementById('showPassword');
     const passwordField = document.getElementById('password');
-    showPasswordCheckbox.addEventListener('change', () => {
-        passwordField.type = showPasswordCheckbox.checked ? 'text' : 'password';
+    const confirmField = document.getElementById('confirmPassword');
+    showPasswordCheckbox.addEventListener('change', function () {
+        const type = showPasswordCheckbox.checked ? 'text' : 'password';
+        passwordField.type = type;
+        confirmField.type = type;
+    });
+    ['username', 'password', 'confirmPassword'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', hideAlert);
     });
 
     // ----- CHECK ADMIN COUNT -----
     async function checkAdminCount() {
+        const roleContainer = document.getElementById('roleContainer');
+        const roleNote = document.getElementById('roleNote');
+        if (!navigator.onLine) return;
         try {
-            const res = await fetch('/api/auth/admin_count');
+            const res = await fetch('/api/auth/admin_count', { credentials: 'include' });
             const data = await res.json();
             const adminCount = data.admin_count || 0;
-            const roleContainer = document.getElementById('roleContainer');
-            const roleNote = document.getElementById('roleNote');
-            
+
             if (adminCount >= 2) {
-                roleContainer.style.display = 'none';
+                roleContainer.classList.add('au-hidden');
                 document.getElementById('role').value = 'user';
                 roleNote.textContent = 'Maximum 2 admins reached. New accounts will be regular users.';
             } else {
-                roleContainer.style.display = 'block';
+                roleContainer.classList.remove('au-hidden');
                 if (adminCount === 0) {
                     roleNote.textContent = 'First user can create an Admin account.';
                 } else if (adminCount === 1) {
@@ -137,62 +266,65 @@
             }
         } catch (error) {
             console.error('Error checking admin count:', error);
-            document.getElementById('roleContainer').style.display = 'block';
+            roleContainer.classList.remove('au-hidden');
         }
     }
 
     // ----- HANDLE SIGNUP SUBMISSION -----
-    const signupForm = document.getElementById('signupForm');
-    signupForm.addEventListener('submit', async (e) => {
+    document.getElementById('signupForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        
-        // Check offline
+        hideAlert();
+
+        if (submitting) return;
         if (!navigator.onLine) {
-            alert('You are offline. Please connect to the internet and try again.');
+            showAlert('You are offline. Please connect to the internet and try again.');
             return;
         }
-        
+
         const username = document.getElementById('username').value.trim();
         const password = document.getElementById('password').value;
-        
-        if (!username) {
-            alert('Please enter a username');
-            return;
-        }
-        if (password.length < 4) {
-            alert('Password must be at least 4 characters long');
-            return;
-        }
-        
+        const confirm = document.getElementById('confirmPassword').value;
+
+        if (!username) { showAlert('Please enter a username.'); return; }
+        if (password.length < 4) { showAlert('Password must be at least 4 characters long.'); return; }
+        if (password !== confirm) { showAlert('Passwords do not match. Please re-enter them.'); return; }
+
         let role = 'user';
-        const roleContainer = document.getElementById('roleContainer');
-        if (roleContainer.style.display !== 'none') {
+        if (!document.getElementById('roleContainer').classList.contains('au-hidden')) {
             role = document.getElementById('role').value;
         }
-        
+
+        submitting = true;
+        setButton('⏳ Creating account...', true);
+
         try {
             const response = await fetch('/api/auth/signup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password, role })
+                credentials: 'include',
+                body: JSON.stringify({ username: username, password: password, role: role })
             });
-            
-            const data = await response.json();
-            
-            if (data.success) {
-                if (role === 'admin') {
-                    alert('Admin account created successfully! Please login with your credentials.');
-                } else {
-                    alert('Account created successfully! Please login.');
-                }
-                window.location.href = '/login';
-            } else {
-                alert('Signup failed: ' + (data.error || 'Username may already exist'));
+
+            let data = null;
+            try { data = await response.json(); } catch (_) { data = null; }
+
+            if (data && data.success) {
+                showAlert(role === 'admin'
+                    ? 'Admin account created successfully! Redirecting to login...'
+                    : 'Account created successfully! Redirecting to login...', true);
+                setButton('✅ Account created', true);
+                setTimeout(function () { window.location.href = '/login'; }, 1400);
+                return;
             }
+
+            showAlert('Signup failed: ' + ((data && data.error) || 'Username may already exist'));
         } catch (error) {
             console.error('Signup error:', error);
-            alert('Network error. Please try again.');
+            showAlert('Network error. Please check your connection and try again.');
         }
+
+        submitting = false;
+        updateOfflineBanner();
     });
 </script>
 {% endblock %}
