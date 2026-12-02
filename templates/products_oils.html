@@ -1,63 +1,48 @@
 {% extends "base.html" %}
 
 {% block content %}
-<!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached oil products. Deletions will be saved and applied when you reconnect.
-</div>
+<div id="productsPage">
 
-<!-- Force Refresh / Clear Cache Banner -->
-<div class="bg-white rounded-xl shadow-md p-4 mb-4 border border-[#E8F5E9]">
-    <div class="flex items-center justify-between flex-wrap gap-2">
-        <div>
-            <span class="text-sm text-gray-500">💡 Having issues loading data?</span>
-        </div>
-        <div class="flex gap-2 flex-wrap">
-            <button onclick="forceRefresh()" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition">
-                🔄 Force Refresh
-            </button>
-            <button onclick="clearAllLocalData()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition">
-                🗑️ Clear All Data
-            </button>
-        </div>
-    </div>
+<!-- Offline banner -->
+<div id="offlineBanner" class="pp-banner pp-banner-red hidden">
+    <i class="fas fa-wifi"></i> <strong>You are offline</strong> – showing cached oil products. Deletions will be saved and applied when you reconnect.
 </div>
 
 <!-- Header -->
-<div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-[#E8F5E9]">
-    <div class="flex items-center gap-2">
-        <h2 class="text-2xl font-bold text-[#1B5E20] mb-0">📦 Oil Product Manager</h2>
-        <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded" id="productsGroupBadge">Oils</span>
+<div class="pp-card pp-header">
+    <div>
+        <div class="pp-row" style="flex-wrap:wrap">
+            <h2 class="pp-title"><i class="fas fa-flask"></i> Oil Product Manager</h2>
+            <span class="pp-badge" id="productsGroupBadge">Oils</span>
+        </div>
+        <p class="pp-sub" id="productsHeaderSubtitle">Manage your Oils products and batches</p>
     </div>
-    <p class="text-gray-600 mt-1" id="productsHeaderSubtitle">Manage your oil products and batches</p>
+    <div class="pp-header-actions">
+        <span class="pp-hint">💡 Having issues loading data?</span>
+        <button type="button" onclick="forceRefresh()" class="pp-btn pp-btn-primary pp-btn-sm"><i class="fas fa-sync-alt"></i> <span>Force Refresh</span></button>
+        <button type="button" onclick="clearAllLocalData()" class="pp-btn pp-btn-danger-outline pp-btn-sm"><i class="fas fa-trash-alt"></i> <span>Clear All Data</span></button>
+    </div>
 </div>
 
-<!-- Search Bar with Advanced Options -->
-<div class="mb-4 bg-white rounded-xl shadow-md p-3 md:p-4 border border-[#E8F5E9]">
-    <div class="flex flex-col md:flex-row gap-3">
-        <div class="flex-1">
-            <input type="text" id="searchInput" placeholder="🔍 Search by name, brand, category or batch # (e.g. #94)..."
-                   class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm md:text-base focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
-            <div class="text-xs text-gray-400 mt-1">
-                💡 Tip: Search by batch number (e.g., <span class="font-mono bg-gray-100 px-1 rounded">#94</span> or <span class="font-mono bg-gray-100 px-1 rounded">94</span>)
-            </div>
+<!-- Search -->
+<div class="pp-card">
+    <div class="pp-search-row">
+        <div style="flex:1;min-width:220px">
+            <input type="text" id="searchInput" class="pp-input" autocomplete="off"
+                   placeholder="🔍 Search oil by name, brand, category or batch # (e.g. #94)...">
+            <div class="pp-hint" style="margin-top:.35rem">💡 Tip: type a batch number (e.g. <code>#94</code> or <code>94</code>) and press <strong>Enter</strong> to jump straight to that batch.</div>
         </div>
-        <div class="flex flex-wrap gap-2 items-center">
-            <button id="advancedToggle" class="bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#1B5E20] px-3 py-1.5 rounded-lg text-sm font-medium transition">
-                ⚙️ Advanced
-            </button>
-            <button id="clearSearchBtn" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-sm hidden">
-                ✕ Clear
-            </button>
+        <div class="pp-row">
+            <button type="button" id="advancedToggle" class="pp-btn pp-btn-soft pp-btn-sm"><i class="fas fa-sliders-h"></i> <span>Advanced</span></button>
+            <button type="button" id="clearSearchBtn" class="pp-btn pp-btn-danger pp-btn-sm hidden"><span>✕ Clear</span></button>
         </div>
     </div>
 
-    <!-- Advanced Search Options -->
-    <div id="advancedSearch" class="hidden mt-3 pt-3 border-t border-gray-200">
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+    <div id="advancedSearch" class="pp-advanced hidden">
+        <div class="pp-adv-grid">
             <div>
-                <label class="block text-xs font-medium text-gray-700">Search Mode</label>
-                <select id="searchMode" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="pp-label">Search Mode</label>
+                <select id="searchMode" class="pp-input">
                     <option value="contains">Contains (Partial Match)</option>
                     <option value="exact">Exact Match</option>
                     <option value="starts">Starts With</option>
@@ -66,8 +51,8 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700">Search In</label>
-                <select id="searchField" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="pp-label">Search In</label>
+                <select id="searchField" class="pp-input">
                     <option value="all">All Fields</option>
                     <option value="name">Product Name</option>
                     <option value="brand">Brand</option>
@@ -75,330 +60,356 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700">Case Sensitive</label>
-                <select id="caseSensitive" class="w-full border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:border-[#2E7D32] outline-none">
+                <label class="pp-label">Case Sensitive</label>
+                <select id="caseSensitive" class="pp-input">
                     <option value="false">No</option>
                     <option value="true">Yes</option>
                 </select>
             </div>
-            <div class="flex items-end">
-                <button id="applyAdvancedSearch" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg text-sm w-full font-medium transition">
-                    🔍 Apply
-                </button>
+            <div style="display:flex;align-items:flex-end">
+                <button type="button" id="applyAdvancedSearch" class="pp-btn pp-btn-primary pp-btn-block"><i class="fas fa-search"></i> <span>Apply</span></button>
             </div>
         </div>
-        <div class="mt-2 text-xs text-gray-500">
-            💡 Tip: Use "All Words" mode to search for multiple terms (e.g., "spiritual oil" finds products with both words)
-        </div>
+        <div class="pp-hint" style="margin-top:.5rem">💡 "All Words" mode finds oils containing every term (e.g. "spiritual oil").</div>
     </div>
 </div>
 
 <!-- Summary -->
-<div id="summary" class="mb-4">
-    <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-        <div class="bg-white rounded-xl shadow-md p-3 text-center border border-[#E8F5E9]"
-             title="Every oil product record in the database. Only in-stock products appear on the sales terminal.">
-            <p class="text-xs text-gray-500">📦 Products</p>
-            <p id="totalProductsCount" class="text-xl md:text-2xl font-bold text-[#1B5E20]">—</p>
-            <p id="productsInStockNote" class="text-[10px] text-gray-400 mt-0.5"></p>
+<div id="summary">
+    <div class="pp-stats">
+        <div class="pp-stat" title="Every oil product record in this group. Only in-stock products appear on the sales terminal.">
+            <div class="pp-stat-label">📦 Products</div>
+            <div id="totalProductsCount" class="pp-stat-value pp-c-green">—</div>
+            <div id="productsInStockNote" class="pp-stat-note"></div>
         </div>
-        <div class="bg-white rounded-xl shadow-md p-3 text-center border border-[#E8F5E9]">
-            <p class="text-xs text-gray-500">📦 Batches</p>
-            <p id="totalBatchesCount" class="text-xl md:text-2xl font-bold text-emerald-600">—</p>
+        <div class="pp-stat">
+            <div class="pp-stat-label">🗂️ Batches</div>
+            <div id="totalBatchesCount" class="pp-stat-value pp-c-teal">—</div>
         </div>
-        <div class="bg-white rounded-xl shadow-md p-3 text-center border border-[#E8F5E9]">
-            <p class="text-xs text-gray-500">📦 Total Qty</p>
-            <p id="totalQuantityCount" class="text-xl md:text-2xl font-bold text-[#2E7D32]">—</p>
+        <div class="pp-stat">
+            <div class="pp-stat-label">📊 Total Qty</div>
+            <div id="totalQuantityCount" class="pp-stat-value pp-c-green2">—</div>
         </div>
-        <div class="bg-white rounded-xl shadow-md p-3 text-center border border-[#E8F5E9]">
-            <p class="text-xs text-gray-500">⚠️ Claimed</p>
-            <p id="totalClaimedCount" class="text-xl md:text-2xl font-bold text-red-600">—</p>
+        <div class="pp-stat">
+            <div class="pp-stat-label">⚠️ Claimed</div>
+            <div id="totalClaimedCount" class="pp-stat-value pp-c-red">—</div>
         </div>
-        <div class="bg-white rounded-xl shadow-md p-3 text-center border border-[#E8F5E9]">
-            <p class="text-xs text-gray-500">✅ Good Stock</p>
-            <p id="totalGoodCount" class="text-xl md:text-2xl font-bold text-green-600">—</p>
+        <div class="pp-stat">
+            <div class="pp-stat-label">✅ Good Stock</div>
+            <div id="totalGoodCount" class="pp-stat-value pp-c-ok">—</div>
         </div>
-        <div class="bg-white rounded-xl shadow-md p-3 text-center border border-[#E8F5E9]">
-            <p class="text-xs text-gray-500">⚠️ Low Stock Items</p>
-            <p id="lowStockCount" class="text-xl md:text-2xl font-bold text-red-600">—</p>
+        <div class="pp-stat">
+            <div class="pp-stat-label">📉 Low Stock Items</div>
+            <div id="lowStockCount" class="pp-stat-value pp-c-red">—</div>
         </div>
     </div>
-    <div id="cacheStatus" class="text-xs text-gray-400 mt-2 text-center hidden"></div>
+    <div id="cacheStatus" class="pp-cache hidden"></div>
 </div>
 
-<!-- Products List (cards) -->
-<div id="productsList" class="space-y-4">
-    <div class="flex flex-col items-center justify-center py-12">
-        <div class="loading-spinner"></div>
-        <p class="mt-4 text-gray-500 text-sm">Loading oil products…</p>
-    </div>
+<!-- Products list -->
+<div id="productsList" class="pp-products">
+    <div class="pp-center"><div class="loading-spinner"></div><p class="pp-muted" style="margin-top:1rem">Loading oil products…</p></div>
 </div>
 
-<!-- Modal: View Batches (GROUPED BY PRICE) -->
-<div id="batchModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-60" style="align-items:center; justify-content:center; padding:1rem;">
-    <div id="batchModalInner">
-        <div class="bmi-modal-header">
-            <h3 id="modalTitle">Batches</h3>
-            <button onclick="closeBatchModal()" class="bmi-modal-close">&times;</button>
+<!-- Modal: View Batches -->
+<div id="batchModal" class="pp-modal hidden">
+    <div id="batchModalInner" class="pp-modal-box pp-modal-batch">
+        <div class="pp-modal-head">
+            <h3 id="modalTitle" class="pp-modal-title">Batches</h3>
+            <button type="button" onclick="closeBatchModal()" class="pp-x" aria-label="Close">&times;</button>
         </div>
-        <div class="bmi-modal-searchbar">
-            <div class="bmi-modal-searchbar-row">
-                <div style="flex:1 1 auto; min-width:0;">
-                    <input type="text" id="batchSearchInput" placeholder="🔍 Search batch by ID..." class="bmi-modal-search-input">
-                </div>
-                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
-                    <span id="batchCountDisplay" class="bmi-modal-count"></span>
-                    <button onclick="expandAllGroups()" class="bmi-modal-clearbtn" title="Expand all groups">▾ Expand</button>
-                    <button onclick="collapseAllGroups()" class="bmi-modal-clearbtn" title="Collapse all groups">▸ Collapse</button>
-                    <button onclick="clearBatchSearch()" class="bmi-modal-clearbtn hidden" id="clearBatchSearchBtn">✕ Clear</button>
-                </div>
+        <div class="pp-modal-search">
+            <div style="flex:1 1 220px;min-width:0">
+                <input type="text" id="batchSearchInput" class="pp-input" placeholder="🔍 Search batch by ID..." autocomplete="off">
+            </div>
+            <div class="pp-row" style="flex-wrap:wrap">
+                <span id="batchCountDisplay" class="pp-count"></span>
+                <button type="button" onclick="expandAllGroups()" class="pp-btn pp-btn-ghost pp-btn-xs" title="Expand all groups">▾ Expand</button>
+                <button type="button" onclick="collapseAllGroups()" class="pp-btn pp-btn-ghost pp-btn-xs" title="Collapse all groups">▸ Collapse</button>
+                <button type="button" onclick="clearBatchSearch()" class="pp-btn pp-btn-ghost pp-btn-xs hidden" id="clearBatchSearchBtn">✕ Clear</button>
             </div>
         </div>
         <div id="batchList"></div>
-        <div class="bmi-modal-footer">
-            <div style="display:flex; gap:8px;">
-                <button onclick="selectAllBatches()" class="bmi-footer-btn bmi-footer-btn-blue">Select All</button>
-                <button onclick="deselectAllBatches()" class="bmi-footer-btn bmi-footer-btn-orange">Deselect All</button>
+        <div class="pp-modal-foot">
+            <div class="pp-row">
+                <button type="button" onclick="selectAllBatches()" class="pp-btn pp-btn-primary pp-btn-sm">Select All</button>
+                <button type="button" onclick="deselectAllBatches()" class="pp-btn pp-btn-amber pp-btn-sm">Deselect All</button>
             </div>
-            <div style="display:flex; gap:8px;">
-                <button onclick="deleteSelectedBatches()" class="bmi-footer-btn bmi-footer-btn-red">Delete Selected</button>
-                <button onclick="closeBatchModal()" class="bmi-footer-btn bmi-footer-btn-gray">Close</button>
+            <div class="pp-row">
+                <button type="button" onclick="deleteSelectedBatches()" class="pp-btn pp-btn-danger pp-btn-sm"><i class="fas fa-trash-alt"></i> <span>Delete Selected</span></button>
+                <button type="button" onclick="closeBatchModal()" class="pp-btn pp-btn-gray pp-btn-sm">Close</button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal: Delete Product Options -->
-<div id="deleteProductModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-        <h3 class="text-xl font-bold mb-2 text-[#1B5E20]" id="deleteProductModalTitle">Delete Oil Product</h3>
-        <p id="deleteProductName" class="mb-4 text-gray-600 text-sm"></p>
-        <button id="deleteKeepBtn" class="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded mb-2 text-sm font-medium transition">📦 Keep History (Recommended)</button>
-        <p class="text-xs text-gray-500 mb-3">✓ Product deleted but sales/purchase history remains<br>✓ Can be restored from Archive</p>
-        <button id="deleteCleanBtn" class="w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded mb-2 text-sm font-medium transition">⚠️ Clean Everything (Permanent)</button>
-        <p class="text-xs text-red-500 mb-3">⚠️ Product AND all history deleted – CANNOT be restored!</p>
-        <button onclick="closeDeleteProductModal()" class="w-full bg-gray-400 hover:bg-gray-500 text-white py-2 rounded text-sm transition">Cancel</button>
+<!-- Modal: Delete Product -->
+<div id="deleteProductModal" class="pp-modal hidden">
+    <div class="pp-modal-box pp-modal-narrow" style="padding:1.5rem">
+        <h3 class="pp-modal-title" id="deleteProductModalTitle">Delete Oils Product</h3>
+        <p id="deleteProductName" class="pp-muted" style="margin:.4rem 0 1rem"></p>
+
+        <button type="button" id="deleteKeepBtn" class="pp-btn pp-btn-primary pp-btn-lg pp-btn-block">📦 Keep History (Recommended)</button>
+        <p class="pp-note">✓ Product is deleted but sales/purchase history remains<br>✓ Can be restored from Archive</p>
+
+        <button type="button" id="deleteCleanBtn" class="pp-btn pp-btn-danger pp-btn-lg pp-btn-block">⚠️ Clean Everything (Permanent)</button>
+        <p class="pp-note pp-note-red">Product AND all history are deleted – this CANNOT be restored!</p>
+
+        <button type="button" onclick="closeDeleteProductModal()" class="pp-btn pp-btn-gray pp-btn-lg pp-btn-block" style="margin-top:.5rem">Cancel</button>
     </div>
 </div>
 
-<!-- Modal: View Claim Details -->
-<div id="claimModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl" style="height:90vh; max-height:90vh; display:flex; flex-direction:column; overflow:hidden;">
-        <div class="bg-white p-4 border-b flex justify-between items-center flex-shrink-0">
-            <h3 class="text-xl font-bold text-[#1B5E20]" id="claimModalTitle">Claim Details</h3>
-            <button onclick="closeClaimModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+<!-- Modal: Delete Selected Batches -->
+<div id="deleteBatchesModal" class="pp-modal hidden" style="z-index:65">
+    <div class="pp-modal-box pp-modal-narrow" style="padding:1.5rem">
+        <h3 class="pp-modal-title">Delete Selected Batches</h3>
+        <p id="deleteBatchesText" class="pp-muted" style="margin:.4rem 0 1rem"></p>
+
+        <button type="button" id="deleteBatchesKeepBtn" class="pp-btn pp-btn-primary pp-btn-lg pp-btn-block">📦 Keep History (Recommended)</button>
+        <p class="pp-note">✓ Batches are removed but sales/purchase history remains<br>✓ Can be restored</p>
+
+        <button type="button" id="deleteBatchesCleanBtn" class="pp-btn pp-btn-danger pp-btn-lg pp-btn-block">⚠️ Clean Everything (Permanent)</button>
+        <p class="pp-note pp-note-red">Batches AND their history are deleted – this CANNOT be restored!</p>
+
+        <button type="button" onclick="closeDeleteBatchesModal()" class="pp-btn pp-btn-gray pp-btn-lg pp-btn-block" style="margin-top:.5rem">Cancel</button>
+    </div>
+</div>
+
+<!-- Modal: Claim Details -->
+<div id="claimModal" class="pp-modal hidden" style="z-index:65">
+    <div class="pp-modal-box pp-modal-claims">
+        <div class="pp-modal-head">
+            <h3 class="pp-modal-title" id="claimModalTitle">Claim Details</h3>
+            <button type="button" onclick="closeClaimModal()" class="pp-x" aria-label="Close">&times;</button>
         </div>
-        <div id="claimList" class="p-4 space-y-3 overflow-y-auto flex-1 min-h-0"></div>
-        <div class="bg-white p-4 border-t text-right flex-shrink-0">
-            <button onclick="closeClaimModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded text-sm transition">Close</button>
+        <div id="claimList" class="pp-claims-body"></div>
+        <div class="pp-modal-foot" style="justify-content:flex-end">
+            <button type="button" onclick="closeClaimModal()" class="pp-btn pp-btn-gray pp-btn-sm">Close</button>
         </div>
     </div>
 </div>
+
+<div id="ppToast" class="pp-toast hidden"></div>
+
+</div><!-- /#productsPage -->
 
 <style>
-    .z-60 { z-index: 60; }
-    .stock-breakdown {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.25rem;
+    /* =========================================================
+       OILS PRODUCTS PAGE — self-contained, theme-aware styles.
+       Uses your style.css variables so light/dark both work, and
+       never depends on Tailwind arbitrary-value classes.
+       ========================================================= */
+    #productsPage {
+        --pp-g1:#1B5E20; --pp-g2:#2E7D32;
+        --pp-surface:var(--bg-card,#fff);
+        --pp-text:var(--text-primary,#1E293B);
+        --pp-muted:var(--text-secondary,#4B5563);
+        --pp-border:var(--border-color,#e5e7eb);
+        --pp-title:#1B5E20;
+        --pp-tint:#E8F5E9; --pp-tint2:#C8E6C9;
+        --pp-soft:#f8fafc;
+        --pp-red:#dc2626; --pp-red-bg:#fef2f2; --pp-red-bd:#fecaca;
+        --pp-ok:#16a34a;  --pp-ok-bg:#ecfdf5;
+        --pp-blue:#1d4ed8; --pp-blue-bg:#eff6ff;
+        --pp-amber:#b45309; --pp-amber-bg:#fffbeb; --pp-amber-bd:#fcd34d;
+        color:var(--pp-text);
     }
-    .stock-item {
-        padding: 0.125rem 0.25rem;
-        border-radius: 0.25rem;
-        text-align: center;
-        font-size: 0.7rem;
+    body.dark-theme #productsPage {
+        --pp-title:#A5D6A7; --pp-tint:#1A3F2B; --pp-tint2:#2E7D32; --pp-soft:#0a1f14;
+        --pp-red:#fca5a5; --pp-red-bg:#2a1414; --pp-red-bd:#7f1d1d;
+        --pp-ok:#6ee7b7; --pp-ok-bg:#0d2818;
+        --pp-blue:#93c5fd; --pp-blue-bg:#14263f;
+        --pp-amber:#fcd34d; --pp-amber-bg:#2a1e0a; --pp-amber-bd:#78350f;
     }
-    .stock-total { background: #f3f4f6; }
-    .stock-sold  { background: #E8F5E9; }   /* was #dbeafe (blue) → herbal green */
-    .stock-good  { background: #d1fae5; }
-    .highlight-match {
-        background-color: #fef08a;
-        padding: 0 2px;
-        border-radius: 2px;
-    }
-    .batch-highlight {
-        border: 3px solid #2E7D32 !important;
-        background-color: #E8F5E9 !important;
-        transition: all 0.3s ease;
-    }
+    #productsPage * { box-sizing:border-box; }
+    #productsPage .hidden { display:none !important; }
+    #productsPage code { font-family:monospace; background:var(--pp-soft); border:1px solid var(--pp-border); padding:0 .3rem; border-radius:.3rem; }
 
-    /* LOADING SPINNER */
-    @keyframes loading-rotate { to { transform: rotate(360deg); } }
-    .loading-spinner {
-        width: 48px; height: 48px;
-        border: 4px solid #e5e7eb;
-        border-top-color: #2E7D32;
-        border-radius: 50%;
-        animation: loading-rotate 0.8s linear infinite;
-    }
-    .loading-spinner-sm {
-        display: inline-block; width: 14px; height: 14px;
-        border: 2px solid rgba(148, 163, 184, 0.4);
-        border-top-color: #2E7D32;
-        border-radius: 50%;
-        animation: loading-rotate 0.8s linear infinite;
-        vertical-align: -2px;
-    }
-    @keyframes loading-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
-    .loading-pulse { animation: loading-pulse 1.4s ease-in-out infinite; }
+    /* layout primitives */
+    #productsPage .pp-row { display:flex; align-items:center; gap:.6rem; }
+    #productsPage .pp-card { background:var(--pp-surface); border:1px solid var(--pp-border); border-radius:1rem; box-shadow:0 1px 3px rgba(0,0,0,.07); padding:1.1rem 1.25rem; margin-bottom:1rem; }
+    #productsPage .pp-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+    #productsPage .pp-header-actions { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+    #productsPage .pp-title { font-size:1.5rem; font-weight:800; color:var(--pp-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #productsPage .pp-sub { color:var(--pp-muted); margin:.3rem 0 0; font-size:.9rem; }
+    #productsPage .pp-hint { color:var(--pp-muted); font-size:.75rem; }
+    #productsPage .pp-muted { color:var(--pp-muted); font-size:.9rem; }
+    #productsPage .pp-badge { background:var(--pp-tint); color:var(--pp-title); border:1px solid var(--pp-tint2); font-size:.75rem; font-weight:700; padding:.2rem .65rem; border-radius:.5rem; }
+    #productsPage .pp-center { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3rem 1rem; text-align:center; grid-column:1/-1; }
+    #productsPage .pp-label { display:block; font-size:.75rem; font-weight:700; color:var(--pp-muted); margin-bottom:.25rem; }
 
-    body.dark-theme .loading-spinner {
-        border-color: #334155;
-        border-top-color: #2E7D32;
-    }
-    body.dark-theme .loading-spinner-sm {
-        border-color: rgba(100, 116, 139, 0.4);
-        border-top-color: #2E7D32;
-    }
+    /* banners */
+    #productsPage .pp-banner { margin-bottom:1rem; padding:.75rem 1rem; border-radius:.75rem; border:1px solid; }
+    #productsPage .pp-banner-red { background:var(--pp-red-bg); border-color:var(--pp-red-bd); color:var(--pp-red); }
 
-    /* BATCH MODAL — layout */
-    #batchModal { position: fixed !important; top:0; left:0; right:0; bottom:0; }
-    #batchModal.hidden { display: none !important; }
-    #batchModal:not(.hidden) { display: flex !important; }
+    /* inputs */
+    #productsPage .pp-input { width:100%; border:1px solid var(--input-border,#d1d5db); border-radius:.75rem; padding:.6rem .9rem; font-size:.9rem; outline:none; transition:all .15s; }
+    #productsPage .pp-input:focus { border-color:var(--pp-g2); box-shadow:0 0 0 3px rgba(46,125,50,.2); }
+    #productsPage .pp-search-row { display:flex; gap:.9rem; align-items:flex-start; flex-wrap:wrap; }
+    #productsPage .pp-advanced { margin-top:.9rem; padding-top:.9rem; border-top:1px solid var(--pp-border); }
+    #productsPage .pp-adv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; }
+    @media (max-width:768px){ #productsPage .pp-adv-grid { grid-template-columns:1fr 1fr; } }
+    @media (max-width:480px){ #productsPage .pp-adv-grid { grid-template-columns:1fr; } }
 
-    #batchModalInner {
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
-        width: 100% !important;
-        max-width: 56rem !important;
-        height: 90vh !important;
-        max-height: 90vh !important;
-        display: flex !important;
-        flex-direction: column !important;
-        overflow: hidden !important;
-        box-sizing: border-box !important;
-    }
+    /* buttons — explicit bg + colour so text is always visible */
+    #productsPage .pp-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid transparent; border-radius:.65rem; font-weight:700; cursor:pointer; line-height:1.15; text-decoration:none; transition:all .15s; white-space:nowrap; }
+    #productsPage .pp-btn-xs { padding:.3rem .55rem; font-size:.72rem; border-radius:.45rem; }
+    #productsPage .pp-btn-sm { padding:.5rem .9rem; font-size:.8rem; }
+    #productsPage .pp-btn-lg { padding:.75rem 1rem; font-size:.9rem; }
+    #productsPage .pp-btn-block { width:100%; }
+    #productsPage .pp-btn i, #productsPage .pp-btn span { color:inherit !important; }
+    #productsPage .pp-btn-primary { background:var(--pp-g2) !important; color:#fff !important; box-shadow:0 2px 6px rgba(46,125,50,.3); }
+    #productsPage .pp-btn-primary:hover { background:var(--pp-g1) !important; }
+    #productsPage .pp-btn-danger { background:#dc2626 !important; color:#fff !important; }
+    #productsPage .pp-btn-danger:hover { background:#b91c1c !important; }
+    #productsPage .pp-btn-danger-outline { background:transparent !important; color:var(--pp-red) !important; border-color:var(--pp-red-bd); }
+    #productsPage .pp-btn-danger-outline:hover { background:var(--pp-red-bg) !important; }
+    #productsPage .pp-btn-amber { background:#f59e0b !important; color:#fff !important; }
+    #productsPage .pp-btn-amber:hover { background:#d97706 !important; }
+    #productsPage .pp-btn-gray { background:#9ca3af !important; color:#fff !important; }
+    #productsPage .pp-btn-gray:hover { background:#6b7280 !important; }
+    #productsPage .pp-btn-soft { background:var(--pp-tint) !important; color:var(--pp-title) !important; border-color:var(--pp-tint2); }
+    #productsPage .pp-btn-soft:hover { background:var(--pp-tint2) !important; }
+    #productsPage .pp-btn-ghost { background:transparent !important; color:var(--pp-muted) !important; }
+    #productsPage .pp-btn-ghost:hover { background:var(--pp-tint) !important; color:var(--pp-title) !important; }
+    #productsPage .pp-x { background:none; border:none; font-size:1.8rem; line-height:1; cursor:pointer; color:var(--pp-muted); padding:0 .3rem; }
+    #productsPage .pp-x:hover { color:var(--pp-red); }
 
-    .bmi-modal-header {
-        flex: 0 0 auto;
-        display: flex; align-items: center; justify-content: space-between;
-        padding: 16px; border-bottom: 1px solid #e5e7eb; background: #fff;
-    }
-    .bmi-modal-header h3 { font-size: 1.25rem; font-weight: 700; margin: 0; color: #1B5E20; }
-    .bmi-modal-close {
-        border: 0; background: transparent; cursor: pointer;
-        color: #6b7280; font-size: 1.75rem; line-height: 1; padding: 0 4px;
-    }
-    .bmi-modal-close:hover { color: #111827; }
+    /* summary tiles */
+    #productsPage .pp-stats { display:grid; grid-template-columns:repeat(6,1fr); gap:.8rem; margin-bottom:.5rem; }
+    @media (max-width:1100px){ #productsPage .pp-stats { grid-template-columns:repeat(3,1fr); } }
+    @media (max-width:560px){ #productsPage .pp-stats { grid-template-columns:repeat(2,1fr); } }
+    #productsPage .pp-stat { background:var(--pp-surface); border:1px solid var(--pp-border); border-radius:1rem; padding:.85rem .6rem; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+    #productsPage .pp-stat-label { font-size:.75rem; font-weight:700; color:var(--pp-muted); }
+    #productsPage .pp-stat-value { font-size:1.7rem; font-weight:800; margin-top:.15rem; }
+    #productsPage .pp-stat-note { font-size:.65rem; color:var(--pp-muted); margin-top:.1rem; min-height:.8rem; }
+    #productsPage .pp-c-green { color:var(--pp-title); } #productsPage .pp-c-green2 { color:var(--pp-g2); }
+    #productsPage .pp-c-teal { color:#0d9488; } #productsPage .pp-c-red { color:var(--pp-red); } #productsPage .pp-c-ok { color:var(--pp-ok); }
+    body.dark-theme #productsPage .pp-c-green2 { color:#6ee7b7; }
+    #productsPage .pp-cache { text-align:center; font-size:.75rem; color:var(--pp-amber); background:var(--pp-amber-bg); border:1px solid var(--pp-amber-bd); border-radius:.6rem; padding:.4rem; margin-top:.4rem; }
+    @keyframes loading-pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
+    #productsPage .loading-pulse { animation:loading-pulse 1.4s ease-in-out infinite; }
 
-    .bmi-modal-searchbar { flex: 0 0 auto; padding: 16px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
-    .bmi-modal-searchbar-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .bmi-modal-search-input {
-        width: 100%; border: 1px solid #d1d5db; border-radius: 8px;
-        padding: 8px 12px; font-size: 0.875rem; outline: none; box-sizing: border-box;
-    }
-    .bmi-modal-search-input:focus { border-color: #2E7D32; }
-    .bmi-modal-count { font-size: 0.875rem; color: #4b5563; font-weight: 500; }
-    .bmi-modal-clearbtn {
-        border: 0; background: transparent; cursor: pointer;
-        color: #6b7280; font-size: 0.8rem;
-        padding: 4px 6px; border-radius: 4px;
-    }
-    .bmi-modal-clearbtn:hover { color: #1B5E20; background: #E8F5E9; }
-    .bmi-modal-clearbtn.hidden { display: none !important; }
+    /* product cards */
+    #productsPage .pp-products { display:grid; grid-template-columns:1fr; gap:.9rem; }
+    #productsPage .pp-product { display:flex; justify-content:space-between; gap:1rem; align-items:center; flex-wrap:wrap; background:var(--pp-surface); border:1px solid var(--pp-border); border-left:5px solid var(--pp-g2); border-radius:1rem; padding:1rem 1.15rem; box-shadow:0 1px 3px rgba(0,0,0,.06); transition:all .15s; }
+    #productsPage .pp-product:hover { box-shadow:0 6px 16px rgba(0,0,0,.1); transform:translateY(-1px); }
+    #productsPage .pp-product.out { border-left-color:#ef4444; }
+    #productsPage .pp-product.match { border-color:var(--pp-g2); border-left-color:var(--pp-g2); box-shadow:0 0 0 2px rgba(46,125,50,.25); }
+    #productsPage .pp-product-main { flex:1 1 320px; min-width:0; }
+    #productsPage .pp-product-head { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-bottom:.55rem; }
+    #productsPage .pp-product-name { font-size:1.1rem; font-weight:800; color:var(--pp-title) !important; margin:0; }
+    #productsPage .pp-brand { font-weight:500; font-size:.85rem; color:var(--pp-muted); }
+    #productsPage .pp-chip { font-size:.7rem; font-weight:700; background:var(--pp-tint); color:var(--pp-title); border:1px solid var(--pp-tint2); padding:.1rem .5rem; border-radius:.4rem; }
+    #productsPage .pp-chip-red { background:var(--pp-red-bg); color:var(--pp-red); border-color:var(--pp-red-bd); }
+    #productsPage .pp-chip-match { background:var(--pp-tint); color:var(--pp-title); border-color:var(--pp-g2); }
+    #productsPage .pp-metrics { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.55rem; }
+    #productsPage .pp-metric { background:var(--pp-soft); border:1px solid var(--pp-border); border-radius:.6rem; padding:.3rem .7rem; min-width:78px; }
+    #productsPage .pp-metric span { display:block; font-size:.65rem; font-weight:700; color:var(--pp-muted); text-transform:uppercase; letter-spacing:.03em; }
+    #productsPage .pp-metric strong { font-size:1rem; font-weight:800; color:var(--pp-text); }
+    #productsPage .pp-metric.good strong { color:var(--pp-ok); }
+    #productsPage .pp-metric.bad strong { color:var(--pp-red); }
+    #productsPage .pp-prices { font-size:.82rem; color:var(--pp-muted); }
+    #productsPage .pp-prices strong { color:var(--pp-text); }
+    #productsPage .pp-product-side { display:flex; flex-direction:column; align-items:flex-end; gap:.6rem; }
+    #productsPage .pp-status { font-weight:800; font-size:.85rem; }
+    #productsPage .pp-status.ok { color:var(--pp-ok); } #productsPage .pp-status.no { color:var(--pp-red); }
+    #productsPage .pp-product-btns { display:flex; gap:.5rem; flex-wrap:wrap; justify-content:flex-end; }
+    #productsPage .pp-empty { text-align:center; color:var(--pp-muted); padding:2.5rem 1rem; grid-column:1/-1; }
 
-    #batchList {
-        flex: 1 1 0 !important; min-height: 0 !important;
-        overflow-y: auto !important; overflow-x: hidden !important;
-        padding: 16px !important;
-        display: flex !important; flex-direction: column !important;
-        gap: 10px !important; box-sizing: border-box !important; width: 100% !important;
-    }
+    /* modals */
+    #productsPage .pp-modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    #productsPage .pp-modal-box { background:var(--pp-surface); color:var(--pp-text); border:1px solid var(--pp-border); border-radius:1rem; box-shadow:0 25px 50px rgba(0,0,0,.35); width:100%; }
+    #productsPage .pp-modal-narrow { max-width:28rem; }
+    #productsPage .pp-modal-batch { max-width:56rem; height:90vh; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; }
+    #productsPage .pp-modal-claims { max-width:42rem; height:90vh; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; }
+    #productsPage .pp-modal-title { font-size:1.15rem; font-weight:800; color:var(--pp-title) !important; margin:0; }
+    #productsPage .pp-modal-head { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:1rem; border-bottom:1px solid var(--pp-border); }
+    #productsPage .pp-modal-search { flex:0 0 auto; display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; padding:.9rem 1rem; border-bottom:1px solid var(--pp-border); background:var(--pp-soft); }
+    #productsPage .pp-modal-foot { flex:0 0 auto; display:flex; flex-wrap:wrap; justify-content:space-between; gap:.6rem; padding:1rem; border-top:1px solid var(--pp-border); background:var(--pp-surface); }
+    #productsPage .pp-count { font-size:.85rem; font-weight:600; color:var(--pp-muted); }
+    #productsPage .pp-note { font-size:.75rem; color:var(--pp-muted); margin:.35rem 0 1rem; }
+    #productsPage .pp-note-red { color:var(--pp-red); }
+    #productsPage .pp-claims-body { flex:1 1 0; min-height:0; overflow-y:auto; padding:1rem; }
 
-    .batch-group {
-        border: 1px solid #e5e7eb; border-radius: 10px; background: #fff;
-        overflow: hidden; box-sizing: border-box; width: 100%; flex-shrink: 0;
-    }
-    .batch-group-header {
-        display: flex; align-items: center; gap: 8px;
-        padding: 10px 14px; background: #f8fafc;
-        cursor: pointer; user-select: none; min-height: 44px;
-        box-sizing: border-box; flex-wrap: wrap;
-    }
-    .batch-group-header:hover { background: #E8F5E9; }
-    .batch-group:not(.is-collapsed) .batch-group-header { border-bottom: 1px solid #e5e7eb; }
+    /* batch list */
+    #productsPage #batchList { flex:1 1 0; min-height:0; overflow-y:auto; overflow-x:hidden; padding:1rem; display:flex; flex-direction:column; gap:.7rem; background:var(--pp-soft); }
+    #productsPage .bm-group { border:1px solid var(--pp-border); border-radius:.8rem; background:var(--pp-surface); overflow:hidden; flex-shrink:0; }
+    #productsPage .bm-group-head { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; padding:.65rem .9rem; cursor:pointer; user-select:none; min-height:44px; background:var(--pp-soft); }
+    #productsPage .bm-group-head:hover { background:var(--pp-tint); }
+    #productsPage .bm-group:not(.is-collapsed) .bm-group-head { border-bottom:1px solid var(--pp-border); }
+    #productsPage .bm-chev { width:14px; text-align:center; color:var(--pp-muted); font-size:.85rem; flex-shrink:0; }
+    #productsPage .bm-group-title { color:var(--pp-title); font-size:.9rem; font-weight:700; min-width:0; }
+    #productsPage .bm-count { font-size:.7rem; font-weight:700; background:var(--pp-tint); color:var(--pp-title); padding:.1rem .55rem; border-radius:.7rem; }
+    #productsPage .bm-spacer { flex:1 1 auto; }
+    #productsPage .bm-pill { font-size:.75rem; font-weight:700; }
+    #productsPage .bm-pill.ok { color:var(--pp-ok); } #productsPage .bm-pill.no { color:var(--pp-red); }
+    #productsPage .bm-group-body { padding:.7rem; }
+    #productsPage .bm-group-body.collapsed { display:none !important; }
+    #productsPage .bm-stats { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.3rem; margin-bottom:.7rem; }
+    #productsPage .bm-list { display:flex; flex-direction:column; gap:.55rem; }
+    #productsPage .bm-stat { background:var(--pp-soft); border:1px solid var(--pp-border); border-radius:.45rem; padding:.2rem .3rem; text-align:center; min-width:0; }
+    #productsPage .bm-stat-label { display:block; font-size:.62rem; font-weight:700; color:var(--pp-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #productsPage .bm-stat-value { font-weight:800; font-size:.9rem; color:var(--pp-text); }
+    #productsPage .bm-stat.sold { background:var(--pp-tint); } #productsPage .bm-stat.sold .bm-stat-value { color:var(--pp-title); }
+    #productsPage .bm-stat.sold.clickable { cursor:pointer; } #productsPage .bm-stat.sold.clickable:hover { background:var(--pp-tint2); }
+    #productsPage .bm-stat.claimed { background:var(--pp-red-bg); } #productsPage .bm-stat.claimed .bm-stat-value { color:var(--pp-red); }
+    #productsPage .bm-stat.good { background:var(--pp-ok-bg); } #productsPage .bm-stat.good .bm-stat-value { color:var(--pp-ok); }
 
-    .batch-group-chevron { display: inline-block; width: 14px; text-align: center; color: #64748b; font-size: 0.85rem; flex-shrink: 0; }
-    .batch-group-title-text {
-        color: #1B5E20; font-size: 0.9rem; font-weight: 600;
-        flex-shrink: 1; min-width: 0;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .batch-group-count {
-        display: inline-block; font-size: 0.7rem;
-        background: #E8F5E9; color: #1B5E20;
-        padding: 2px 8px; border-radius: 10px;
-        font-weight: 600; flex-shrink: 0;
-    }
-    .batch-group-spacer { flex: 1 1 auto; min-width: 4px; }
-    .batch-group-body { display: block; padding: 10px; background: #fbfdff; box-sizing: border-box; flex-shrink: 0; }
-    .batch-group-body.collapsed { display: none !important; }
-    .batch-group-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
-    .batch-group-list { display: flex; flex-direction: column; gap: 8px; }
-    .batch-group-list > .batch-item { flex-shrink: 0; }
+    #productsPage .bm-item { display:grid; grid-template-columns:22px minmax(0,1fr); column-gap:.7rem; align-items:start; padding:.8rem; border:1px solid var(--pp-border); border-radius:.65rem; background:var(--pp-surface); transition:all .15s; }
+    #productsPage .bm-item:hover { background:var(--pp-soft); }
+    #productsPage .bm-item.has-claims { border-left:4px solid #ef4444; }
+    #productsPage .bm-item.batch-highlight { border-color:var(--pp-g2); background:var(--pp-tint); box-shadow:0 0 0 3px rgba(46,125,50,.3); }
+    #productsPage input.bm-check { width:16px !important; height:16px !important; padding:0 !important; margin:.25rem 0 0 0 !important; cursor:pointer; accent-color:#2E7D32; }
+    #productsPage .bm-body { min-width:0; font-size:.875rem; line-height:1.35; }
+    #productsPage .bm-item-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem; margin-bottom:.35rem; }
+    #productsPage .bm-item-title { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+    #productsPage .bm-item-title strong { color:var(--pp-title); }
+    #productsPage .bm-item-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+    #productsPage .bm-claim-badge { font-size:.7rem; font-weight:700; background:var(--pp-red-bg); color:var(--pp-red); border:1px solid var(--pp-red-bd); padding:.05rem .4rem; border-radius:.35rem; }
+    #productsPage .bm-date { font-size:.75rem; color:var(--pp-muted); margin-bottom:.4rem; }
+    #productsPage .bm-prices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.3rem; margin-top:.4rem; }
+    #productsPage .bm-price { background:var(--pp-soft); border:1px solid var(--pp-border); border-radius:.4rem; padding:.2rem .5rem; font-size:.75rem; color:var(--pp-muted); }
+    #productsPage .bm-price strong { color:var(--pp-text); }
+    #productsPage .bm-price.full { grid-column:1/-1; }
+    #productsPage .bm-warn { font-size:.75rem; font-weight:600; color:var(--pp-red); margin-top:.4rem; }
+    #productsPage .bm-btn { display:inline-flex; align-items:center; gap:.3rem; border:0; border-radius:.4rem; padding:.3rem .6rem; font-size:.72rem; font-weight:700; color:#fff !important; cursor:pointer; }
+    #productsPage .bm-btn-claims { background:#ef4444 !important; } #productsPage .bm-btn-claims:hover { background:#dc2626 !important; }
+    #productsPage .bm-btn-update { background:var(--pp-g2) !important; } #productsPage .bm-btn-update:hover { background:var(--pp-g1) !important; }
 
-    .batch-item {
-        display: grid !important; grid-template-columns: 20px minmax(0, 1fr) !important;
-        column-gap: 10px !important; align-items: start !important;
-        padding: 12px !important; border: 1px solid #e5e7eb !important;
-        border-radius: 8px !important; background: #fff !important;
-        width: 100% !important; max-width: 100% !important; box-sizing: border-box !important;
-    }
-    .batch-item:hover { background: #f9fafb !important; }
-    .batch-item-checkbox { width: 16px !important; height: 16px !important; margin: 4px 0 0 0 !important; cursor: pointer; align-self: start !important; }
-    .batch-item-body { min-width: 0 !important; font-size: 0.875rem; line-height: 1.35; box-sizing: border-box; }
-    .batch-item-header { display: flex !important; flex-wrap: wrap !important; align-items: center !important; justify-content: space-between !important; gap: 6px !important; margin-bottom: 6px !important; }
-    .batch-item-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-    .batch-item-title strong { color: #1B5E20; }
-    .batch-item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex-shrink: 0; }
-    .batch-status-pill { font-size: 0.75rem; font-weight: 600; }
-    .batch-claim-badge { display: inline-block; font-size: 0.7rem; background: #fee2e2; color: #991b1b; padding: 1px 6px; border-radius: 4px; }
-    .batch-item-date { font-size: 0.75rem; color: #9ca3af; margin-bottom: 6px; }
-    .batch-item-stats { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 4px !important; margin-bottom: 6px !important; }
-    .batch-stat { background: #f3f4f6; border-radius: 4px; padding: 2px 4px; text-align: center; min-width: 0; overflow: hidden; box-sizing: border-box; }
-    .batch-stat-label { display: block; color: #6b7280; font-size: 0.65rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .batch-stat-value { font-weight: 700; white-space: nowrap; }
-    .batch-stat.sold { background: #E8F5E9; }
-    .batch-stat.sold .batch-stat-value { color: #1B5E20; }
-    .batch-stat.sold.clickable { cursor: pointer; }
-    .batch-stat.sold.clickable:hover { background: #C8E6C9; }
-    .batch-stat.claimed { background: #fef2f2; }
-    .batch-stat.claimed .batch-stat-value { color: #dc2626; }
-    .batch-stat.good { background: #ecfdf5; }
-    .batch-stat.good .batch-stat-value { color: #16a34a; }
-    .batch-item-prices { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4px !important; }
-    .batch-price { background: #f9fafb; border-radius: 4px; padding: 2px 6px; font-size: 0.7rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .batch-price.full { grid-column: 1 / -1; }
-    .batch-btn {
-        display: inline-flex !important; align-items: center !important; gap: 4px !important;
-        border: 0 !important; border-radius: 4px !important;
-        padding: 4px 8px !important; font-size: 0.75rem !important;
-        color: #fff !important; cursor: pointer !important; line-height: 1.1 !important; font-weight: 500 !important;
-    }
-    .batch-btn-claims { background: #ef4444 !important; }
-    .batch-btn-claims:hover { background: #dc2626 !important; }
-    .batch-btn-update { background: #2E7D32 !important; }
-    .batch-btn-update:hover { background: #1B5E20 !important; }
+    /* claims modal */
+    #productsPage .cl-breakdown { background:var(--pp-soft); border:1px solid var(--pp-border); border-radius:.8rem; padding:.9rem; margin-bottom:1rem; }
+    #productsPage .cl-breakdown h4 { font-size:.75rem; font-weight:700; color:var(--pp-muted); margin:0 0 .5rem; }
+    #productsPage .cl-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:.4rem; }
+    #productsPage .cl-cell { text-align:center; border-radius:.5rem; padding:.35rem; background:var(--pp-soft); border:1px solid var(--pp-border); font-size:.7rem; color:var(--pp-muted); }
+    #productsPage .cl-cell strong { display:block; font-size:1.05rem; color:var(--pp-text); }
+    #productsPage .cl-cell.sold { background:var(--pp-tint); } #productsPage .cl-cell.good { background:var(--pp-ok-bg); } #productsPage .cl-cell.good strong { color:var(--pp-ok); }
+    #productsPage .cl-section { border-left:4px solid; padding-left:.8rem; margin-bottom:1rem; }
+    #productsPage .cl-section.active { border-color:#ef4444; } #productsPage .cl-section.resolved { border-color:#22c55e; }
+    #productsPage .cl-section h4 { font-size:.85rem; font-weight:800; margin:0 0 .5rem; }
+    #productsPage .cl-section.active h4 { color:var(--pp-red); } #productsPage .cl-section.resolved h4 { color:var(--pp-ok); }
+    #productsPage .cl-item { border-radius:.7rem; padding:.7rem; margin-bottom:.5rem; border:1px solid; }
+    #productsPage .cl-item.active { background:var(--pp-red-bg); border-color:var(--pp-red-bd); }
+    #productsPage .cl-item.resolved { background:var(--pp-ok-bg); border-color:var(--pp-tint2); }
+    #productsPage .cl-top { display:flex; justify-content:space-between; gap:.5rem; align-items:flex-start; }
+    #productsPage .cl-tags { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+    #productsPage .cl-tag { font-size:.7rem; font-weight:700; padding:.05rem .45rem; border-radius:.35rem; background:var(--pp-surface); border:1px solid var(--pp-border); color:var(--pp-text); }
+    #productsPage .cl-desc { font-size:.85rem; color:var(--pp-text); margin-top:.35rem; }
+    #productsPage .cl-date { font-size:.72rem; color:var(--pp-muted); margin-top:.25rem; }
 
-    .bmi-modal-footer {
-        flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px;
-        justify-content: space-between; padding: 16px;
-        border-top: 1px solid #e5e7eb; background: #fff;
-    }
-    .bmi-footer-btn { border: 0; border-radius: 6px; padding: 8px 14px; color: #fff; font-size: 0.875rem; cursor: pointer; font-weight: 500; }
-    .bmi-footer-btn-blue   { background: #2E7D32; }  .bmi-footer-btn-blue:hover   { background: #1B5E20; }
-    .bmi-footer-btn-orange { background: #f97316; }  .bmi-footer-btn-orange:hover { background: #ea580c; }
-    .bmi-footer-btn-red    { background: #dc2626; }  .bmi-footer-btn-red:hover    { background: #b91c1c; }
-    .bmi-footer-btn-gray   { background: #9ca3af; }  .bmi-footer-btn-gray:hover   { background: #6b7280; }
+    /* toast */
+    #productsPage .pp-toast { position:fixed; right:1rem; bottom:1rem; z-index:80; max-width:22rem; padding:.7rem 1rem; border-radius:.75rem; font-size:.85rem; font-weight:700; color:#fff; background:#2E7D32; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+    #productsPage .pp-toast.error { background:#dc2626; }
 
-    @media (max-width: 640px) {
-        .batch-group-header { padding: 8px 10px; gap: 6px; }
-        .batch-group-title-text { font-size: 0.82rem; }
-        .batch-group-count { font-size: 0.65rem; padding: 1px 6px; }
-        .batch-group-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .batch-item-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-        .batch-item-prices { grid-template-columns: 1fr !important; }
+    @keyframes loading-rotate { to { transform:rotate(360deg); } }
+    @media (max-width:640px){
+        #productsPage .pp-modal { padding:0; }
+        #productsPage .pp-modal-batch, #productsPage .pp-modal-claims { max-width:100%; height:100vh; max-height:100vh; border-radius:0; }
+        #productsPage .bm-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+        #productsPage .bm-prices { grid-template-columns:1fr; }
+        #productsPage .pp-product-side { align-items:stretch; width:100%; }
+        #productsPage .pp-product-btns { justify-content:stretch; }
+        #productsPage .pp-product-btns .pp-btn { flex:1; }
     }
 </style>
 
@@ -406,20 +417,36 @@
     // ============================================================
     //  OILS PAGE — category is fixed to the 3 oils
     // ============================================================
-    const OIL_CATS = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
-    const DEFAULT_CAT = 'Spiritual Oils';
-    const GROUP_LABEL = 'Oils';
-    const GROUP_BADGE = 'Oils';
+    const GROUP         = 'oils';
+    const OIL_CATS      = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
+    const DEFAULT_CAT   = 'Spiritual Oils';
+    const GROUP_LABEL   = 'Oils';
+    const GROUP_BADGE   = 'Oils';
 
     function isInGroup(category) {
-        const cat = (category || '').trim();
-        return OIL_CATS.includes(cat);
+        return OIL_CATS.includes((category || '').trim());
     }
 
-    // ---------- Safe number formatting ----------
+    // ---------- Small helpers ----------
     function safeToFixed(val, decimals = 2) {
         const num = parseFloat(val);
         return isNaN(num) ? '0.00' : num.toFixed(decimals);
+    }
+
+    function escapeHtml(str) {
+        if (!str && str !== 0) return '';
+        return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    let toastTimer = null;
+    function toast(message, isError = false) {
+        const el = document.getElementById('ppToast');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.toggle('error', !!isError);
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 6000 : 3500);
     }
 
     // ---------- Offline helpers ----------
@@ -427,7 +454,7 @@
         if (typeof savePendingOperation === 'function') {
             savePendingOperation('batches_delete', 'delete', batchId, { deleteType: deleteType });
         } else {
-            let pending = JSON.parse(localStorage.getItem('pendingBatchDeletions') || '[]');
+            const pending = JSON.parse(localStorage.getItem('pendingBatchDeletions') || '[]');
             pending.push({ id: Date.now() + '_' + Math.random().toString(36).substr(2,5), batchId, deleteType, timestamp: new Date().toISOString() });
             localStorage.setItem('pendingBatchDeletions', JSON.stringify(pending));
             if (typeof updatePendingBadge === 'function') updatePendingBadge();
@@ -438,75 +465,59 @@
         if (typeof savePendingOperation === 'function') {
             savePendingOperation('products', 'delete', productId, { deleteType: deleteType });
         } else {
-            let pending = JSON.parse(localStorage.getItem('pendingProductDeletions') || '[]');
+            const pending = JSON.parse(localStorage.getItem('pendingProductDeletions') || '[]');
             pending.push({ id: Date.now() + '_' + Math.random().toString(36).substr(2,5), productId, deleteType, timestamp: new Date().toISOString() });
             localStorage.setItem('pendingProductDeletions', JSON.stringify(pending));
             if (typeof updatePendingBadge === 'function') updatePendingBadge();
         }
     }
-
     window.savePendingBatchDeletion = savePendingBatchDeletion;
     window.savePendingProductDeletion = savePendingProductDeletion;
 
     // ---------- Force refresh & clear cache ----------
-    function forceRefresh() {
+    async function forceRefresh() {
         if (!confirm('⚠️ This will clear your local cache and reload all data from the server.\n\nContinue?')) return;
         try {
-            if (db) { db.products.clear(); db.batches.clear(); }
-            loadProducts(true);
-            alert('✅ Cache cleared. Data reloaded from server.');
-        } catch (e) {
-            alert('❌ Failed to clear cache. Please try refreshing the page.');
-        }
+            if (typeof db !== 'undefined' && db) {
+                await db.products.clear();
+                await db.batches.clear();
+            }
+        } catch (e) { console.warn('Cache clear failed:', e); }
+        await loadProducts(true);
+        toast('Data reloaded from server.');
     }
 
-    function clearAllLocalData() {
+    async function clearAllLocalData() {
         if (!confirm('⚠️⚠️⚠️ WARNING: This will delete ALL locally stored data.\n\nContinue?')) return;
         try {
             const keysToKeep = ['ox_user', 'pin_unlocked', 'app_version', 'oils_summary_collapsed'];
             Object.keys(localStorage).forEach(key => { if (!keysToKeep.includes(key)) localStorage.removeItem(key); });
-            if (db) db.delete().catch(()=>{});
             sessionStorage.removeItem('autoOpenBatches');
             sessionStorage.removeItem('autoOpenProduct');
             sessionStorage.removeItem('autoHighlightBatch');
+            if (typeof db !== 'undefined' && db) { try { await db.delete(); } catch (e) {} }
             alert('✅ All local data cleared. Refreshing page...');
             location.reload();
         } catch (e) {
             alert('❌ Failed to clear data. Please try refreshing the page.');
         }
     }
-
     window.forceRefresh = forceRefresh;
     window.clearAllLocalData = clearAllLocalData;
 
-    // ---------- Main variables ----------
+    // ---------- State ----------
     let currentProducts = [];
     let currentProductIdForDelete = null;
     let currentBatchSelections = [];
-    let currentBatchModalProductName = "";
+    let currentBatchModalProductName = '';
     let currentBatches = [];
     let batchLookup = {};
-    let currentGroups = [];
     let isLoading = false;
-    let searchMode = 'contains';
-    let searchField = 'all';
-    let caseSensitive = false;
-
-    // ---------- Utilities ----------
-    function escapeHtml(str) {
-        if (!str && str !== 0) return '';
-        return String(str).replace(/[&<>"']/g, function(m) {
-            if (m === '&') return '&amp;';
-            if (m === '<') return '&lt;';
-            if (m === '>') return '&gt;';
-            if (m === '"') return '&quot;';
-            if (m === "'") return '&#39;';
-            return m;
-        });
-    }
+    let reloadQueued = false;
+    let batchesPendingDelete = [];
 
     // ============================================================
-    //  GROUP-AWARE NAVIGATION — stays on the Oils page
+    //  NAVIGATION — stays on the Oils pages
     // ============================================================
     function navigateToPurchase(batchId) {
         window.open(`/purchases/oils?edit_batch=${batchId}`, '_blank');
@@ -516,129 +527,110 @@
         window.open(`/today-sales/oils?batch_id=${batchId}`, '_blank');
     }
 
-    function groupKeyToDomId(groupKey) {
-        return String(groupKey).replace(/[^0-9]/g, '_');
-    }
-
     // ---------- Search helpers ----------
     function matchesSearch(value, searchTerm, mode, cs) {
         if (!value) return false;
         let s = value, t = searchTerm;
         if (!cs) { s = s.toLowerCase(); t = t.toLowerCase(); }
-        switch(mode) {
-            case 'exact': return s === t;
+        switch (mode) {
+            case 'exact':  return s === t;
             case 'starts': return s.startsWith(t);
-            case 'ends': return s.endsWith(t);
-            case 'words': return t.split(/\s+/).filter(Boolean).every(w => s.includes(w));
-            default: return s.includes(t);
+            case 'ends':   return s.endsWith(t);
+            case 'words':  return t.split(/\s+/).filter(Boolean).every(w => s.includes(w));
+            default:       return s.includes(t);
         }
     }
     function getSearchableText(p, field) {
-        switch(field) {
-            case 'name': return p.name || '';
-            case 'brand': return p.brand || '';
+        switch (field) {
+            case 'name':     return p.name || '';
+            case 'brand':    return p.brand || '';
             case 'category': return p.category || '';
-            default: return [p.name||'', p.brand||'', p.category||''].join(' ');
+            default:         return [p.name || '', p.brand || '', p.category || ''].join(' ');
         }
     }
 
     // ============================================================
     //  LOADING STATE
     // ============================================================
+    const SUMMARY_IDS = ['totalProductsCount','totalBatchesCount','totalQuantityCount','totalClaimedCount','totalGoodCount','lowStockCount'];
+
     function showLoadingState() {
         const list = document.getElementById('productsList');
-        if (list) {
-            list.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-12">
-                    <div class="loading-spinner"></div>
-                    <p class="mt-4 text-gray-500 text-sm">Loading oil products…</p>
-                </div>`;
-        }
-        const summaryIds = ['totalProductsCount','totalBatchesCount','totalQuantityCount','totalClaimedCount','totalGoodCount','lowStockCount'];
-        summaryIds.forEach(id => {
+        if (list) list.innerHTML = `<div class="pp-center"><div class="loading-spinner"></div><p class="pp-muted" style="margin-top:1rem">Loading oil products…</p></div>`;
+        SUMMARY_IDS.forEach(id => {
             const el = document.getElementById(id);
             if (el) { el.textContent = '—'; el.classList.add('loading-pulse'); }
         });
         const noteEl = document.getElementById('productsInStockNote');
         if (noteEl) noteEl.textContent = '';
     }
-
     function clearLoadingPulse() {
-        const summaryIds = ['totalProductsCount','totalBatchesCount','totalQuantityCount','totalClaimedCount','totalGoodCount','lowStockCount'];
-        summaryIds.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.classList.remove('loading-pulse');
-        });
+        SUMMARY_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.classList.remove('loading-pulse'); });
     }
 
-    // ---------- Render products ----------
+    // ============================================================
+    //  RENDER PRODUCT CARDS
+    // ============================================================
     function renderProducts(products, batchKeyword = null) {
         const container = document.getElementById('productsList');
         if (!products || products.length === 0) {
             const msg = batchKeyword
-                ? `No oil products found with batch #${batchKeyword.replace('#', '')}`
+                ? `No oil products found with batch #${escapeHtml(batchKeyword.replace('#', ''))}`
                 : `No oil products found.`;
-            container.innerHTML = `<div class="text-center text-gray-400 py-8">${msg}</div>`;
+            container.innerHTML = `<div class="pp-empty">${msg}</div>`;
             return;
         }
+        const searchedBatch = batchKeyword ? parseInt(batchKeyword.replace('#', ''), 10) : null;
 
         container.innerHTML = products.map(p => {
-            let totalStock = p.stock || 0;
+            const totalStock = p.stock || 0;
             let totalClaimed = 0;
-            let hasFaulty = false;
             let hasSearchedBatch = false;
-            if (batchKeyword) {
-                const batchNum = parseInt(batchKeyword.replace('#', ''));
-                if (p.batches && p.batches.length > 0) hasSearchedBatch = p.batches.some(b => b.batch_id === batchNum);
-            }
-            if (p.batches && p.batches.length > 0) {
-                p.batches.forEach(batch => {
-                    const claimed = batch.claimed_quantity || 0;
-                    if (claimed > 0) { hasFaulty = true; totalClaimed += claimed; }
-                });
-            }
-            const displayGood = totalStock - totalClaimed;
-            const status = totalStock > 0 ? "In Stock" : "Out of Stock";
-            const statusColor = totalStock > 0 ? "text-[#2E7D32]" : "text-red-600";
-            const faultyBadge = hasFaulty ? `<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded ml-2">⚠️ ${totalClaimed} Claimed</span>` : '';
-            const batchMatchBadge = hasSearchedBatch ? `<span class="text-xs bg-[#E8F5E9] text-[#1B5E20] px-2 py-0.5 rounded ml-2 border border-[#2E7D32]">🔍 Batch Match</span>` : '';
+            const batches = p.batches || [];
+            batches.forEach(b => { totalClaimed += b.claimed_quantity || 0; });
+            if (searchedBatch !== null) hasSearchedBatch = batches.some(b => b.batch_id === searchedBatch);
+
+            const goodStock = Math.max(totalStock - totalClaimed, 0);
+            const inStock = totalStock > 0;
             const productId = p.product_id || p.id;
 
             return `
-                <div class="bg-white rounded-xl shadow-md p-4 border hover:shadow-lg transition-shadow duration-200 ${hasSearchedBatch ? 'border-[#2E7D32] border-2' : ''}">
-                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-                        <div class="flex-1 w-full sm:w-auto">
-                            <div class="flex items-center flex-wrap gap-2">
-                                <h3 class="text-lg md:text-xl font-bold text-[#1B5E20]">${escapeHtml(p.name)} (${escapeHtml(p.brand)})</h3>
-                                <span class="text-xs bg-[#E8F5E9] text-[#1B5E20] px-1.5 py-0.5 rounded font-medium">${escapeHtml(p.category || DEFAULT_CAT)}</span>
-                                ${faultyBadge}
-                                ${batchMatchBadge}
-                            </div>
-                            <p class="text-gray-600 text-sm">Category: ${escapeHtml(p.category)} | Total Stock: ${totalStock}</p>
-                            <p class="text-xs md:text-sm">Cost: ₵${safeToFixed(p.cost_price)} | Selling: ₵${safeToFixed(p.selling_price)} | Discount: ₵${safeToFixed(p.discount)}</p>
-                            ${hasFaulty ? `<p class="text-xs text-red-500 mt-1">⚠️ ${totalClaimed} units claimed as faulty</p>` : ''}
-                            <p class="text-xs text-[#2E7D32] font-bold mt-1">✅ ${Math.max(displayGood, 0)} good units available</p>
-                            ${hasSearchedBatch ? `<p class="text-xs text-[#1B5E20] mt-1">🔍 Contains batch #${batchKeyword.replace('#', '')}</p>` : ''}
+                <div class="pp-product ${inStock ? 'in' : 'out'} ${hasSearchedBatch ? 'match' : ''}" data-product-id="${productId}">
+                    <div class="pp-product-main">
+                        <div class="pp-product-head">
+                            <h3 class="pp-product-name">${escapeHtml(p.name)} <span class="pp-brand">(${escapeHtml(p.brand)})</span></h3>
+                            <span class="pp-chip">${escapeHtml(p.category || DEFAULT_CAT)}</span>
+                            ${totalClaimed > 0 ? `<span class="pp-chip pp-chip-red">⚠️ ${totalClaimed} Claimed</span>` : ''}
+                            ${hasSearchedBatch ? `<span class="pp-chip pp-chip-match">🔍 Batch #${searchedBatch} match</span>` : ''}
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-semibold ${statusColor} text-sm">● ${status}</span>
+                        <div class="pp-metrics">
+                            <div class="pp-metric"><span>Total Stock</span><strong>${totalStock}</strong></div>
+                            <div class="pp-metric good"><span>Good</span><strong>${goodStock}</strong></div>
+                            <div class="pp-metric ${totalClaimed > 0 ? 'bad' : ''}"><span>Claimed</span><strong>${totalClaimed}</strong></div>
+                            <div class="pp-metric"><span>Batches</span><strong>${batches.length}</strong></div>
+                        </div>
+                        <div class="pp-prices">
+                            Cost: <strong>₵${safeToFixed(p.cost_price)}</strong> &nbsp;|&nbsp;
+                            Selling: <strong>₵${safeToFixed(p.selling_price)}</strong> &nbsp;|&nbsp;
+                            Discount: <strong>₵${safeToFixed(p.discount)}</strong>
                         </div>
                     </div>
-                    <div class="mt-3 flex flex-wrap justify-end gap-2">
-                        <button onclick="viewBatchesWithData(${productId})"
-                                class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 rounded text-sm font-medium transition">
-                            View Batches
-                        </button>
-                        <button onclick="confirmDeleteProduct(${productId})"
-                                class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm transition">Delete Product</button>
+                    <div class="pp-product-side">
+                        <span class="pp-status ${inStock ? 'ok' : 'no'}">● ${inStock ? 'In Stock' : 'Out of Stock'}</span>
+                        <div class="pp-product-btns">
+                            <button type="button" onclick="viewBatchesWithData(${productId})" class="pp-btn pp-btn-primary pp-btn-sm"><i class="fas fa-layer-group"></i> <span>View Batches</span></button>
+                            <button type="button" onclick="confirmDeleteProduct(${productId})" class="pp-btn pp-btn-danger pp-btn-sm"><i class="fas fa-trash-alt"></i> <span>Delete Product</span></button>
+                        </div>
                     </div>
                 </div>`;
         }).join('');
     }
 
-    // ---------- View batches ----------
+    // ============================================================
+    //  BATCH MODAL
+    // ============================================================
     function viewBatchesWithData(productId) {
-        const idNum = parseInt(productId);
+        const idNum = parseInt(productId, 10);
         const product = currentProducts.find(p => (p.product_id || p.id) === idNum);
         if (!product) { alert('Product data not found. Please refresh and try again.'); return; }
         viewBatches(idNum, product.name, product.batches || []);
@@ -647,185 +639,150 @@
     function viewBatches(productId, productName, batches) {
         currentBatches = batches || [];
         currentBatchModalProductName = productName;
-        const totalBatches = batches ? batches.length : 0;
+        const totalBatches = currentBatches.length;
         const groupCount = (window.groupBatchesByPrice && totalBatches > 0)
-            ? window.groupBatchesByPrice(batches).length
+            ? window.groupBatchesByPrice(currentBatches).length
             : totalBatches;
         document.getElementById('modalTitle').textContent =
             `Batches for ${productName} (${groupCount} group${groupCount !== 1 ? 's' : ''} · ${totalBatches} batch${totalBatches !== 1 ? 'es' : ''})`;
         document.getElementById('batchSearchInput').value = '';
         document.getElementById('clearBatchSearchBtn').classList.add('hidden');
-        renderBatchList(batches || [], { forceExpand: false });
+        renderBatchList(currentBatches, { forceExpand: false });
         updateBatchCount(totalBatches, totalBatches);
         document.getElementById('batchModal').classList.remove('hidden');
     }
 
-    // ============================================================
-    //  RENDER BATCH LIST — GROUPED BY (cost_price, selling_price)
-    // ============================================================
     function renderBatchList(batches, opts = {}) {
         const forceExpand = opts.forceExpand === true;
         const container = document.getElementById('batchList');
         container.innerHTML = '';
         currentBatchSelections = [];
         batchLookup = {};
-        currentGroups = [];
 
         if (!batches || batches.length === 0) {
-            container.innerHTML = '<div style="text-align:center;color:#9ca3af;padding:32px 0;">No batches available for this product.</div>';
+            container.innerHTML = '<div class="pp-empty">No batches available for this product.</div>';
             return;
         }
-
         batches.forEach(b => { batchLookup[b.batch_id] = b; });
 
         if (typeof window.groupBatchesByPrice !== 'function') {
             console.warn('groupBatchesByPrice helper not loaded — falling back to flat batch list');
-            let html = '';
-            batches.forEach(b => { html += renderSingleBatchHtml(b); });
-            container.innerHTML = html;
+            container.innerHTML = batches.map(renderSingleBatchHtml).join('');
             attachBatchCheckboxListeners(container);
             return;
         }
 
         const groups = window.groupBatchesByPrice(batches);
-        currentGroups = groups;
-
         let html = '';
-        groups.forEach((group) => {
-            const domId = groupKeyToDomId(group.key);
+        groups.forEach((group, gi) => {
             const anyInStock = group.batches.some(b => (b.remaining_quantity || 0) > 0);
-            const anyFaulty = group.batches.some(b => (b.claimed_quantity || 0) > 0);
-            const groupBadge = anyFaulty ? `<span class="batch-claim-badge">⚠️ Has claims</span>` : '';
-            const collapsedClass = forceExpand ? '' : 'collapsed';
-            const chevron = forceExpand ? '▾' : '▸';
-
+            const anyClaims = group.batches.some(b => (b.claimed_quantity || 0) > 0);
             html += `
-                <div class="batch-group ${forceExpand ? '' : 'is-collapsed'}" data-group-key="${domId}">
-                    <div class="batch-group-header" onclick="toggleBatchGroup('${domId}')">
-                        <span class="batch-group-chevron" id="chev-${domId}">${chevron}</span>
-                        <span class="batch-group-title-text">Cost ₵${safeToFixed(group.cost_price)} / Selling ₵${safeToFixed(group.selling_price)}</span>
-                        <span class="batch-group-count">${group.batches.length} batch${group.batches.length !== 1 ? 'es' : ''}</span>
-                        ${groupBadge}
-                        <span class="batch-group-spacer"></span>
-                        <span class="batch-status-pill" style="color:${anyInStock ? '#2E7D32' : '#dc2626'};">${anyInStock ? '● In Stock' : '● Depleted'}</span>
+                <div class="bm-group ${forceExpand ? '' : 'is-collapsed'}" data-group="${gi}">
+                    <div class="bm-group-head" onclick="toggleBatchGroup(${gi})">
+                        <span class="bm-chev" id="chev-${gi}">${forceExpand ? '▾' : '▸'}</span>
+                        <span class="bm-group-title">Cost ₵${safeToFixed(group.cost_price)} / Selling ₵${safeToFixed(group.selling_price)}</span>
+                        <span class="bm-count">${group.batches.length} batch${group.batches.length !== 1 ? 'es' : ''}</span>
+                        ${anyClaims ? `<span class="bm-claim-badge">⚠️ Has claims</span>` : ''}
+                        <span class="bm-spacer"></span>
+                        <span class="bm-pill ${anyInStock ? 'ok' : 'no'}">${anyInStock ? '● In Stock' : '● Depleted'}</span>
                     </div>
-                    <div class="batch-group-body ${collapsedClass}" id="body-${domId}">
-                        <div class="batch-group-stats">
-                            <div class="batch-stat"><span class="batch-stat-label">Total</span><span class="batch-stat-value">${group.totals.quantity}</span></div>
-                            <div class="batch-stat sold"><span class="batch-stat-label">Sold</span><span class="batch-stat-value">${group.totals.sold}</span></div>
-                            <div class="batch-stat"><span class="batch-stat-label">Remaining</span><span class="batch-stat-value">${group.totals.remaining}</span></div>
-                            <div class="batch-stat claimed"><span class="batch-stat-label">Claimed</span><span class="batch-stat-value">${group.totals.claimed}</span></div>
-                            <div class="batch-stat good"><span class="batch-stat-label">✅ Good</span><span class="batch-stat-value">${group.totals.good}</span></div>
+                    <div class="bm-group-body ${forceExpand ? '' : 'collapsed'}" id="body-${gi}">
+                        <div class="bm-stats">
+                            <div class="bm-stat"><span class="bm-stat-label">Total</span><span class="bm-stat-value">${group.totals.quantity}</span></div>
+                            <div class="bm-stat sold"><span class="bm-stat-label">Sold</span><span class="bm-stat-value">${group.totals.sold}</span></div>
+                            <div class="bm-stat"><span class="bm-stat-label">Remaining</span><span class="bm-stat-value">${group.totals.remaining}</span></div>
+                            <div class="bm-stat claimed"><span class="bm-stat-label">Claimed</span><span class="bm-stat-value">${group.totals.claimed}</span></div>
+                            <div class="bm-stat good"><span class="bm-stat-label">✅ Good</span><span class="bm-stat-value">${group.totals.good}</span></div>
                         </div>
-                        <div class="batch-group-list">
-                            ${group.batches.map(b => renderSingleBatchHtml(b)).join('')}
+                        <div class="bm-list">
+                            ${group.batches.map(renderSingleBatchHtml).join('')}
                         </div>
                     </div>
                 </div>`;
         });
-
         container.innerHTML = html;
         attachBatchCheckboxListeners(container);
     }
 
     function renderSingleBatchHtml(batch) {
-        const hasClaims = batch.claimed_quantity && batch.claimed_quantity > 0;
-        const claimBadge = hasClaims ? `<span class="batch-claim-badge">⚠️ ${batch.claimed_quantity} Claimed</span>` : '';
-        const inStock = batch.remaining_quantity > 0;
-        const statusColor = inStock ? '#2E7D32' : '#dc2626';
-        const statusText = inStock ? '● In Stock' : '● Depleted';
+        const claimedQty = batch.claimed_quantity || 0;
+        const hasClaims = claimedQty > 0;
         const totalQty = batch.quantity || 0;
         const remainingQty = batch.remaining_quantity || 0;
-        const claimedQty = batch.claimed_quantity || 0;
-        const goodQty = remainingQty - claimedQty;
-        const soldQty = (typeof batch.sold_quantity === 'number')
-            ? batch.sold_quantity
-            : Math.max(totalQty - remainingQty, 0);
+        const inStock = remainingQty > 0;
+        const goodQty = Math.max(remainingQty - claimedQty, 0);
+        const soldQty = (typeof batch.sold_quantity === 'number') ? batch.sold_quantity : Math.max(totalQty - remainingQty, 0);
         const canViewSales = soldQty > 0;
         const dateStr = batch.date ? new Date(batch.date).toLocaleString() : 'No date';
 
         return `
-            <div class="batch-item" data-batch-id="${batch.batch_id}">
-                <input type="checkbox"
-                       class="batch-item-checkbox batch-checkbox"
-                       data-batch-id="${batch.batch_id}">
-                <div class="batch-item-body">
-                    <div class="batch-item-header">
-                        <div class="batch-item-title">
+            <div class="bm-item ${hasClaims ? 'has-claims' : ''}" data-batch-id="${batch.batch_id}">
+                <input type="checkbox" class="bm-check batch-checkbox" data-batch-id="${batch.batch_id}">
+                <div class="bm-body">
+                    <div class="bm-item-head">
+                        <div class="bm-item-title">
                             <strong>Batch #${batch.batch_id}</strong>
-                            ${claimBadge}
+                            ${hasClaims ? `<span class="bm-claim-badge">⚠️ ${claimedQty} Claimed</span>` : ''}
                         </div>
-                        <div class="batch-item-actions">
-                            <span class="batch-status-pill" style="color:${statusColor};">${statusText}</span>
-                            ${hasClaims ? `<button onclick="event.stopPropagation(); viewBatchClaims(${batch.batch_id})" class="batch-btn batch-btn-claims">📋 Claims</button>` : ''}
-                            <button onclick="event.stopPropagation(); navigateToPurchase(${batch.batch_id})" class="batch-btn batch-btn-update">✏️ Update</button>
+                        <div class="bm-item-actions">
+                            <span class="bm-pill ${inStock ? 'ok' : 'no'}">${inStock ? '● In Stock' : '● Depleted'}</span>
+                            ${hasClaims ? `<button type="button" onclick="event.stopPropagation(); viewBatchClaims(${batch.batch_id})" class="bm-btn bm-btn-claims">📋 Claims</button>` : ''}
+                            <button type="button" onclick="event.stopPropagation(); navigateToPurchase(${batch.batch_id})" class="bm-btn bm-btn-update">✏️ Update</button>
                         </div>
                     </div>
-                    <div class="batch-item-date">${dateStr}</div>
-                    <div class="batch-item-stats">
-                        <div class="batch-stat"><span class="batch-stat-label">Total</span><span class="batch-stat-value">${totalQty}</span></div>
-                        <div class="batch-stat sold ${canViewSales ? 'clickable' : ''}"
-                             ${canViewSales ? `onclick="event.stopPropagation(); navigateToBatchSales(${batch.batch_id})" title="View today's sales for this batch"` : ''}>
-                            <span class="batch-stat-label">Sold${canViewSales ? ' 🔍' : ''}</span>
-                            <span class="batch-stat-value">${soldQty}</span>
+                    <div class="bm-date">${escapeHtml(dateStr)}</div>
+                    <div class="bm-stats">
+                        <div class="bm-stat"><span class="bm-stat-label">Total</span><span class="bm-stat-value">${totalQty}</span></div>
+                        <div class="bm-stat sold ${canViewSales ? 'clickable' : ''}" ${canViewSales ? `onclick="event.stopPropagation(); navigateToBatchSales(${batch.batch_id})" title="View today's sales for this batch"` : ''}>
+                            <span class="bm-stat-label">Sold${canViewSales ? ' 🔍' : ''}</span><span class="bm-stat-value">${soldQty}</span>
                         </div>
-                        <div class="batch-stat"><span class="batch-stat-label">Remaining</span><span class="batch-stat-value">${remainingQty}</span></div>
-                        <div class="batch-stat claimed"><span class="batch-stat-label">Claimed</span><span class="batch-stat-value">${claimedQty}</span></div>
-                        <div class="batch-stat good"><span class="batch-stat-label">✅ Good</span><span class="batch-stat-value">${Math.max(goodQty, 0)}</span></div>
+                        <div class="bm-stat"><span class="bm-stat-label">Remaining</span><span class="bm-stat-value">${remainingQty}</span></div>
+                        <div class="bm-stat claimed"><span class="bm-stat-label">Claimed</span><span class="bm-stat-value">${claimedQty}</span></div>
+                        <div class="bm-stat good"><span class="bm-stat-label">✅ Good</span><span class="bm-stat-value">${goodQty}</span></div>
                     </div>
-                    <div class="batch-item-prices">
-                        <span class="batch-price">Cost: <strong>₵${safeToFixed(batch.cost_price)}</strong></span>
-                        <span class="batch-price">Selling: <strong>₵${safeToFixed(batch.selling_price)}</strong></span>
-                        ${batch.discount > 0 ? `<span class="batch-price full">Discount: <strong>₵${safeToFixed(batch.discount)}</strong></span>` : ''}
+                    <div class="bm-prices">
+                        <span class="bm-price">Cost: <strong>₵${safeToFixed(batch.cost_price)}</strong></span>
+                        <span class="bm-price">Selling: <strong>₵${safeToFixed(batch.selling_price)}</strong></span>
+                        ${batch.discount > 0 ? `<span class="bm-price full">Discount: <strong>₵${safeToFixed(batch.discount)}</strong></span>` : ''}
                     </div>
-                    ${hasClaims ? `<div style="font-size:0.75rem;color:#ef4444;margin-top:6px;">⚠️ ${claimedQty} units claimed as faulty</div>` : ''}
+                    ${hasClaims ? `<div class="bm-warn">⚠️ ${claimedQty} units claimed as faulty</div>` : ''}
                 </div>
             </div>`;
     }
 
     function attachBatchCheckboxListeners(container) {
         container.querySelectorAll('.batch-checkbox').forEach(cb => {
-            const batchId = parseInt(cb.dataset.batchId);
-            const batchData = batchLookup[batchId] || {};
-            currentBatchSelections.push({ cb, batchId, batch: batchData });
+            const batchId = parseInt(cb.dataset.batchId, 10);
+            currentBatchSelections.push({ cb, batchId, batch: batchLookup[batchId] || {} });
         });
     }
 
     // ---------- Group expand/collapse ----------
-    function toggleBatchGroup(domId) {
-        const body = document.getElementById('body-' + domId);
-        const chev = document.getElementById('chev-' + domId);
+    function setGroupState(gi, collapsed) {
+        const body = document.getElementById('body-' + gi);
+        const chev = document.getElementById('chev-' + gi);
         if (!body) return;
-        const nowCollapsed = body.classList.toggle('collapsed');
-        if (chev) chev.textContent = nowCollapsed ? '▸' : '▾';
-        const group = body.closest('.batch-group');
-        if (group) group.classList.toggle('is-collapsed', nowCollapsed);
+        body.classList.toggle('collapsed', collapsed);
+        if (chev) chev.textContent = collapsed ? '▸' : '▾';
+        const group = body.closest('.bm-group');
+        if (group) group.classList.toggle('is-collapsed', collapsed);
     }
-    function expandAllGroups() {
-        document.querySelectorAll('#batchList .batch-group-body').forEach(el => el.classList.remove('collapsed'));
-        document.querySelectorAll('#batchList .batch-group').forEach(el => el.classList.remove('is-collapsed'));
-        document.querySelectorAll('#batchList .batch-group-chevron').forEach(el => el.textContent = '▾');
+    function toggleBatchGroup(gi) {
+        const body = document.getElementById('body-' + gi);
+        if (body) setGroupState(gi, !body.classList.contains('collapsed'));
     }
-    function collapseAllGroups() {
-        document.querySelectorAll('#batchList .batch-group-body').forEach(el => el.classList.add('collapsed'));
-        document.querySelectorAll('#batchList .batch-group').forEach(el => el.classList.add('is-collapsed'));
-        document.querySelectorAll('#batchList .batch-group-chevron').forEach(el => el.textContent = '▸');
-    }
-    function expandGroupContainingBatch(batchId) {
-        const item = document.querySelector(`#batchList .batch-item[data-batch-id="${batchId}"]`);
+    function expandAllGroups()   { document.querySelectorAll('#batchList .bm-group').forEach(g => setGroupState(g.dataset.group, false)); }
+    function collapseAllGroups() { document.querySelectorAll('#batchList .bm-group').forEach(g => setGroupState(g.dataset.group, true)); }
+
+    function highlightBatch(batchId) {
+        const item = document.querySelector(`#batchList .bm-item[data-batch-id="${batchId}"]`);
         if (!item) return;
-        const body = item.closest('.batch-group-body');
-        if (!body) return;
-        if (body.classList.contains('collapsed')) {
-            body.classList.remove('collapsed');
-            const group = body.closest('.batch-group');
-            if (group) {
-                group.classList.remove('is-collapsed');
-                const domId = group.dataset.groupKey;
-                const chev = document.getElementById('chev-' + domId);
-                if (chev) chev.textContent = '▾';
-            }
-        }
+        const group = item.closest('.bm-group');
+        if (group) setGroupState(group.dataset.group, false);
+        item.classList.add('batch-highlight');
+        requestAnimationFrame(() => item.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+        setTimeout(() => item.classList.remove('batch-highlight'), 4000);
     }
 
     function updateBatchCount(shown, total) {
@@ -835,9 +792,9 @@
             : `${shown} of ${total} batch${total !== 1 ? 'es' : ''}`;
     }
 
-    // ---------- Batch search ----------
-    document.getElementById('batchSearchInput').addEventListener('input', function() {
-        const keyword = this.value.trim().toLowerCase();
+    // ---------- Batch search (inside modal) ----------
+    document.getElementById('batchSearchInput').addEventListener('input', function () {
+        const keyword = this.value.trim().replace('#', '').toLowerCase();
         const clearBtn = document.getElementById('clearBatchSearchBtn');
         if (keyword) {
             clearBtn.classList.remove('hidden');
@@ -858,41 +815,68 @@
         updateBatchCount(currentBatches.length, currentBatches.length);
     }
 
-    // ---------- Modal controls ----------
     function closeBatchModal() {
         document.getElementById('batchModal').classList.add('hidden');
         document.getElementById('batchSearchInput').value = '';
         document.getElementById('clearBatchSearchBtn').classList.add('hidden');
     }
-
     function selectAllBatches()   { currentBatchSelections.forEach(i => i.cb.checked = true); }
     function deselectAllBatches() { currentBatchSelections.forEach(i => i.cb.checked = false); }
 
-    async function deleteSelectedBatches() {
+    // ============================================================
+    //  DELETE SELECTED BATCHES (explicit 3-button choice)
+    // ============================================================
+    function deleteSelectedBatches() {
         const selected = currentBatchSelections.filter(i => i.cb.checked);
         if (selected.length === 0) { alert('Please select at least one batch.'); return; }
-        const choice = confirm(`Delete ${selected.length} batch(es)?\n\n- OK = KEEP history (recommended, can restore)\n- Cancel = PERMANENT deletion (cannot restore)`);
-        const deleteType = choice ? 'keep' : 'clean';
-        let successCount = 0;
-        for (const item of selected) {
+        batchesPendingDelete = selected.map(i => i.batchId);
+        document.getElementById('deleteBatchesText').textContent =
+            `You selected ${selected.length} batch${selected.length !== 1 ? 'es' : ''}: ${batchesPendingDelete.map(id => '#' + id).join(', ')}`;
+        document.getElementById('deleteBatchesModal').classList.remove('hidden');
+    }
+    function closeDeleteBatchesModal() {
+        document.getElementById('deleteBatchesModal').classList.add('hidden');
+        batchesPendingDelete = [];
+    }
+
+    async function performBatchDeletion(deleteType) {
+        const ids = [...batchesPendingDelete];
+        if (!ids.length) return;
+        closeDeleteBatchesModal();
+
+        let deleted = 0, queued = 0;
+        const failed = [];
+
+        for (const id of ids) {
+            if (!navigator.onLine) { savePendingBatchDeletion(id, deleteType); queued++; continue; }
             try {
-                const res = await fetch(`/api/batches/${item.batchId}?type=${deleteType}`, { method: 'DELETE' });
-                if (res.ok) successCount++;
-                else { const data = await res.json(); throw new Error(data.error || 'Unknown error'); }
-            } catch (err) { savePendingBatchDeletion(item.batchId, deleteType); }
+                const res = await fetch(`/api/batches/${id}?type=${deleteType}`, { method: 'DELETE', credentials: 'same-origin' });
+                if (res.ok) { deleted++; continue; }
+                let msg = `HTTP ${res.status}`;
+                try { const data = await res.json(); if (data && data.error) msg = data.error; } catch (e) {}
+                failed.push(`#${id}: ${msg}`);            // server refused — do NOT queue it for later
+            } catch (err) {
+                savePendingBatchDeletion(id, deleteType); // network problem — safe to retry later
+                queued++;
+            }
         }
-        if (successCount > 0) alert(`${successCount} batch(es) deleted online.`);
+
+        const parts = [];
+        if (deleted) parts.push(`${deleted} deleted`);
+        if (queued)  parts.push(`${queued} saved offline (will apply when you reconnect)`);
+        if (failed.length) alert(`Some batches could not be deleted:\n\n${failed.join('\n')}`);
+        if (parts.length) toast(parts.join(' · '));
+
         closeBatchModal();
-        loadProducts(true);
+        await loadProducts(true);
     }
 
     // ---------- Delete product ----------
     function confirmDeleteProduct(productId) {
-        const idNum = parseInt(productId);
+        const idNum = parseInt(productId, 10);
         const product = currentProducts.find(p => (p.product_id || p.id) === idNum);
-        const productName = product ? product.name : 'Unknown';
         currentProductIdForDelete = idNum;
-        document.getElementById('deleteProductName').innerHTML = `Oil Product: ${escapeHtml(productName)}`;
+        document.getElementById('deleteProductName').textContent = `Oil Product: ${product ? product.name : 'Unknown'}`;
         document.getElementById('deleteProductModal').classList.remove('hidden');
     }
     function closeDeleteProductModal() {
@@ -900,103 +884,94 @@
         currentProductIdForDelete = null;
     }
     async function deleteProduct(deleteType) {
-        if (!currentProductIdForDelete) return;
-        try {
-            const res = await fetch(`/api/products/${currentProductIdForDelete}?type=${deleteType}`, { method: 'DELETE' });
-            const data = await res.json();
-            if (data.success) {
-                alert(`Oil product ${deleteType === 'clean' ? 'permanently deleted' : 'deleted (history kept)'}.`);
-                closeDeleteProductModal();
-                loadProducts(true);
-            } else alert('Error: ' + data.error);
-        } catch (err) {
-            savePendingProductDeletion(currentProductIdForDelete, deleteType);
-            alert(`Oil product deletion saved offline. It will be applied when you reconnect.`);
+        const id = currentProductIdForDelete;
+        if (!id) return;
+
+        if (!navigator.onLine) {
+            savePendingProductDeletion(id, deleteType);
+            toast(`Oil product deletion saved offline. It will apply when you reconnect.`);
             closeDeleteProductModal();
-            loadProducts();
+            return;
+        }
+        try {
+            const res = await fetch(`/api/products/${id}?type=${deleteType}`, { method: 'DELETE', credentials: 'same-origin' });
+            let data = {};
+            try { data = await res.json(); } catch (e) { data = { success: res.ok, error: `HTTP ${res.status}` }; }
+            if (data.success) {
+                toast(`Oil product ${deleteType === 'clean' ? 'permanently deleted' : 'deleted (history kept)'}.`);
+                closeDeleteProductModal();
+                await loadProducts(true);
+            } else {
+                alert('Error: ' + (data.error || `HTTP ${res.status}`));
+            }
+        } catch (err) {
+            savePendingProductDeletion(id, deleteType);
+            toast(`Network problem – deletion saved offline and will apply when you reconnect.`);
+            closeDeleteProductModal();
         }
     }
 
-    // ---------- View batch claims ----------
+    // ============================================================
+    //  CLAIMS
+    // ============================================================
     async function viewBatchClaims(batchId) {
         const batchData = batchLookup[batchId] || null;
         const productName = currentBatchModalProductName || 'Unknown Product';
         try {
-            const res = await fetch('/api/claims');
+            const res = await fetch('/api/claims', { credentials: 'same-origin' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
-            if (data.success) {
-                const claims = data.claims.filter(c => c.batch_id === batchId);
-                const container = document.getElementById('claimList');
-                const modal = document.getElementById('claimModal');
-                const batchOriginal = batchData ? batchData.quantity : 0;
-                const batchRemaining = batchData ? batchData.remaining_quantity : 0;
-                const activeClaims = claims.filter(c => c.status === 'active');
-                const resolvedClaims = claims.filter(c => c.status === 'resolved');
-                const totalActive = activeClaims.reduce((s,c) => s+c.quantity, 0);
-                const goodStock = batchRemaining - totalActive;
-                const sold = batchOriginal - batchRemaining;
+            if (!data.success) throw new Error(data.error || 'Could not load claims');
 
-                let html = `
-                    <div class="bg-gray-50 rounded-lg p-4 mb-4 border border-gray-200">
-                        <p class="text-xs font-medium text-gray-500 mb-2">📊 Stock Breakdown for Batch #${batchId}</p>
-                        <div class="stock-breakdown">
-                            <div class="stock-item stock-total"><span class="text-gray-500">Total</span><p class="font-bold text-gray-700">${batchOriginal}</p></div>
-                            <div class="stock-item stock-sold"><span class="text-gray-500">Sold</span><p class="font-bold text-[#1B5E20]">${sold}</p></div>
-                            <div class="stock-item stock-good"><span class="text-gray-500">✅ Good</span><p class="font-bold text-[#2E7D32]">${Math.max(goodStock,0)}</p></div>
+            const claims = data.claims.filter(c => c.batch_id === batchId);
+            const batchOriginal = batchData ? (batchData.quantity || 0) : 0;
+            const batchRemaining = batchData ? (batchData.remaining_quantity || 0) : 0;
+            const totalActive = claims.filter(c => c.status === 'active').reduce((s, c) => s + c.quantity, 0);
+            const goodStock = Math.max(batchRemaining - totalActive, 0);
+            const sold = Math.max(batchOriginal - batchRemaining, 0);
+
+            const claimCard = (c, kind) => `
+                <div class="cl-item ${kind}">
+                    <div class="cl-top">
+                        <div style="flex:1;min-width:0">
+                            <div class="cl-tags">
+                                <span class="cl-tag">#${c.id}</span>
+                                <span class="cl-tag">${escapeHtml(c.issue_type)}</span>
+                                <span class="cl-tag">${c.quantity} units</span>
+                            </div>
+                            ${c.description ? `<div class="cl-desc">📝 ${escapeHtml(c.description)}</div>` : ''}
+                            <div class="cl-date">📅 ${new Date(c.created_at).toLocaleString()}</div>
                         </div>
-                    </div>`;
-                if (claims.length === 0) {
-                    html += `<div class="text-center text-gray-400 py-8"><p>No claims have been filed for this batch.</p><p class="text-xs mt-1">All ${batchRemaining} units are available as good stock.</p></div>`;
-                } else {
-                    const sortedClaims = [...claims].sort((a,b) => {
-                        if (a.status === 'active' && b.status !== 'active') return -1;
-                        if (a.status !== 'active' && b.status === 'active') return 1;
-                        return new Date(b.created_at) - new Date(a.created_at);
-                    });
-                    html += `<div class="space-y-3">`;
-                    const activeList = sortedClaims.filter(c => c.status === 'active');
-                    if (activeList.length > 0) {
-                        html += `<div class="border-l-4 border-red-500 pl-3"><p class="text-sm font-semibold text-red-600 mb-2">⚠️ Active Claims (${activeList.length})</p>`;
-                        activeList.forEach(claim => {
-                            html += `<div class="bg-red-50 rounded-lg p-3 mb-2 border border-red-200">
-                                <div class="flex justify-between items-start"><div class="flex-1">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="text-xs font-bold text-red-600 bg-red-100 px-2 py-0.5 rounded">#${claim.id}</span>
-                                        <span class="text-xs font-semibold bg-red-100 text-red-800 px-2 py-0.5 rounded">${escapeHtml(claim.issue_type)}</span>
-                                        <span class="text-xs text-red-500 font-bold">${claim.quantity} units</span>
-                                    </div>
-                                    ${claim.description ? `<p class="text-sm text-gray-600 mt-1">📝 ${escapeHtml(claim.description)}</p>` : ''}
-                                    <div class="text-xs text-gray-500 mt-1">📅 ${new Date(claim.created_at).toLocaleString()}</div>
-                                </div><span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded">Active</span></div>
-                            </div>`;
-                        });
-                        html += `</div>`;
-                    }
-                    const resolvedList = sortedClaims.filter(c => c.status === 'resolved');
-                    if (resolvedList.length > 0) {
-                        html += `<div class="border-l-4 border-green-500 pl-3 mt-4"><p class="text-sm font-semibold text-[#2E7D32] mb-2">✅ Resolved Claims (${resolvedList.length})</p>`;
-                        resolvedList.forEach(claim => {
-                            html += `<div class="bg-green-50 rounded-lg p-3 mb-2 border border-green-200">
-                                <div class="flex justify-between items-start"><div class="flex-1">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="text-xs font-bold text-[#2E7D32] bg-green-100 px-2 py-0.5 rounded">#${claim.id}</span>
-                                        <span class="text-xs font-semibold bg-green-100 text-green-800 px-2 py-0.5 rounded">${escapeHtml(claim.issue_type)}</span>
-                                        <span class="text-xs text-green-600 font-bold">${claim.quantity} units</span>
-                                    </div>
-                                    ${claim.description ? `<p class="text-sm text-gray-600 mt-1">📝 ${escapeHtml(claim.description)}</p>` : ''}
-                                    <div class="text-xs text-gray-500 mt-1">📅 ${new Date(claim.created_at).toLocaleString()}</div>
-                                </div><span class="text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">Resolved</span></div>
-                            </div>`;
-                        });
-                        html += `</div>`;
-                    }
-                    html += `</div>`;
-                }
-                container.innerHTML = html;
-                document.getElementById('claimModalTitle').textContent = `📋 Claims for ${productName} - Batch #${batchId}`;
-                modal.classList.remove('hidden');
+                        <span class="cl-tag">${kind === 'active' ? 'Active' : 'Resolved'}</span>
+                    </div>
+                </div>`;
+
+            let html = `
+                <div class="cl-breakdown">
+                    <h4>📊 Stock Breakdown for Batch #${batchId}</h4>
+                    <div class="cl-grid">
+                        <div class="cl-cell">Total<strong>${batchOriginal}</strong></div>
+                        <div class="cl-cell sold">Sold<strong>${sold}</strong></div>
+                        <div class="cl-cell good">✅ Good<strong>${goodStock}</strong></div>
+                    </div>
+                </div>`;
+
+            if (claims.length === 0) {
+                html += `<div class="pp-empty">No claims have been filed for this batch.<br><span class="pp-hint">All ${batchRemaining} units are available as good stock.</span></div>`;
+            } else {
+                const byDate = (a, b) => new Date(b.created_at) - new Date(a.created_at);
+                const active = claims.filter(c => c.status === 'active').sort(byDate);
+                const resolved = claims.filter(c => c.status === 'resolved').sort(byDate);
+                if (active.length) html += `<div class="cl-section active"><h4>⚠️ Active Claims (${active.length})</h4>${active.map(c => claimCard(c, 'active')).join('')}</div>`;
+                if (resolved.length) html += `<div class="cl-section resolved"><h4>✅ Resolved Claims (${resolved.length})</h4>${resolved.map(c => claimCard(c, 'resolved')).join('')}</div>`;
             }
-        } catch (error) { alert('Error loading claims: ' + error.message); }
+
+            document.getElementById('claimList').innerHTML = html;
+            document.getElementById('claimModalTitle').textContent = `📋 Claims for ${productName} - Batch #${batchId}`;
+            document.getElementById('claimModal').classList.remove('hidden');
+        } catch (error) {
+            alert('Error loading claims: ' + error.message);
+        }
     }
     function closeClaimModal() { document.getElementById('claimModal').classList.add('hidden'); }
 
@@ -1012,52 +987,83 @@
     // =============================================================
     //  API-FIRST PRODUCT LOADING (OILS)
     // =============================================================
-    async function loadProducts(forceRefresh = false) {
-        if (isLoading) return;
+    // The argument is kept for compatibility with other scripts that call
+    // loadProducts(true); the server is always tried first when online.
+    async function loadProducts(/* forceRefresh */) {
+        if (isLoading) { reloadQueued = true; return; }
         isLoading = true;
         updateOfflineBanner();
         showLoadingState();
 
         let productsData = [];
         let apiSuccess = false;
+        let loadError = '';
 
-        if (navigator.onLine && !forceRefresh) {
-            try {
-                const res = await fetch('/api/products?group=oils');
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.products && Array.isArray(data.products)) {
-                        productsData = data.products.filter(p => isInGroup(p.category));
-                        if (db) await storeProductsInDexie(productsData);
-                        apiSuccess = true;
+        try {
+            if (navigator.onLine) {
+                try {
+                    const res = await fetch(`/api/products?group=${GROUP}`, { credentials: 'same-origin', cache: 'no-store' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && Array.isArray(data.products)) {
+                            productsData = data.products.filter(p => isInGroup(p.category));
+                            apiSuccess = true;
+                            await storeProductsInDexie(productsData);
+                        } else {
+                            loadError = 'Unexpected response from server.';
+                        }
+                    } else {
+                        loadError = `Server returned ${res.status}.`;
                     }
+                } catch (e) {
+                    loadError = 'Could not reach the server.';
                 }
-            } catch (e) { console.warn('API failed, using Dexie fallback'); }
-        }
+            }
 
-        if (!apiSuccess || !navigator.onLine) {
-            try {
-                if (db) {
-                    const all = await db.products.toArray();
-                    const cached = all.filter(p => isInGroup(p.category));
-                    if (cached && cached.length > 0) productsData = cached;
+            if (!apiSuccess) {
+                try {
+                    if (typeof db !== 'undefined' && db) {
+                        const all = await db.products.toArray();
+                        productsData = all.filter(p => isInGroup(p.category));
+                    }
+                } catch (e) { console.warn('Failed to read from Dexie:', e); }
+            }
+
+            currentProducts = productsData;
+
+            const cacheEl = document.getElementById('cacheStatus');
+            if (cacheEl) {
+                if (!apiSuccess) {
+                    cacheEl.textContent = `⚠️ Showing cached data${loadError ? ' – ' + loadError : ''}`;
+                    cacheEl.classList.remove('hidden');
+                } else {
+                    cacheEl.classList.add('hidden');
                 }
-            } catch (e) { console.warn('Failed to read from Dexie:', e); }
+            }
+
+            clearLoadingPulse();
+            updateSummary(productsData);
+
+            if (!apiSuccess && productsData.length === 0) {
+                document.getElementById('productsList').innerHTML = `
+                    <div class="pp-empty">
+                        ⚠️ ${escapeHtml(loadError || 'No cached oil products available.')}<br><br>
+                        <button type="button" onclick="loadProducts()" class="pp-btn pp-btn-primary pp-btn-sm"><i class="fas fa-redo"></i> <span>Try again</span></button>
+                    </div>`;
+            } else {
+                applyAdvancedSearch(false);
+            }
+
+            await loadLowStockCount();
+            autoOpenBatches();
+        } finally {
+            isLoading = false;
+            if (reloadQueued) { reloadQueued = false; loadProducts(); }
         }
-
-        currentProducts = productsData;
-
-        clearLoadingPulse();
-        await updateSummary(productsData);
-        applyAdvancedSearch();
-        await loadLowStockCount();
-        autoOpenBatches();
-
-        isLoading = false;
     }
 
     async function storeProductsInDexie(products) {
-        if (!db) return;
+        if (typeof db === 'undefined' || !db) return;
         try {
             const toStore = products.map(p => ({
                 id: p.product_id || p.id,
@@ -1070,57 +1076,70 @@
                 discount: p.discount || 0,
                 batches: p.batches || []
             }));
+            const newIds = new Set(toStore.map(p => p.id));
+
+            // Remove oil products that no longer exist on the server
+            const existing = (await db.products.toArray()).filter(p => isInGroup(p.category));
+            const staleIds = existing.map(p => p.id).filter(id => !newIds.has(id));
+            if (staleIds.length) {
+                await db.products.bulkDelete(staleIds);
+                const staleBatches = await db.batches.where('product_id').anyOf(staleIds).primaryKeys();
+                if (staleBatches.length) await db.batches.bulkDelete(staleBatches);
+            }
+
             await db.products.bulkPut(toStore);
+
             const allBatches = [];
             products.forEach(p => {
-                if (p.batches && p.batches.length > 0) {
-                    p.batches.forEach(b => {
-                        allBatches.push({
-                            id: b.batch_id,
-                            product_id: p.product_id || p.id,
-                            quantity: b.quantity || b.batch_quantity,
-                            remaining_quantity: b.remaining_quantity,
-                            cost_price: b.cost_price,
-                            selling_price: b.selling_price,
-                            discount: b.discount || 0,
-                            claimed_quantity: b.claimed_quantity || 0,
-                            sold_quantity: b.sold_quantity || 0,
-                            date: b.date,
-                            action: b.action || '',
-                            source: b.source || '',
-                            is_faulty: b.is_faulty || false
-                        });
+                (p.batches || []).forEach(b => {
+                    allBatches.push({
+                        id: b.batch_id,
+                        product_id: p.product_id || p.id,
+                        quantity: b.quantity || b.batch_quantity,
+                        remaining_quantity: b.remaining_quantity,
+                        cost_price: b.cost_price,
+                        selling_price: b.selling_price,
+                        discount: b.discount || 0,
+                        claimed_quantity: b.claimed_quantity || 0,
+                        sold_quantity: b.sold_quantity || 0,
+                        date: b.date,
+                        action: b.action || '',
+                        source: b.source || '',
+                        is_faulty: b.is_faulty || false
                     });
-                }
+                });
             });
-            if (allBatches.length > 0) await db.batches.bulkPut(allBatches);
+
+            // Remove batches that were deleted on the server
+            const newBatchIds = new Set(allBatches.map(b => b.id));
+            if (newIds.size) {
+                const oldBatchRows = await db.batches.where('product_id').anyOf([...newIds]).toArray();
+                const goneBatches = oldBatchRows.map(b => b.id).filter(id => !newBatchIds.has(id));
+                if (goneBatches.length) await db.batches.bulkDelete(goneBatches);
+            }
+            if (allBatches.length) await db.batches.bulkPut(allBatches);
         } catch (e) { console.warn('Failed to store in Dexie:', e); }
     }
 
-    async function updateSummary(productsData) {
-        const totalProducts = productsData.length;
-        let totalBatches = 0, totalQty = 0, totalClaimed = 0;
-        let inStock = 0, outOfStock = 0;
+    function updateSummary(productsData) {
+        let totalBatches = 0, totalQty = 0, totalClaimed = 0, inStock = 0, outOfStock = 0;
         productsData.forEach(p => {
             const stock = p.stock || 0;
             if (stock > 0) inStock++; else outOfStock++;
             totalQty += stock;
             if (p.batches && p.batches.length > 0) {
                 totalBatches += p.batches.length;
-                p.batches.forEach(b => totalClaimed += b.claimed_quantity || 0);
+                p.batches.forEach(b => { totalClaimed += b.claimed_quantity || 0; });
             } else if (stock > 0) totalBatches += 1;
         });
         const totalGood = Math.max(totalQty - totalClaimed, 0);
 
-        const productsEl = document.getElementById('totalProductsCount');
-        if (productsEl) productsEl.textContent = totalProducts || 0;
-
+        document.getElementById('totalProductsCount').textContent = productsData.length || 0;
         const noteEl = document.getElementById('productsInStockNote');
         if (noteEl) {
             noteEl.textContent = `${inStock} in stock · ${outOfStock} out of stock`;
             noteEl.title = `Sales terminal shows only the ${inStock} in-stock products.`;
         }
-
         document.getElementById('totalBatchesCount').textContent = totalBatches || 0;
         document.getElementById('totalQuantityCount').textContent = totalQty || 0;
         document.getElementById('totalClaimedCount').textContent = totalClaimed || 0;
@@ -1130,7 +1149,7 @@
     async function loadLowStockCount() {
         try {
             if (navigator.onLine) {
-                const res = await fetch('/api/products/low_stock?group=oils&threshold=10');
+                const res = await fetch(`/api/products/low_stock?group=${GROUP}&threshold=10`, { credentials: 'same-origin', cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (Array.isArray(data)) {
@@ -1141,131 +1160,120 @@
             }
         } catch (e) { console.warn('Could not load low stock count:', e); }
         let offlineLow = 0;
-        currentProducts.forEach(p => {
-            const stock = p.stock || 0;
-            if (stock > 0 && stock <= 10) offlineLow++;
-        });
+        currentProducts.forEach(p => { const s = p.stock || 0; if (s > 0 && s <= 10) offlineLow++; });
         document.getElementById('lowStockCount').textContent = offlineLow;
     }
 
-    function applyAdvancedSearch() {
+    // =============================================================
+    //  SEARCH
+    //  Typing only filters. Pressing Enter / Apply on a batch number
+    //  (e.g. #94) also opens that batch, so the modal never pops up
+    //  while you are still typing.
+    // =============================================================
+    function applyAdvancedSearch(openBatch = false) {
         const keyword = document.getElementById('searchInput').value.trim();
-        searchMode = document.getElementById('searchMode').value;
-        searchField = document.getElementById('searchField').value;
-        caseSensitive = document.getElementById('caseSensitive').value === 'true';
+        const mode = document.getElementById('searchMode').value;
+        const field = document.getElementById('searchField').value;
+        const cs = document.getElementById('caseSensitive').value === 'true';
+        const clearBtn = document.getElementById('clearSearchBtn');
         let filtered = currentProducts;
+
         if (keyword) {
-            const isBatchSearch = /^#?\d+$/.test(keyword);
-            if (isBatchSearch) {
-                const batchNum = parseInt(keyword.replace('#', ''));
-                filtered = currentProducts.filter(p => p.batches && p.batches.some(b => b.batch_id === batchNum));
-                if (filtered.length > 0) {
-                    renderProducts(filtered, keyword);
-                    document.getElementById('clearSearchBtn').classList.remove('hidden');
-                    setTimeout(() => {
-                        const product = filtered[0];
-                        if (product) {
-                            viewBatches(product.product_id || product.id, product.name, product.batches || []);
-                            setTimeout(() => {
-                                expandGroupContainingBatch(batchNum);
-                                document.querySelectorAll('#batchList .batch-item').forEach(item => {
-                                    if (item.textContent.includes(`Batch #${batchNum}`)) {
-                                        item.classList.add('batch-highlight');
-                                        item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        setTimeout(() => item.classList.remove('batch-highlight'), 4000);
-                                    }
-                                });
-                            }, 300);
-                        }
-                    }, 500);
+            if (/^#?\d+$/.test(keyword)) {
+                const batchNum = parseInt(keyword.replace('#', ''), 10);
+                const byBatch = currentProducts.filter(p => p.batches && p.batches.some(b => b.batch_id === batchNum));
+                if (byBatch.length > 0) {
+                    renderProducts(byBatch, keyword);
+                    clearBtn.classList.remove('hidden');
+                    if (openBatch === true) {
+                        const product = byBatch[0];
+                        viewBatches(product.product_id || product.id, product.name, product.batches || []);
+                        highlightBatch(batchNum);
+                    }
                     return;
                 }
             }
-            filtered = currentProducts.filter(p => {
-                const text = getSearchableText(p, searchField);
-                return matchesSearch(text, keyword, searchMode, caseSensitive);
-            });
+            filtered = currentProducts.filter(p => matchesSearch(getSearchableText(p, field), keyword, mode, cs));
         }
         renderProducts(filtered);
-        const clearBtn = document.getElementById('clearSearchBtn');
-        if (keyword) clearBtn.classList.remove('hidden');
-        else clearBtn.classList.add('hidden');
+        clearBtn.classList.toggle('hidden', !keyword);
     }
 
+    // ---------- Auto-open (set by other pages via sessionStorage) ----------
     function autoOpenBatches() {
         if (sessionStorage.getItem('autoOpenBatches') !== 'true') return;
-        const productName = sessionStorage.getItem('autoOpenProduct');
-        const highlightBatchId = sessionStorage.getItem('autoHighlightBatch');
+        const productName = (sessionStorage.getItem('autoOpenProduct') || '').trim().toLowerCase();
+        const highlightId = parseInt(sessionStorage.getItem('autoHighlightBatch'), 10);
+        sessionStorage.removeItem('autoOpenBatches');
+        sessionStorage.removeItem('autoOpenProduct');
+        sessionStorage.removeItem('autoHighlightBatch');
         if (!productName) return;
-        setTimeout(() => {
-            const products = document.querySelectorAll('#productsList .bg-white');
-            for (const product of products) {
-                const nameEl = product.querySelector('h3');
-                if (nameEl && nameEl.textContent.trim().startsWith(productName)) {
-                    const viewBtn = product.querySelector('button.bg-\\[\\#2E7D32\\]') || product.querySelector('button');
-                    if (viewBtn) viewBtn.click();
-                    if (highlightBatchId) {
-                        setTimeout(() => {
-                            expandGroupContainingBatch(parseInt(highlightBatchId, 10));
-                            document.querySelectorAll('#batchList [data-batch-id]').forEach(row => {
-                                if (String(row.dataset.batchId) === String(highlightBatchId)) {
-                                    row.classList.add('batch-highlight');
-                                    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                    setTimeout(() => row.classList.remove('batch-highlight'), 4000);
-                                }
-                            });
-                        }, 400);
-                    }
-                    break;
-                }
-            }
-            sessionStorage.removeItem('autoOpenBatches');
-            sessionStorage.removeItem('autoOpenProduct');
-            sessionStorage.removeItem('autoHighlightBatch');
-        }, 800);
-    }
-    window.triggerAutoOpenInline = function() { autoOpenBatches(); };
 
-    document.addEventListener('DOMContentLoaded', function() {
+        const product = currentProducts.find(p => {
+            const full = `${p.name || ''} (${p.brand || ''})`.toLowerCase();
+            return full.startsWith(productName) || (p.name || '').toLowerCase() === productName;
+        });
+        if (!product) return;
+        viewBatches(product.product_id || product.id, product.name, product.batches || []);
+        if (!isNaN(highlightId)) highlightBatch(highlightId);
+    }
+    window.triggerAutoOpenInline = function () { autoOpenBatches(); };
+
+    function applyGroupLabels() {
         const badge = document.getElementById('productsGroupBadge');
         if (badge) badge.textContent = GROUP_BADGE;
-
         const subtitle = document.getElementById('productsHeaderSubtitle');
         if (subtitle) subtitle.textContent = `Manage your ${GROUP_LABEL} products and batches`;
-
-        const offBanner = document.getElementById('offlineBanner');
-        if (offBanner) offBanner.textContent = `⚠️ You are offline – showing cached ${GROUP_LABEL} products. Deletions will be saved and applied when you reconnect.`;
-
         const delTitle = document.getElementById('deleteProductModalTitle');
         if (delTitle) delTitle.textContent = `Delete ${GROUP_LABEL} Product`;
+    }
 
+    // Close top-most modal on Escape
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        for (const id of ['deleteBatchesModal', 'claimModal', 'deleteProductModal', 'batchModal']) {
+            const el = document.getElementById(id);
+            if (el && !el.classList.contains('hidden')) { el.classList.add('hidden'); if (id === 'deleteBatchesModal') batchesPendingDelete = []; break; }
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+        applyGroupLabels();
         loadProducts();
         if (typeof updatePendingBadge === 'function') updatePendingBadge();
 
-        document.getElementById('searchInput').addEventListener('input', applyAdvancedSearch);
-        document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyAdvancedSearch(); });
-        document.getElementById('clearSearchBtn').addEventListener('click', function() {
-            document.getElementById('searchInput').value = '';
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', () => applyAdvancedSearch(false));
+        searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyAdvancedSearch(true); });
+        document.getElementById('clearSearchBtn').addEventListener('click', function () {
+            searchInput.value = '';
             this.classList.add('hidden');
-            applyAdvancedSearch();
+            applyAdvancedSearch(false);
         });
-        document.getElementById('advancedToggle').addEventListener('click', function() {
+        document.getElementById('advancedToggle').addEventListener('click', () => {
             document.getElementById('advancedSearch').classList.toggle('hidden');
         });
-        document.getElementById('applyAdvancedSearch').addEventListener('click', applyAdvancedSearch);
+        document.getElementById('applyAdvancedSearch').addEventListener('click', () => applyAdvancedSearch(true));
+        ['searchMode', 'searchField', 'caseSensitive'].forEach(id =>
+            document.getElementById(id).addEventListener('change', () => applyAdvancedSearch(false)));
+
         document.getElementById('deleteKeepBtn').addEventListener('click', () => deleteProduct('keep'));
         document.getElementById('deleteCleanBtn').addEventListener('click', () => deleteProduct('clean'));
+        document.getElementById('deleteBatchesKeepBtn').addEventListener('click', () => performBatchDeletion('keep'));
+        document.getElementById('deleteBatchesCleanBtn').addEventListener('click', () => performBatchDeletion('clean'));
     });
 
-    window.addEventListener('online', () => loadProducts(true));
+    window.addEventListener('online', () => loadProducts());
 
-    // Expose for inline onclick
+    // Expose for inline onclick handlers
+    window.loadProducts = loadProducts;
     window.viewBatchesWithData = viewBatchesWithData;
     window.viewBatches = viewBatches;
     window.closeBatchModal = closeBatchModal;
     window.selectAllBatches = selectAllBatches;
     window.deselectAllBatches = deselectAllBatches;
     window.deleteSelectedBatches = deleteSelectedBatches;
+    window.closeDeleteBatchesModal = closeDeleteBatchesModal;
     window.confirmDeleteProduct = confirmDeleteProduct;
     window.closeDeleteProductModal = closeDeleteProductModal;
     window.navigateToPurchase = navigateToPurchase;

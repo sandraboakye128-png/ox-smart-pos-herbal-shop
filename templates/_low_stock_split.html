@@ -7,13 +7,18 @@
 -->
 <div id="lowStockSplitRoot"
      data-category="{{ low_stock_category or 'all' }}"
-     class="bg-white rounded-xl shadow-md p-4 mb-4">
-    <div class="flex items-center justify-between mb-3">
-        <h2 class="text-base md:text-xl font-semibold">⚠️ Low Stock & Out of Stock</h2>
-        <span class="text-xs text-gray-400" id="lowStockSplitSubtitle">Loading…</span>
+     class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 h-full flex flex-col transition-shadow hover:shadow-md">
+    
+    <div class="flex items-center justify-between mb-5 border-b border-gray-100 pb-3 flex-shrink-0">
+        <h2 class="text-lg font-extrabold text-[#1B5E20] flex items-center gap-2">
+            <i class="fas fa-exclamation-triangle text-[#F1C40F]"></i> Low Stock & Out of Stock
+        </h2>
+        <span class="text-[10px] font-bold text-gray-500 bg-gray-50 px-2 py-1 rounded-md border border-gray-200 uppercase tracking-wider" id="lowStockSplitSubtitle">Loading…</span>
     </div>
-    <div id="lowStockSplitBody">
-        <div class="text-center text-gray-400 py-6 text-sm">Loading…</div>
+    
+    <!-- This body is now flex-1 and overflow-y-auto so it scrolls internally -->
+    <div id="lowStockSplitBody" class="flex-1 overflow-y-auto pr-1">
+        <div class="text-center text-gray-400 py-6 text-sm font-medium animate-pulse">Loading…</div>
     </div>
 </div>
 

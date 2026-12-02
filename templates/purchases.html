@@ -1,342 +1,451 @@
 {% extends "base.html" %}
 
 {% block content %}
+<div id="purchasesPage">
+
 <!-- Offline banner -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded hidden">
-    ⚠️ You are offline – showing cached purchases. New purchases will be saved and synced when you reconnect.
+<div id="offlineBanner" class="pc-banner pc-banner-red hidden">
+    <i class="fas fa-wifi"></i> <strong>You are offline</strong> – showing cached purchases. New purchases will be saved and synced when you reconnect.
 </div>
 
-<!-- Force Refresh / Clear Cache Banner -->
-<div class="bg-white rounded-xl shadow-md p-4 mb-4 border border-[#E8F5E9]">
-    <div class="flex items-center justify-between flex-wrap gap-2">
-        <div>
-            <span class="text-sm text-gray-500">💡 Having issues loading data?</span>
+<!-- Header -->
+<div class="pc-card pc-header">
+    <div>
+        <div class="pc-row" style="flex-wrap:wrap">
+            <h2 class="pc-title"><i class="fas fa-truck-loading"></i> Purchases</h2>
+            <span class="pc-badge" id="headerGroupBadge">Others</span>
         </div>
-        <div class="flex gap-2 flex-wrap">
-            <button onclick="forceRefresh()" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition">
-                🔄 Force Refresh
-            </button>
-            <button onclick="clearAllLocalData()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition">
-                🗑️ Clear All Data
-            </button>
-        </div>
+        <p class="pc-sub" id="headerSubtitle">Record stock coming in and manage your batches</p>
+    </div>
+    <div class="pc-header-actions">
+        <span class="pc-hint">💡 Having issues loading data?</span>
+        <button type="button" onclick="forceRefresh()" class="pc-btn pc-btn-primary pc-btn-sm"><i class="fas fa-sync-alt"></i> <span>Force Refresh</span></button>
+        <button type="button" onclick="clearAllLocalData()" class="pc-btn pc-btn-danger-outline pc-btn-sm"><i class="fas fa-trash-alt"></i> <span>Clear All Data</span></button>
     </div>
 </div>
 
 <!-- ADD / EDIT FORM -->
-<div class="bg-white rounded-xl shadow-md p-6 mb-6 border border-[#E8F5E9]">
-    <div class="flex items-center gap-2 mb-4">
-        <h2 class="text-xl font-bold text-[#1B5E20]" id="formTitle">➕ Add Purchase</h2>
-        <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded" id="formGroupBadge">Others</span>
+<div class="pc-card" id="formCard">
+    <div class="pc-row" style="flex-wrap:wrap;margin-bottom:.9rem">
+        <h2 class="pc-form-title" id="formTitle">➕ Add Purchase</h2>
+        <span class="pc-badge" id="formGroupBadge">Others</span>
     </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-8 gap-3">
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Product Name</label>
-            <input type="text" id="name" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none" autocomplete="off">
-            <div id="nameSuggestions" class="absolute z-10 bg-white border rounded-lg shadow-lg hidden max-h-60 overflow-y-auto w-full"></div>
+    <div class="pc-form-grid">
+        <div class="pc-field">
+            <label class="pc-label" for="name">Product Name</label>
+            <input type="text" id="name" class="pc-input" autocomplete="off">
+            <div id="nameSuggestions" class="pc-suggest hidden"></div>
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Brand</label>
-            <input type="text" id="brand" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none" autocomplete="off">
-            <div id="brandSuggestions" class="absolute z-10 bg-white border rounded-lg shadow-lg hidden max-h-60 overflow-y-auto w-full"></div>
+        <div class="pc-field">
+            <label class="pc-label" for="brand">Brand</label>
+            <input type="text" id="brand" class="pc-input" autocomplete="off">
+            <div id="brandSuggestions" class="pc-suggest hidden"></div>
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Category</label>
-            <input type="text" id="category" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none" autocomplete="off">
-            <div id="categorySuggestions" class="absolute z-10 bg-white border rounded-lg shadow-lg hidden max-h-60 overflow-y-auto w-full"></div>
+        <div class="pc-field">
+            <label class="pc-label" for="category">Category</label>
+            <input type="text" id="category" class="pc-input" autocomplete="off">
+            <div id="categorySuggestions" class="pc-suggest hidden"></div>
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Quantity</label>
-            <input type="number" id="quantity" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+        <div class="pc-field">
+            <label class="pc-label" for="quantity">Quantity</label>
+            <input type="number" id="quantity" min="0" class="pc-input">
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Cost Price (₵)</label>
-            <input type="number" step="0.01" id="cost_price" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+        <div class="pc-field">
+            <label class="pc-label" for="cost_price">Cost Price (₵)</label>
+            <input type="number" step="0.01" min="0" id="cost_price" class="pc-input">
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Discount (₵)</label>
-            <input type="number" step="0.01" id="discount" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+        <div class="pc-field">
+            <label class="pc-label" for="discount">Discount (₵)</label>
+            <input type="number" step="0.01" min="0" id="discount" class="pc-input">
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Selling Price (₵)</label>
-            <input type="number" step="0.01" id="selling_price" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
+        <div class="pc-field">
+            <label class="pc-label" for="selling_price">Selling Price (₵)</label>
+            <input type="number" step="0.01" min="0" id="selling_price" class="pc-input">
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Source</label>
-            <input type="text" id="source" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none" placeholder="e.g. Supplier" autocomplete="off">
-            <div id="sourceSuggestions" class="absolute z-10 bg-white border rounded-lg shadow-lg hidden"></div>
+        <div class="pc-field">
+            <label class="pc-label" for="source">Source</label>
+            <input type="text" id="source" class="pc-input" placeholder="e.g. Supplier" autocomplete="off">
+            <div id="sourceSuggestions" class="pc-suggest hidden"></div>
         </div>
     </div>
-    <div class="mt-4 flex gap-3">
-        <button id="submitBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-6 py-2 rounded-lg font-medium transition">➕ Add Purchase</button>
-        <button id="cancelBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-6 py-2 rounded-lg hidden transition">Cancel Edit</button>
+    <div class="pc-row" style="margin-top:1rem;flex-wrap:wrap">
+        <button type="button" id="submitBtn" class="pc-btn pc-btn-primary pc-btn-lg">➕ Add Purchase</button>
+        <button type="button" id="cancelBtn" class="pc-btn pc-btn-gray pc-btn-lg hidden">Cancel Edit</button>
     </div>
 </div>
 
-<!-- SEARCH & FILTER BAR -->
-<div class="bg-white rounded-xl shadow-md p-4 mb-6 flex flex-wrap gap-4 items-end border border-[#E8F5E9]">
-    <div class="flex-1 min-w-[200px]">
-        <label class="block text-sm font-medium text-gray-700">Search (name/brand/category/source/batch #)</label>
-        <input type="text" id="searchInput" placeholder="🔍 Type to filter or enter batch # (e.g. #94)..." class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] focus:ring-1 focus:ring-[#2E7D32] outline-none">
-        <div class="text-xs text-gray-400 mt-1">
-            💡 Tip: Search by batch number (e.g., <span class="font-mono bg-gray-100 px-1 rounded">#94</span> or <span class="font-mono bg-gray-100 px-1 rounded">94</span>)
+<!-- SEARCH & FILTER -->
+<div class="pc-card">
+    <div class="pc-filter-grid">
+        <div class="pc-filter-search">
+            <label class="pc-label" for="searchInput">Search (name / brand / category / source / batch #)</label>
+            <input type="text" id="searchInput" class="pc-input" autocomplete="off" placeholder="🔍 Type to filter, or a batch # (e.g. #94)...">
+            <div class="pc-hint" style="margin-top:.3rem">💡 Tip: search by batch number (e.g. <code>#94</code> or <code>94</code>)</div>
         </div>
-    </div>
-    <div>
-        <label class="block text-sm font-medium text-gray-700">From Date</label>
-        <input type="date" id="fromDate" class="border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] outline-none">
-    </div>
-    <div>
-        <label class="block text-sm font-medium text-gray-700">To Date</label>
-        <input type="date" id="toDate" class="border border-gray-300 rounded-lg px-3 py-2 focus:border-[#2E7D32] outline-none">
-    </div>
-    <div>
-        <label class="block text-sm font-medium text-gray-700">Date Type</label>
-        <select id="dateType" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
-            <option value="original">Original Purchase Date</option>
-            <option value="updated">Last Update Date</option>
-        </select>
-    </div>
-    <div class="flex items-center gap-2">
-        <input type="checkbox" id="showUpdatedOnly" class="h-4 w-4 text-[#2E7D32] rounded focus:ring-[#2E7D32]">
-        <label for="showUpdatedOnly" class="text-sm text-gray-700 whitespace-nowrap">Show only updated</label>
-    </div>
-    <button id="filterBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 rounded-lg font-medium transition">🔍 Filter</button>
-    <button id="clearFilterBtn" class="bg-gray-400 hover:bg-gray-500 text-white px-5 py-2 rounded-lg transition">✕ Clear</button>
-    <button id="pdfBtn" class="bg-[#1B5E20] hover:bg-[#0D2B1D] text-white px-5 py-2 rounded-lg font-medium transition">🧾 PDF Report</button>
-    <button id="viewPendingBtn" class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2 rounded-lg flex items-center gap-2 font-medium transition">
-        <span>⏳ Pending</span>
-        <span id="pendingCount" class="bg-red-500 text-white text-xs rounded-full px-2 py-0.5 hidden">0</span>
-    </button>
-</div>
-
-<!-- Advanced Search Options -->
-<div id="advancedSearch" class="bg-white rounded-xl shadow-md p-4 mb-6 hidden border border-[#E8F5E9]">
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
-            <label class="block text-sm font-medium text-gray-700">Search Mode</label>
-            <select id="searchMode" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
-                <option value="contains">Contains (Partial Match)</option>
-                <option value="exact">Exact Match</option>
-                <option value="starts">Starts With</option>
-                <option value="ends">Ends With</option>
-                <option value="words">All Words (AND)</option>
+            <label class="pc-label" for="fromDate">From Date</label>
+            <input type="date" id="fromDate" class="pc-input">
+        </div>
+        <div>
+            <label class="pc-label" for="toDate">To Date</label>
+            <input type="date" id="toDate" class="pc-input">
+        </div>
+        <div>
+            <label class="pc-label" for="dateType">Date Type</label>
+            <select id="dateType" class="pc-input">
+                <option value="original">Original Purchase Date</option>
+                <option value="updated">Last Update Date</option>
             </select>
         </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Search In</label>
-            <select id="searchField" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
-                <option value="all">All Fields</option>
-                <option value="name">Product Name</option>
-                <option value="brand">Brand</option>
-                <option value="category">Category</option>
-                <option value="source">Source</option>
-            </select>
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700">Case Sensitive</label>
-            <select id="caseSensitive" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:border-[#2E7D32] outline-none">
-                <option value="false">No</option>
-                <option value="true">Yes</option>
-            </select>
-        </div>
-        <div class="flex items-end">
-            <button id="applyAdvancedSearch" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm w-full font-medium transition">
-                🔍 Apply
-            </button>
-        </div>
+        <label class="pc-check" for="showUpdatedOnly">
+            <input type="checkbox" id="showUpdatedOnly"> <span>Show only updated</span>
+        </label>
     </div>
-    <div class="mt-2 text-xs text-gray-500">
-        💡 Tip: Use "All Words" mode to search for multiple terms (e.g., "bark root" finds products with both words)
+    <div class="pc-row" style="margin-top:.9rem;flex-wrap:wrap">
+        <button type="button" id="filterBtn" class="pc-btn pc-btn-primary pc-btn-sm"><i class="fas fa-filter"></i> <span>Filter</span></button>
+        <button type="button" id="clearFilterBtn" class="pc-btn pc-btn-gray pc-btn-sm"><span>✕ Clear</span></button>
+        <button type="button" id="pdfBtn" class="pc-btn pc-btn-dark pc-btn-sm"><i class="fas fa-file-pdf"></i> <span>PDF Report</span></button>
+        <button type="button" id="viewPendingBtn" class="pc-btn pc-btn-amber pc-btn-sm"><i class="fas fa-hourglass-half"></i> <span>Pending</span> <span id="pendingCount" class="pc-count-dot hidden">0</span></button>
+        <button type="button" id="advancedToggle" class="pc-btn pc-btn-soft pc-btn-sm"><i class="fas fa-sliders-h"></i> <span>Advanced Search</span></button>
+        <button type="button" id="clearSearchBtn" class="pc-btn pc-btn-danger pc-btn-sm hidden"><span>✕ Clear Search</span></button>
     </div>
-</div>
 
-<!-- Advanced Search Toggle -->
-<div class="mb-4">
-    <button id="advancedToggle" class="bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#1B5E20] px-4 py-2 rounded-lg text-sm font-medium transition">
-        ⚙️ Advanced Search
-    </button>
-    <button id="clearSearchBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm ml-2 hidden transition">
-        ✕ Clear Search
-    </button>
-</div>
-
-<!-- PURCHASES LIST (scrollable) -->
-<div class="bg-white rounded-xl shadow-md p-4 border border-[#E8F5E9]" style="margin-bottom: 120px;">
-    <div id="purchasesList" class="max-h-[500px] overflow-y-auto space-y-3">
-        <div class="flex flex-col items-center justify-center py-12">
-            <div class="loading-spinner"></div>
-            <p class="mt-4 text-gray-500 text-sm">Loading purchases…</p>
-        </div>
-    </div>
-</div>
-
-<!-- ============================================================ -->
-<!-- COLLAPSIBLE SUMMARY                                          -->
-<!-- ============================================================ -->
-<div id="summary" class="fixed bottom-0 left-0 right-0 z-50 bg-[#0D2B1D] rounded-none md:rounded-t-xl shadow-lg" style="border-top: 2px solid #1A3F2B;">
-    <div id="summaryToggle" class="flex items-center justify-between px-3 py-1.5 cursor-pointer hover:bg-[#1A3F2B] transition-colors select-none">
-        <span class="text-[#A5D6A7] text-xs font-medium flex items-center gap-1.5">
-            <span>📊</span> Inventory Summary
-            <span id="summaryStatusBadge" class="text-[10px] text-[#6B7280] ml-1"></span>
-        </span>
-        <button id="summaryArrowBtn" class="text-[#A5D6A7] hover:text-white transition-transform duration-300 focus:outline-none" title="Toggle summary">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" id="summaryArrowIcon">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-            </svg>
-        </button>
-    </div>
-    <div id="summaryContent" class="p-3 md:p-4 text-[#A5D6A7] text-center font-bold text-xs md:text-sm overflow-y-auto" style="border-top: 1px solid #1A3F2B; max-height: 220px;">
-        <div class="flex items-center justify-center gap-2 text-[#A5D6A7]">
-            <span class="loading-spinner-sm"></span>
-            <span>Loading summary…</span>
-        </div>
-    </div>
-</div>
-
-<!-- ============================================================ -->
-<!-- PENDING PURCHASES MODAL                                      -->
-<!-- ============================================================ -->
-<div id="pendingModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-        <div class="flex-shrink-0 p-4 border-b flex justify-between items-center bg-white rounded-t-xl">
-            <h3 class="text-xl font-bold text-[#1B5E20]">⏳ Pending Purchases</h3>
-            <button onclick="closePendingModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-        </div>
-        <div id="pendingList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-        <div class="flex-shrink-0 p-4 border-t flex justify-between bg-white rounded-b-xl">
+    <div id="advancedSearch" class="pc-advanced hidden">
+        <div class="pc-adv-grid">
             <div>
-                <button onclick="syncAllPending()" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-4 py-2 rounded transition font-medium">🔄 Sync All</button>
-                <button onclick="clearAllPending()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded ml-2 transition">🗑️ Clear All</button>
+                <label class="pc-label" for="searchMode">Search Mode</label>
+                <select id="searchMode" class="pc-input">
+                    <option value="contains">Contains (Partial Match)</option>
+                    <option value="exact">Exact Match</option>
+                    <option value="starts">Starts With</option>
+                    <option value="ends">Ends With</option>
+                    <option value="words">All Words (AND)</option>
+                </select>
             </div>
-            <button onclick="closePendingModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded transition">Close</button>
-        </div>
-    </div>
-</div>
-
-<!-- ============================================================ -->
-<!-- PURCHASE HISTORY MODAL                                       -->
-<!-- ============================================================ -->
-<div id="historyModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
-        <div class="flex-shrink-0 p-4 border-b flex justify-between items-center bg-white">
-            <h3 class="text-xl font-bold text-[#1B5E20]" id="historyModalTitle">📋 Batch History</h3>
-            <button onclick="closeHistoryModal()" class="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
-        </div>
-        <div id="historyContent" class="flex-1 overflow-y-auto overflow-x-auto p-4 space-y-4 min-h-0"></div>
-        <div class="flex-shrink-0 p-4 border-t text-right bg-white rounded-b-xl">
-            <button onclick="closeHistoryModal()" class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded text-sm transition">Close</button>
-        </div>
-    </div>
-</div>
-
-<!-- ============================================================ -->
-<!-- UPDATE MODE CONFIRM MODAL                                    -->
-<!-- ============================================================ -->
-<div id="updateModeModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-60 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-        <h3 class="text-xl font-bold mb-2 text-[#1B5E20]">🔄 Update Mode</h3>
-        <p class="text-gray-600 text-sm mb-4">You are changing the price or identity of this batch. How would you like to proceed?</p>
-        <button id="updateModeUpdateBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded mb-2 text-sm font-medium transition">
-            ✏️ Update this batch (keep same batch ID)
-        </button>
-        <p class="text-xs text-gray-500 mb-3">✓ Existing sales history stays linked to this batch<br>✓ Batch ID remains the same</p>
-        <button id="updateModeCreateBtn" class="w-full bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded mb-2 text-sm font-medium transition">
-            ➕ Create new batch (with new values)
-        </button>
-        <p class="text-xs text-gray-500 mb-3">✓ Old batch is preserved with original data<br>✓ A new batch ID is created for the new values</p>
-        <button id="updateModeCancelBtn" class="w-full bg-gray-400 hover:bg-gray-500 text-white py-2 rounded text-sm transition">Cancel</button>
-    </div>
-</div>
-
-<!-- ============================================================ -->
-<!-- CREATE NEW BATCH OPTIONS MODAL                               -->
-<!-- ============================================================ -->
-<div id="createBatchModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-70 flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-        <h3 class="text-xl font-bold mb-2 text-[#1B5E20]">📦 Create New Batch</h3>
-        <p class="text-gray-600 text-sm mb-4">
-            You are creating a new batch with the updated data. How would you like to handle sold items?
-        </p>
-        <div class="mb-4">
-            <label class="flex items-start gap-2 cursor-pointer">
-                <input type="checkbox" id="keepSoldWithOld" checked class="mt-1 h-4 w-4 text-[#2E7D32] rounded focus:ring-[#2E7D32]">
-                <span class="text-sm text-gray-700">
-                    <span class="font-medium">Keep sold items with original batch</span><br>
-                    <span class="text-xs text-gray-500">New batch will contain only unsold stock (remaining quantity).</span>
-                </span>
-            </label>
-            <div class="mt-2 text-xs text-gray-400 border-t pt-2">
-                <span class="font-medium">If unchecked:</span> New batch will have the full new quantity (fresh stock), and the original batch will be depleted.
+            <div>
+                <label class="pc-label" for="searchField">Search In</label>
+                <select id="searchField" class="pc-input">
+                    <option value="all">All Fields</option>
+                    <option value="name">Product Name</option>
+                    <option value="brand">Brand</option>
+                    <option value="category">Category</option>
+                    <option value="source">Source</option>
+                </select>
+            </div>
+            <div>
+                <label class="pc-label" for="caseSensitive">Case Sensitive</label>
+                <select id="caseSensitive" class="pc-input">
+                    <option value="false">No</option>
+                    <option value="true">Yes</option>
+                </select>
+            </div>
+            <div style="display:flex;align-items:flex-end">
+                <button type="button" id="applyAdvancedSearch" class="pc-btn pc-btn-primary pc-btn-block"><i class="fas fa-search"></i> <span>Apply</span></button>
             </div>
         </div>
-        <div class="flex gap-2">
-            <button id="createBatchProceedBtn" class="flex-1 bg-[#2E7D32] hover:bg-[#1B5E20] text-white py-2 rounded text-sm font-medium transition">
-                ✅ Proceed
-            </button>
-            <button id="createBatchCancelBtn" class="flex-1 bg-gray-400 hover:bg-gray-500 text-white py-2 rounded text-sm transition">
-                Cancel
-            </button>
+        <div class="pc-hint" style="margin-top:.5rem">💡 "All Words" mode finds purchases containing every term (e.g. "bark root").</div>
+    </div>
+</div>
+
+<!-- PURCHASES LIST -->
+<div class="pc-card pc-list-card">
+    <div id="purchasesList" class="pc-list">
+        <div class="pc-center"><div class="loading-spinner"></div><p class="pc-muted" style="margin-top:1rem">Loading purchases…</p></div>
+    </div>
+</div>
+
+<div class="pc-bottom-spacer"></div>
+
+<!-- COLLAPSIBLE SUMMARY (fixed bar) -->
+<div id="summary" class="pc-summary">
+    <div id="summaryToggle" class="pc-summary-head">
+        <span class="pc-summary-title">📊 Inventory Summary <span id="summaryStatusBadge" class="pc-summary-badge"></span></span>
+        <button type="button" id="summaryArrowBtn" class="pc-summary-arrow" title="Toggle summary" aria-label="Toggle summary">
+            <svg id="summaryArrowIcon" width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+    </div>
+    <div id="summaryContent" class="pc-summary-body">
+        <div class="pc-summary-loading"><span class="loading-spinner-sm"></span> Loading summary…</div>
+    </div>
+</div>
+
+<!-- PENDING MODAL -->
+<div id="pendingModal" class="pc-modal hidden">
+    <div class="pc-modal-box pc-modal-wide">
+        <div class="pc-modal-head">
+            <h3 class="pc-modal-title">⏳ Pending Purchases</h3>
+            <button type="button" onclick="closePendingModal()" class="pc-x" aria-label="Close">&times;</button>
+        </div>
+        <div id="pendingList" class="pc-modal-body"></div>
+        <div class="pc-modal-foot">
+            <div class="pc-row">
+                <button type="button" onclick="syncAllPending()" class="pc-btn pc-btn-primary pc-btn-sm"><i class="fas fa-sync-alt"></i> <span>Sync All</span></button>
+                <button type="button" onclick="clearAllPending()" class="pc-btn pc-btn-danger pc-btn-sm"><i class="fas fa-trash-alt"></i> <span>Clear All</span></button>
+            </div>
+            <button type="button" onclick="closePendingModal()" class="pc-btn pc-btn-gray pc-btn-sm">Close</button>
         </div>
     </div>
 </div>
+
+<!-- HISTORY MODAL -->
+<div id="historyModal" class="pc-modal hidden">
+    <div class="pc-modal-box pc-modal-wide">
+        <div class="pc-modal-head">
+            <h3 class="pc-modal-title" id="historyModalTitle">📋 Batch History</h3>
+            <button type="button" onclick="closeHistoryModal()" class="pc-x" aria-label="Close">&times;</button>
+        </div>
+        <div id="historyContent" class="pc-modal-body"></div>
+        <div class="pc-modal-foot" style="justify-content:flex-end">
+            <button type="button" onclick="closeHistoryModal()" class="pc-btn pc-btn-gray pc-btn-sm">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- UPDATE MODE MODAL -->
+<div id="updateModeModal" class="pc-modal hidden" style="z-index:65">
+    <div class="pc-modal-box pc-modal-narrow" style="padding:1.5rem">
+        <h3 class="pc-modal-title">🔄 Update Mode</h3>
+        <p class="pc-muted" style="margin:.4rem 0 1rem">You are changing the price or identity of this batch. How would you like to proceed?</p>
+
+        <button type="button" id="updateModeUpdateBtn" class="pc-btn pc-btn-primary pc-btn-lg pc-btn-block">✏️ Update this batch (keep same batch ID)</button>
+        <p class="pc-note">✓ Existing sales history stays linked to this batch<br>✓ Batch ID remains the same</p>
+
+        <button type="button" id="updateModeCreateBtn" class="pc-btn pc-btn-dark pc-btn-lg pc-btn-block">➕ Create new batch (with new values)</button>
+        <p class="pc-note">✓ Old batch is preserved with original data<br>✓ A new batch ID is created for the new values</p>
+
+        <button type="button" id="updateModeCancelBtn" class="pc-btn pc-btn-gray pc-btn-lg pc-btn-block">Cancel</button>
+    </div>
+</div>
+
+<!-- CREATE NEW BATCH MODAL -->
+<div id="createBatchModal" class="pc-modal hidden" style="z-index:70">
+    <div class="pc-modal-box pc-modal-narrow" style="padding:1.5rem">
+        <h3 class="pc-modal-title">📦 Create New Batch</h3>
+        <p class="pc-muted" style="margin:.4rem 0 1rem">You are creating a new batch with the updated data. How would you like to handle sold items?</p>
+        <label class="pc-check pc-check-box" for="keepSoldWithOld">
+            <input type="checkbox" id="keepSoldWithOld" checked>
+            <span><strong>Keep sold items with original batch</strong><br><span class="pc-hint">New batch will contain only unsold stock (remaining quantity).</span></span>
+        </label>
+        <p class="pc-hint" style="margin:.6rem 0 1rem"><strong>If unchecked:</strong> the new batch gets the full new quantity (fresh stock), and the original batch is depleted.</p>
+        <div class="pc-row">
+            <button type="button" id="createBatchProceedBtn" class="pc-btn pc-btn-primary pc-btn-lg" style="flex:1">✅ Proceed</button>
+            <button type="button" id="createBatchCancelBtn" class="pc-btn pc-btn-gray pc-btn-lg" style="flex:1">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div id="pcToast" class="pc-toast hidden"></div>
+
+</div><!-- /#purchasesPage -->
 
 <style>
-    .main-content { padding-bottom: 160px !important; }
-    @media (max-width: 768px) { .main-content { padding-bottom: 200px !important; } }
-
-    #summaryContent {
-        transition: max-height 0.3s ease, padding 0.3s ease, opacity 0.25s ease;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
+    /* =========================================================
+       PURCHASES PAGE — self-contained, theme-aware styles.
+       Reads your style.css variables so light/dark both work and
+       never depends on Tailwind arbitrary-value classes.
+       ========================================================= */
+    #purchasesPage {
+        --pc-g1:#1B5E20; --pc-g2:#2E7D32;
+        --pc-surface:var(--bg-card,#fff);
+        --pc-text:var(--text-primary,#1E293B);
+        --pc-muted:var(--text-secondary,#4B5563);
+        --pc-border:var(--border-color,#e5e7eb);
+        --pc-title:#1B5E20;
+        --pc-tint:#E8F5E9; --pc-tint2:#C8E6C9;
+        --pc-soft:#f8fafc;
+        --pc-red:#dc2626; --pc-red-bg:#fef2f2; --pc-red-bd:#fecaca;
+        --pc-ok:#16a34a;  --pc-ok-bg:#ecfdf5;
+        --pc-amber:#b45309; --pc-amber-bg:#fffbeb; --pc-amber-bd:#fcd34d;
+        color:var(--pc-text);
     }
-    #summaryContent.collapsed {
-        max-height: 0 !important;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        opacity: 0;
-        border-top: none !important;
-        overflow: hidden !important;
+    body.dark-theme #purchasesPage {
+        --pc-title:#A5D6A7; --pc-tint:#1A3F2B; --pc-tint2:#2E7D32; --pc-soft:#0a1f14;
+        --pc-red:#fca5a5; --pc-red-bg:#2a1414; --pc-red-bd:#7f1d1d;
+        --pc-ok:#6ee7b7; --pc-ok-bg:#0d2818;
+        --pc-amber:#fcd34d; --pc-amber-bg:#2a1e0a; --pc-amber-bd:#78350f;
+    }
+    #purchasesPage * { box-sizing:border-box; }
+    #purchasesPage .hidden { display:none !important; }
+    #purchasesPage code { font-family:monospace; background:var(--pc-soft); border:1px solid var(--pc-border); padding:0 .3rem; border-radius:.3rem; }
+
+    /* layout primitives */
+    #purchasesPage .pc-row { display:flex; align-items:center; gap:.6rem; }
+    #purchasesPage .pc-card { background:var(--pc-surface); border:1px solid var(--pc-border); border-radius:1rem; box-shadow:0 1px 3px rgba(0,0,0,.07); padding:1.1rem 1.25rem; margin-bottom:1rem; transition:box-shadow .3s, border-color .3s; }
+    #purchasesPage .pc-card.flash { border-color:var(--pc-g2); box-shadow:0 0 0 3px rgba(46,125,50,.35); }
+    #purchasesPage .pc-header { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+    #purchasesPage .pc-header-actions { display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; }
+    #purchasesPage .pc-title { font-size:1.5rem; font-weight:800; color:var(--pc-title) !important; margin:0; display:flex; align-items:center; gap:.5rem; }
+    #purchasesPage .pc-form-title { font-size:1.2rem; font-weight:800; color:var(--pc-title) !important; margin:0; }
+    #purchasesPage .pc-sub { color:var(--pc-muted); margin:.3rem 0 0; font-size:.9rem; }
+    #purchasesPage .pc-hint { color:var(--pc-muted); font-size:.75rem; }
+    #purchasesPage .pc-muted { color:var(--pc-muted); font-size:.9rem; }
+    #purchasesPage .pc-badge { background:var(--pc-tint); color:var(--pc-title); border:1px solid var(--pc-tint2); font-size:.75rem; font-weight:700; padding:.2rem .65rem; border-radius:.5rem; }
+    #purchasesPage .pc-center { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3rem 1rem; text-align:center; }
+    #purchasesPage .pc-label { display:block; font-size:.75rem; font-weight:700; color:var(--pc-muted); margin-bottom:.25rem; }
+    #purchasesPage .pc-empty { text-align:center; color:var(--pc-muted); padding:2.5rem 1rem; }
+    #purchasesPage .pc-bottom-spacer { height:190px; }
+    @media (max-width:768px){ #purchasesPage .pc-bottom-spacer { height:230px; } }
+
+    /* banners */
+    #purchasesPage .pc-banner { margin-bottom:1rem; padding:.75rem 1rem; border-radius:.75rem; border:1px solid; }
+    #purchasesPage .pc-banner-red { background:var(--pc-red-bg); border-color:var(--pc-red-bd); color:var(--pc-red); }
+
+    /* inputs */
+    #purchasesPage .pc-input { width:100%; border:1px solid var(--input-border,#d1d5db); border-radius:.75rem; padding:.6rem .9rem; font-size:.9rem; outline:none; transition:all .15s; }
+    #purchasesPage .pc-input:focus { border-color:var(--pc-g2); box-shadow:0 0 0 3px rgba(46,125,50,.2); }
+    #purchasesPage .pc-field { position:relative; min-width:0; }
+    #purchasesPage .pc-form-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; }
+    @media (max-width:1024px){ #purchasesPage .pc-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:520px){ #purchasesPage .pc-form-grid { grid-template-columns:1fr; } }
+    #purchasesPage .pc-filter-grid { display:grid; grid-template-columns:minmax(220px,2fr) repeat(3,minmax(140px,1fr)) auto; gap:.8rem; align-items:start; }
+    #purchasesPage .pc-filter-search { min-width:0; }
+    @media (max-width:1100px){ #purchasesPage .pc-filter-grid { grid-template-columns:1fr 1fr; } #purchasesPage .pc-filter-search { grid-column:1/-1; } }
+    @media (max-width:520px){ #purchasesPage .pc-filter-grid { grid-template-columns:1fr; } }
+    #purchasesPage .pc-check { display:flex; align-items:center; gap:.5rem; font-size:.85rem; color:var(--pc-text); cursor:pointer; padding-top:1.35rem; white-space:nowrap; }
+    #purchasesPage .pc-check input { width:16px; height:16px; accent-color:#2E7D32; cursor:pointer; flex-shrink:0; }
+    #purchasesPage .pc-check-box { align-items:flex-start; padding:.8rem; border:1px solid var(--pc-border); border-radius:.75rem; background:var(--pc-soft); white-space:normal; }
+    #purchasesPage .pc-check-box input { margin-top:.2rem; }
+    #purchasesPage .pc-advanced { margin-top:.9rem; padding-top:.9rem; border-top:1px solid var(--pc-border); }
+    #purchasesPage .pc-adv-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:.8rem; }
+    @media (max-width:768px){ #purchasesPage .pc-adv-grid { grid-template-columns:1fr 1fr; } }
+    @media (max-width:480px){ #purchasesPage .pc-adv-grid { grid-template-columns:1fr; } }
+
+    /* suggestions dropdown */
+    #purchasesPage .pc-suggest { position:absolute; left:0; right:0; top:100%; margin-top:.2rem; z-index:30; max-height:15rem; overflow-y:auto; background:var(--pc-surface); border:1px solid var(--pc-border); border-radius:.75rem; box-shadow:0 10px 24px rgba(0,0,0,.18); }
+    #purchasesPage .pc-sug-item { padding:.5rem .8rem; cursor:pointer; border-bottom:1px solid var(--pc-border); font-size:.85rem; color:var(--pc-text); }
+    #purchasesPage .pc-sug-item:last-child { border-bottom:0; }
+    #purchasesPage .pc-sug-item:hover { background:var(--pc-tint); }
+    #purchasesPage .pc-sug-item small { display:block; color:var(--pc-muted); font-size:.72rem; }
+
+    /* buttons — explicit bg + colour so text is always visible */
+    #purchasesPage .pc-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; border:1px solid transparent; border-radius:.65rem; font-weight:700; cursor:pointer; line-height:1.15; text-decoration:none; transition:all .15s; white-space:nowrap; }
+    #purchasesPage .pc-btn:disabled { opacity:.55; cursor:not-allowed; }
+    #purchasesPage .pc-btn-xs { padding:.3rem .55rem; font-size:.72rem; border-radius:.45rem; }
+    #purchasesPage .pc-btn-sm { padding:.5rem .9rem; font-size:.8rem; }
+    #purchasesPage .pc-btn-lg { padding:.7rem 1.1rem; font-size:.9rem; }
+    #purchasesPage .pc-btn-block { width:100%; }
+    #purchasesPage .pc-btn i, #purchasesPage .pc-btn span { color:inherit !important; }
+    #purchasesPage .pc-btn-primary { background:var(--pc-g2) !important; color:#fff !important; box-shadow:0 2px 6px rgba(46,125,50,.3); }
+    #purchasesPage .pc-btn-primary:hover:not(:disabled) { background:var(--pc-g1) !important; }
+    #purchasesPage .pc-btn-dark { background:#14532d !important; color:#fff !important; }
+    #purchasesPage .pc-btn-dark:hover { background:#0D2B1D !important; }
+    #purchasesPage .pc-btn-danger { background:#dc2626 !important; color:#fff !important; }
+    #purchasesPage .pc-btn-danger:hover { background:#b91c1c !important; }
+    #purchasesPage .pc-btn-danger-outline { background:transparent !important; color:var(--pc-red) !important; border-color:var(--pc-red-bd); }
+    #purchasesPage .pc-btn-danger-outline:hover { background:var(--pc-red-bg) !important; }
+    #purchasesPage .pc-btn-amber { background:#f59e0b !important; color:#fff !important; }
+    #purchasesPage .pc-btn-amber:hover { background:#d97706 !important; }
+    #purchasesPage .pc-btn-gray { background:#9ca3af !important; color:#fff !important; }
+    #purchasesPage .pc-btn-gray:hover { background:#6b7280 !important; }
+    #purchasesPage .pc-btn-soft { background:var(--pc-tint) !important; color:var(--pc-title) !important; border-color:var(--pc-tint2); }
+    #purchasesPage .pc-btn-soft:hover { background:var(--pc-tint2) !important; }
+    #purchasesPage .pc-count-dot { background:#ef4444; color:#fff !important; font-size:.7rem; border-radius:999px; padding:.05rem .45rem; }
+    #purchasesPage .pc-x { background:none; border:none; font-size:1.8rem; line-height:1; cursor:pointer; color:var(--pc-muted); padding:0 .3rem; }
+    #purchasesPage .pc-x:hover { color:var(--pc-red); }
+
+    /* list + purchase cards */
+    #purchasesPage .pc-list-card { padding:.9rem; }
+    #purchasesPage .pc-list { display:flex; flex-direction:column; gap:.8rem; max-height:72vh; overflow-y:auto; padding:.15rem; }
+    @media (max-width:640px){ #purchasesPage .pc-list { max-height:none; overflow:visible; } }
+    #purchasesPage .pc-item { background:var(--pc-surface); border:1px solid var(--pc-border); border-left:5px solid var(--pc-g2); border-radius:1rem; padding:1rem 1.1rem; box-shadow:0 1px 3px rgba(0,0,0,.05); transition:all .15s; }
+    #purchasesPage .pc-item:hover { box-shadow:0 6px 16px rgba(0,0,0,.1); }
+    #purchasesPage .pc-item.has-claims { border-left-color:#ef4444; }
+    #purchasesPage .pc-item.is-temp { border-left-color:#f59e0b; border-style:dashed; border-left-style:solid; }
+    #purchasesPage .pc-item.flash { border-color:var(--pc-g2); background:var(--pc-tint); box-shadow:0 0 0 3px rgba(46,125,50,.3); }
+    #purchasesPage .pc-item-top { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; flex-wrap:wrap; }
+    #purchasesPage .pc-item-main { flex:1 1 340px; min-width:0; }
+    #purchasesPage .pc-item-head { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-bottom:.2rem; }
+    #purchasesPage .pc-item-name { font-size:1.1rem; font-weight:800; color:var(--pc-title) !important; margin:0; }
+    #purchasesPage .pc-brand { font-weight:500; font-size:.85rem; color:var(--pc-muted); }
+    #purchasesPage .pc-chip { font-size:.7rem; font-weight:700; background:var(--pc-tint); color:var(--pc-title); border:1px solid var(--pc-tint2); padding:.1rem .5rem; border-radius:.4rem; }
+    #purchasesPage .pc-chip-red { background:var(--pc-red-bg); color:var(--pc-red); border-color:var(--pc-red-bd); }
+    #purchasesPage .pc-chip-amber { background:var(--pc-amber-bg); color:var(--pc-amber); border-color:var(--pc-amber-bd); }
+    #purchasesPage .pc-batchno { font-size:.8rem; font-weight:700; color:var(--pc-muted); margin-bottom:.5rem; }
+    #purchasesPage .pc-metrics { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:.6rem; }
+    #purchasesPage .pc-metric { background:var(--pc-soft); border:1px solid var(--pc-border); border-radius:.6rem; padding:.3rem .7rem; min-width:78px; }
+    #purchasesPage .pc-metric span { display:block; font-size:.65rem; font-weight:700; color:var(--pc-muted); text-transform:uppercase; letter-spacing:.03em; }
+    #purchasesPage .pc-metric strong { font-size:1rem; font-weight:800; color:var(--pc-text); }
+    #purchasesPage .pc-metric.sold strong { color:var(--pc-title); }
+    #purchasesPage .pc-metric.good strong { color:var(--pc-ok); }
+    #purchasesPage .pc-metric.bad strong { color:var(--pc-red); }
+    #purchasesPage .pc-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.35rem .9rem; font-size:.82rem; color:var(--pc-muted); }
+    #purchasesPage .pc-facts strong { color:var(--pc-text); }
+    #purchasesPage .pc-profit { font-weight:800; }
+    #purchasesPage .pc-profit.pos { color:var(--pc-ok); } #purchasesPage .pc-profit.neg { color:var(--pc-red); }
+    #purchasesPage .pc-subtle { font-size:.72rem; color:var(--pc-muted); margin-top:.5rem; }
+    #purchasesPage .pc-warn { font-size:.75rem; font-weight:600; color:var(--pc-red); margin-top:.4rem; }
+    #purchasesPage .pc-item-btns { display:flex; gap:.5rem; flex-wrap:wrap; }
+
+    /* fixed summary bar */
+    #purchasesPage .pc-summary { position:fixed; left:0; right:0; bottom:0; z-index:50; background:#0D2B1D; border-top:2px solid #1A3F2B; box-shadow:0 -6px 20px rgba(0,0,0,.25); color:#A5D6A7; }
+    #purchasesPage .pc-summary-head { display:flex; align-items:center; justify-content:space-between; padding:.4rem .8rem; cursor:pointer; user-select:none; }
+    #purchasesPage .pc-summary-head:hover { background:#1A3F2B; }
+    #purchasesPage .pc-summary-title { font-size:.8rem; font-weight:700; color:#A5D6A7; }
+    #purchasesPage .pc-summary-badge { font-size:.65rem; font-weight:500; color:#9ca3af; margin-left:.3rem; }
+    #purchasesPage .pc-summary-arrow { background:none; border:none; color:#A5D6A7; cursor:pointer; display:flex; transition:transform .25s; }
+    #purchasesPage .pc-summary.collapsed .pc-summary-arrow { transform:rotate(-90deg); }
+    #purchasesPage .pc-summary-body { padding:.6rem .8rem .8rem; max-height:230px; overflow-y:auto; border-top:1px solid #1A3F2B; transition:max-height .3s ease, padding .3s ease, opacity .25s ease; }
+    #purchasesPage .pc-summary.collapsed .pc-summary-body { max-height:0; padding-top:0; padding-bottom:0; opacity:0; border-top:none; overflow:hidden; }
+    #purchasesPage .pc-summary-loading { text-align:center; font-size:.8rem; color:#A5D6A7; }
+    #purchasesPage .pc-sum-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:.35rem; margin-bottom:.35rem; }
+    #purchasesPage .pc-sum { background:#1A3F2B; border-radius:.5rem; padding:.3rem .45rem; text-align:center; }
+    #purchasesPage .pc-sum span { display:block; font-size:.65rem; color:#A5D6A7; white-space:nowrap; }
+    #purchasesPage .pc-sum strong { font-size:1rem; font-weight:800; color:#E8F5E9; }
+    #purchasesPage .pc-sum .c-green { color:#81C784; } #purchasesPage .pc-sum .c-blue { color:#93c5fd; }
+    #purchasesPage .pc-sum .c-purple { color:#d8b4fe; } #purchasesPage .pc-sum .c-red { color:#fca5a5; }
+    #purchasesPage .pc-sum .c-amber { color:#fcd34d; }
+    #purchasesPage .pc-sum-note { font-size:.7rem; color:#A5D6A7; text-align:center; margin-top:.2rem; }
+
+    /* modals */
+    #purchasesPage .pc-modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    #purchasesPage .pc-modal-box { background:var(--pc-surface); color:var(--pc-text); border:1px solid var(--pc-border); border-radius:1rem; box-shadow:0 25px 50px rgba(0,0,0,.35); width:100%; }
+    #purchasesPage .pc-modal-narrow { max-width:28rem; }
+    #purchasesPage .pc-modal-wide { max-width:56rem; max-height:90vh; display:flex; flex-direction:column; overflow:hidden; }
+    #purchasesPage .pc-modal-title { font-size:1.15rem; font-weight:800; color:var(--pc-title) !important; margin:0; }
+    #purchasesPage .pc-modal-head { flex:0 0 auto; display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:1rem; border-bottom:1px solid var(--pc-border); }
+    #purchasesPage .pc-modal-body { flex:1 1 0; min-height:0; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.8rem; background:var(--pc-soft); }
+    #purchasesPage .pc-modal-foot { flex:0 0 auto; display:flex; flex-wrap:wrap; justify-content:space-between; gap:.6rem; padding:1rem; border-top:1px solid var(--pc-border); background:var(--pc-surface); }
+    #purchasesPage .pc-note { font-size:.75rem; color:var(--pc-muted); margin:.35rem 0 1rem; }
+    @media (max-width:640px){
+        #purchasesPage .pc-modal { padding:0; }
+        #purchasesPage .pc-modal-wide { max-width:100%; height:100vh; max-height:100vh; border-radius:0; }
     }
 
-    #historyContent::-webkit-scrollbar,
-    #pendingList::-webkit-scrollbar { width: 6px; }
-    #historyContent::-webkit-scrollbar-track,
-    #pendingList::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
-    #historyContent::-webkit-scrollbar-thumb,
-    #pendingList::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
-    #historyContent::-webkit-scrollbar-thumb:hover,
-    #pendingList::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+    /* pending + history blocks */
+    #purchasesPage .pc-block { border:1px solid var(--pc-border); border-radius:.8rem; padding:.9rem; background:var(--pc-surface); }
+    #purchasesPage .pc-block h4 { margin:0 0 .5rem; font-size:.9rem; font-weight:800; color:var(--pc-title); }
+    #purchasesPage .pc-block.tint { background:var(--pc-tint); border-color:var(--pc-tint2); }
+    #purchasesPage .pc-block.amber { background:var(--pc-amber-bg); border-color:var(--pc-amber-bd); }
+    #purchasesPage .pc-block.amber h4 { color:var(--pc-amber); }
+    #purchasesPage .pc-kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.4rem .9rem; font-size:.85rem; color:var(--pc-muted); }
+    #purchasesPage .pc-kv strong { color:var(--pc-text); }
+    #purchasesPage .pc-sold-row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.5rem; padding:.6rem .7rem; border:1px solid var(--pc-border); border-radius:.6rem; background:var(--pc-soft); margin-bottom:.45rem; font-size:.85rem; }
+    #purchasesPage .pc-sold-row .r { text-align:right; font-size:.72rem; color:var(--pc-muted); }
+    #purchasesPage .pc-scroll { max-height:15rem; overflow-y:auto; }
+    #purchasesPage .pc-upd { font-size:.75rem; color:var(--pc-text); border-bottom:1px solid var(--pc-border); padding:.3rem 0; }
+    #purchasesPage .pc-upd ul { margin:.2rem 0 0 1rem; padding:0; color:var(--pc-muted); }
+    #purchasesPage .pc-link { background:none; border:none; color:var(--pc-title); text-decoration:underline; font-size:.8rem; cursor:pointer; }
+    #purchasesPage .pc-pend-row { display:flex; justify-content:space-between; gap:.8rem; flex-wrap:wrap; }
+    #purchasesPage .pc-pend-btns { display:flex; flex-direction:column; gap:.4rem; }
 
-    #historyModal .flex-1 { min-height: 0; }
-    #historyContent { min-height: 0; }
-    @media (max-width: 640px) { #historyModal > div { max-height: 95vh !important; } }
+    /* toast */
+    #purchasesPage .pc-toast { position:fixed; right:1rem; bottom:5.5rem; z-index:80; max-width:22rem; padding:.7rem 1rem; border-radius:.75rem; font-size:.85rem; font-weight:700; color:#fff; background:#2E7D32; box-shadow:0 8px 24px rgba(0,0,0,.3); }
+    #purchasesPage .pc-toast.error { background:#dc2626; }
 
-    @keyframes loading-rotate { to { transform: rotate(360deg); } }
-    .loading-spinner {
-        width: 48px; height: 48px;
-        border: 4px solid #e5e7eb; border-top-color: #2E7D32;
-        border-radius: 50%; animation: loading-rotate 0.8s linear infinite;
-    }
-    .loading-spinner-sm {
-        display: inline-block; width: 14px; height: 14px;
-        border: 2px solid rgba(148, 163, 184, 0.4); border-top-color: #2E7D32;
-        border-radius: 50%; animation: loading-rotate 0.8s linear infinite;
-        vertical-align: -2px;
-    }
-    @keyframes loading-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.9; } }
-    .loading-pulse { animation: loading-pulse 1.4s ease-in-out infinite; }
+    @keyframes loading-rotate { to { transform:rotate(360deg); } }
+    #purchasesPage .loading-spinner { width:48px; height:48px; border:4px solid #e5e7eb; border-top-color:#2E7D32; border-radius:50%; animation:loading-rotate .8s linear infinite; }
+    #purchasesPage .loading-spinner-sm { display:inline-block; width:14px; height:14px; border:2px solid rgba(148,163,184,.4); border-top-color:#2E7D32; border-radius:50%; animation:loading-rotate .8s linear infinite; vertical-align:-2px; }
+    body.dark-theme #purchasesPage .loading-spinner { border-color:#334155; border-top-color:#2E7D32; }
 </style>
 
 <script>
     // ============================================================
-    //  GROUP CONFIGURATION
+    //  GROUP CONFIGURATION — set by app.py when rendering
     // ============================================================
-    const GROUP       = '{{ group|default("others") }}';
-    const OIL_CATS    = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
+    const GROUP        = '{{ group|default("others") }}';
+    const OIL_CATS     = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
     const NON_OIL_CATS = ['Tree Roots', 'Tree Barks', 'Leaves', 'Seeds'];
     const ALLOWED_CATS = GROUP === 'oils' ? OIL_CATS : NON_OIL_CATS;
-
     const GROUP_LABEL  = GROUP === 'oils' ? 'Oils' : 'Roots, Barks & Others';
     const GROUP_BADGE  = GROUP === 'oils' ? 'Oils' : 'Roots & Barks';
     const DEFAULT_CAT  = ALLOWED_CATS[0];
@@ -348,18 +457,29 @@
     }
 
     // ---------- Helpers ----------
+    const $ = id => document.getElementById(id);
+    const hasDb = () => typeof db !== 'undefined' && !!db;
+    const isTempId = id => typeof id === 'string' && id.startsWith('temp_');
+    const isNumericId = id => id !== null && id !== undefined && /^\d+$/.test(String(id));
+
     function safeToFixed(val, decimals = 2) {
         const num = parseFloat(val);
         return isNaN(num) ? '0.00' : num.toFixed(decimals);
     }
+    function formatMoney(amount) { return '₵' + safeToFixed(amount); }
+    function formatDate(dateStr) { return dateStr ? new Date(dateStr).toLocaleString() : ''; }
+    function escapeHtml(str) {
+        if (!str && str !== 0) return '';
+        return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+    function productKey(p) {
+        return `${(p.name || '').trim().toLowerCase()}|${(p.brand || '').trim().toLowerCase()}`;
+    }
 
     function getRealSold(p) {
         if (p && typeof p.sold_quantity === 'number') return p.sold_quantity;
-        const qty = (p && p.quantity) || 0;
-        const rem = (p && p.remaining_quantity) || 0;
-        return Math.max(qty - rem, 0);
+        return Math.max(((p && p.quantity) || 0) - ((p && p.remaining_quantity) || 0), 0);
     }
-
     function computeNewRemaining(purchase, newQuantity) {
         const oldQty = parseInt(purchase.quantity || 0, 10);
         const oldRem = parseInt(purchase.remaining_quantity || 0, 10);
@@ -367,66 +487,32 @@
         return Math.max(oldRem + (newQty - oldQty), 0);
     }
 
+    let toastTimer = null;
+    function toast(message, isError = false) {
+        const el = $('pcToast');
+        if (!el) return;
+        el.textContent = message;
+        el.classList.toggle('error', !!isError);
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), isError ? 6000 : 3500);
+    }
+
     function updateOfflineBanner() {
-        const banner = document.getElementById('offlineBanner');
-        if (!navigator.onLine) banner.classList.remove('hidden');
-        else banner.classList.add('hidden');
+        $('offlineBanner').classList.toggle('hidden', navigator.onLine);
     }
     window.addEventListener('online', updateOfflineBanner);
     window.addEventListener('offline', updateOfflineBanner);
 
-    function forceRefresh() {
-        if (!confirm('⚠️ This will clear your local cache and reload all data from the server.\n\nContinue?')) return;
-        try {
-            if (db) {
-                db.products.clear();
-                db.batches.clear();
-                db.sales.clear();
-                db.sales_items.clear();
-                db.claims.clear();
-                db.deleted_products.clear();
-            }
-            console.log('✅ Dexie data cleared');
-            loadPurchases(true);
-            alert('✅ Cache cleared. Data reloaded from server.');
-        } catch (e) {
-            console.error('Error clearing cache:', e);
-            alert('❌ Failed to clear cache. Please try refreshing the page.');
-        }
-    }
-
-    function clearAllLocalData() {
-        if (!confirm('⚠️⚠️⚠️ WARNING: This will delete ALL locally stored data including:\n\n' +
-                '- Cached products\n- Cached purchases\n- Pending sales\n- Pending purchases\n- Pending deletions\n\n' +
-                'Are you sure you want to continue?')) return;
-        try {
-            const keysToKeep = ['ox_user', 'pin_unlocked', 'app_version'];
-            Object.keys(localStorage).forEach(key => {
-                if (!keysToKeep.includes(key)) localStorage.removeItem(key);
-            });
-            if (db) {
-                db.delete().then(() => console.log('🗑️ Dexie database deleted'))
-                    .catch(err => console.warn('Error deleting Dexie:', err));
-            }
-            alert('✅ All local data cleared. Refreshing page...');
-            location.reload();
-        } catch (e) {
-            console.error('Error clearing all data:', e);
-            alert('❌ Failed to clear data. Please try refreshing the page.');
-        }
-    }
-
-    window.forceRefresh = forceRefresh;
-    window.clearAllLocalData = clearAllLocalData;
-
+    // ---------- State ----------
     let currentPurchases = [];
     let currentFilteredData = [];
     let editMode = false;
     let editBatchId = null;
     let isLoading = false;
-    let searchMode = 'contains';
-    let searchField = 'all';
-    let caseSensitive = false;
+    let reloadQueued = false;
+    let urlHandled = false;
+    let isSubmitting = false;
     let pendingUpdatePayload = null;
     let pendingUpdateBatchId = null;
     let pendingCreatePayload = null;
@@ -435,255 +521,329 @@
     const SUMMARY_STATE_KEY = 'purchases_summary_collapsed_' + GROUP;
     let summaryCollapsed = false;
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        return String(str).replace(/[&<>"']/g, function(m) {
-            if (m === '&') return '&amp;';
-            if (m === '<') return '&lt;';
-            if (m === '>') return '&gt;';
-            if (m === '"') return '&quot;';
-            if (m === "'") return '&#39;';
-            return m;
-        });
-    }
-    function formatDate(dateStr) {
-        if (!dateStr) return '';
-        return new Date(dateStr).toLocaleString();
-    }
-    function formatMoney(amount) { return '₵' + safeToFixed(amount); }
-
-    function showLoadingState() {
-        const list = document.getElementById('purchasesList');
-        if (list) {
-            list.innerHTML = `
-                <div class="flex flex-col items-center justify-center py-12">
-                    <div class="loading-spinner"></div>
-                    <p class="mt-4 text-gray-500 text-sm">Loading purchases…</p>
-                </div>`;
-        }
-        const summary = document.getElementById('summaryContent');
-        if (summary) {
-            summary.innerHTML = `
-                <div class="flex items-center justify-center gap-2 text-[#A5D6A7]">
-                    <span class="loading-spinner-sm"></span>
-                    <span>Loading summary…</span>
-                </div>`;
-        }
+    function findPurchase(id) {
+        return currentPurchases.find(p => String(p.batch_id) === String(id));
     }
 
-    function initSummaryToggle() {
-        const toggle = document.getElementById('summaryToggle');
-        const content = document.getElementById('summaryContent');
-        const arrow = document.getElementById('summaryArrowIcon');
-        const badge = document.getElementById('summaryStatusBadge');
-
-        try {
-            summaryCollapsed = localStorage.getItem(SUMMARY_STATE_KEY) === 'true';
-        } catch (e) { summaryCollapsed = false; }
-
-        function applyState(collapsed) {
-            if (collapsed) {
-                content.classList.add('collapsed');
-                arrow.setAttribute('d', 'M9 5l7 7-7 7');
-                badge.textContent = '(collapsed)';
-            } else {
-                content.classList.remove('collapsed');
-                arrow.setAttribute('d', 'M19 9l-7 7-7-7');
-                badge.textContent = '';
+    // ---------- Force refresh & clear ----------
+    async function forceRefresh() {
+        if (!confirm('⚠️ This will clear your local cache and reload all data from the server.\n\nContinue?')) return;
+        if (hasDb()) {
+            for (const t of ['products', 'batches', 'sales', 'sales_items', 'claims', 'deleted_products']) {
+                try { if (db[t]) await db[t].clear(); } catch (e) { console.warn('Could not clear', t, e); }
             }
-            try { localStorage.setItem(SUMMARY_STATE_KEY, String(collapsed)); } catch (e) {}
-            summaryCollapsed = collapsed;
-            window.dispatchEvent(new Event('resize'));
         }
-
-        toggle.addEventListener('click', function(e) {
-            if (e.target.closest('#summaryArrowBtn')) return;
-            applyState(!summaryCollapsed);
-        });
-        document.getElementById('summaryArrowBtn').addEventListener('click', function(e) {
-            e.stopPropagation();
-            applyState(!summaryCollapsed);
-        });
-        applyState(summaryCollapsed);
+        await loadPurchases();
+        toast('Data reloaded from server.');
     }
 
-    function matchesSearch(value, searchTerm, mode, caseSensitive) {
+    async function clearAllLocalData() {
+        if (!confirm('⚠️⚠️⚠️ WARNING: This will delete ALL locally stored data including:\n\n' +
+                '- Cached products\n- Cached purchases\n- Pending sales\n- Pending purchases\n- Pending deletions\n\n' +
+                'Are you sure you want to continue?')) return;
+        try {
+            const keysToKeep = ['ox_user', 'pin_unlocked', 'app_version'];
+            Object.keys(localStorage).forEach(key => { if (!keysToKeep.includes(key)) localStorage.removeItem(key); });
+            if (hasDb()) { try { await db.delete(); } catch (e) { console.warn('Error deleting Dexie:', e); } }
+            alert('✅ All local data cleared. Refreshing page...');
+            location.reload();
+        } catch (e) {
+            alert('❌ Failed to clear data. Please try refreshing the page.');
+        }
+    }
+    window.forceRefresh = forceRefresh;
+    window.clearAllLocalData = clearAllLocalData;
+
+    // ============================================================
+    //  SUMMARY BAR
+    // ============================================================
+    function applySummaryState(collapsed) {
+        const bar = $('summary');
+        bar.classList.toggle('collapsed', collapsed);
+        $('summaryStatusBadge').textContent = collapsed ? '(collapsed)' : '';
+        try { localStorage.setItem(SUMMARY_STATE_KEY, String(collapsed)); } catch (e) {}
+        summaryCollapsed = collapsed;
+    }
+    function initSummaryToggle() {
+        try { summaryCollapsed = localStorage.getItem(SUMMARY_STATE_KEY) === 'true'; } catch (e) { summaryCollapsed = false; }
+        $('summaryToggle').addEventListener('click', () => applySummaryState(!summaryCollapsed));
+        applySummaryState(summaryCollapsed);
+    }
+
+    function updateSummary(purchases) {
+        let totalQty = 0, totalRemaining = 0, totalCost = 0, totalDiscount = 0, totalSelling = 0, totalProfit = 0;
+        let totalClaimed = 0, totalGood = 0, totalClaimedCost = 0, totalSold = 0;
+        const totalBatches = purchases ? purchases.length : 0;
+
+        (purchases || []).forEach(p => {
+            const itemQty = p.quantity || 0;
+            const remainingQty = p.remaining_quantity || 0;
+            const itemCost = p.cost_price || 0;
+            const itemSelling = p.selling_price || 0;
+            const itemDiscount = p.discount || 0;
+            const claimed = p.claimed_quantity || 0;
+            totalQty += itemQty;
+            totalRemaining += remainingQty;
+            totalSold += getRealSold(p);
+            totalCost += itemCost * itemQty;
+            totalDiscount += itemDiscount;
+            totalSelling += itemSelling * itemQty;
+            totalClaimed += claimed;
+            totalGood += remainingQty - claimed;
+            totalClaimedCost += claimed * itemCost;
+            totalProfit += (itemSelling - itemCost) * itemQty - itemDiscount;
+        });
+        const totalCapital = totalCost - totalClaimedCost;
+        const soldPct = totalQty > 0 ? (totalSold / totalQty) * 100 : 0;
+        const soldClass = soldPct > 70 ? 'c-green' : (soldPct > 30 ? 'c-amber' : 'c-red');
+        const avgProfit = totalBatches > 0 ? totalProfit / totalBatches : 0;
+
+        $('summaryContent').innerHTML = `
+            <div class="pc-sum-grid">
+                <div class="pc-sum"><span>📦 Batches</span><strong class="c-green">${totalBatches}</strong></div>
+                <div class="pc-sum"><span>🧾 Total Qty</span><strong>${totalQty}</strong></div>
+                <div class="pc-sum"><span>📦 Remaining</span><strong class="c-blue">${totalRemaining}</strong></div>
+                <div class="pc-sum"><span>📊 Sold</span><strong class="c-purple">${totalSold}</strong></div>
+                <div class="pc-sum"><span>⚠️ Claimed</span><strong class="c-red">${totalClaimed}</strong></div>
+                <div class="pc-sum"><span>✅ Good</span><strong>${Math.max(totalGood, 0)}</strong></div>
+                <div class="pc-sum"><span>💰 Total Cost</span><strong>${formatMoney(totalCost)}</strong></div>
+                <div class="pc-sum"><span>📉 Claimed Cost</span><strong class="c-red">${formatMoney(totalClaimedCost)}</strong></div>
+                <div class="pc-sum"><span>💰 Capital</span><strong class="c-purple">${formatMoney(totalCapital)}</strong></div>
+                <div class="pc-sum"><span>📊 Sold %</span><strong class="${soldClass}">${soldPct.toFixed(0)}%</strong></div>
+            </div>
+            <div class="pc-sum-grid">
+                <div class="pc-sum"><span>📈 Total Selling</span><strong>${formatMoney(totalSelling)}</strong></div>
+                <div class="pc-sum"><span>📉 Total Discount</span><strong class="c-amber">${formatMoney(totalDiscount)}</strong></div>
+                <div class="pc-sum"><span>💎 Gross Profit</span><strong class="${totalProfit >= 0 ? '' : 'c-red'}">${formatMoney(totalProfit)}</strong></div>
+                <div class="pc-sum"><span>📊 Avg Profit/Batch</span><strong class="${avgProfit >= 0 ? '' : 'c-red'}">${formatMoney(avgProfit)}</strong></div>
+            </div>
+            <div class="pc-sum-note">
+                Total: ${totalQty} | Remaining: ${totalRemaining} | Sold: ${totalSold} | Claimed: ${totalClaimed} | Good: ${Math.max(totalGood, 0)} | Capital: ${formatMoney(totalCapital)}
+                ${!navigator.onLine ? ' | ⚠️ Offline mode' : ''}
+            </div>`;
+    }
+
+    // ============================================================
+    //  SEARCH + FILTERS (one pipeline)
+    // ============================================================
+    function matchesSearch(value, searchTerm, mode, cs) {
         if (!value) return false;
         let sv = value, term = searchTerm;
-        if (!caseSensitive) { sv = sv.toLowerCase(); term = term.toLowerCase(); }
+        if (!cs) { sv = sv.toLowerCase(); term = term.toLowerCase(); }
         switch (mode) {
-            case 'exact': return sv === term;
+            case 'exact':  return sv === term;
             case 'starts': return sv.startsWith(term);
-            case 'ends': return sv.endsWith(term);
-            case 'words': {
-                const words = term.split(/\s+/).filter(w => w.length > 0);
-                return words.every(word => sv.includes(word));
-            }
-            default: return sv.includes(term);
+            case 'ends':   return sv.endsWith(term);
+            case 'words':  return term.split(/\s+/).filter(Boolean).every(w => sv.includes(w));
+            default:       return sv.includes(term);
         }
     }
-
-    function getSearchableText(purchase, field) {
+    function getSearchableText(p, field) {
         switch (field) {
-            case 'name': return purchase.name || '';
-            case 'brand': return purchase.brand || '';
-            case 'category': return purchase.category || '';
-            case 'source': return purchase.source || '';
-            default: return [purchase.name, purchase.brand, purchase.category, purchase.source].filter(Boolean).join(' ');
+            case 'name':     return p.name || '';
+            case 'brand':    return p.brand || '';
+            case 'category': return p.category || '';
+            case 'source':   return p.source || '';
+            default:         return [p.name, p.brand, p.category, p.source].filter(Boolean).join(' ');
         }
     }
 
-    function applyAdvancedSearch() {
-        const keyword = document.getElementById('searchInput').value.trim();
-        searchMode = document.getElementById('searchMode').value;
-        searchField = document.getElementById('searchField').value;
-        caseSensitive = document.getElementById('caseSensitive').value === 'true';
+    function flashBatch(batchId) {
+        const el = document.querySelector(`#purchasesList .pc-item[data-batch-id="${CSS.escape(String(batchId))}"]`);
+        if (!el) return;
+        el.classList.add('flash');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => el.classList.remove('flash'), 4000);
+    }
+
+    function applyFilters() {
+        const keyword = $('searchInput').value.trim();
+        const mode = $('searchMode').value;
+        const field = $('searchField').value;
+        const cs = $('caseSensitive').value === 'true';
+        const fromVal = $('fromDate').value;
+        const toVal = $('toDate').value;
+        const dateType = $('dateType').value;
+        let updatedOnly = $('showUpdatedOnly').checked;
+
+        if (dateType === 'updated' && !updatedOnly) { updatedOnly = true; $('showUpdatedOnly').checked = true; }
 
         let filtered = currentPurchases;
-        if (keyword) {
-            const isBatchSearch = /^#?\d+$/.test(keyword);
-            if (isBatchSearch) {
-                const batchNum = parseInt(keyword.replace('#', ''));
-                filtered = currentPurchases.filter(p => p.batch_id === batchNum);
-                if (filtered.length > 0) {
-                    currentFilteredData = filtered;
-                    renderList(filtered);
-                    setTimeout(() => {
-                        document.querySelectorAll('#purchasesList .border').forEach(item => {
-                            if (item.textContent.includes(`Batch #${batchNum}`)) {
-                                item.style.border = '3px solid #2E7D32';
-                                item.style.backgroundColor = '#E8F5E9';
-                                item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                setTimeout(() => {
-                                    item.style.border = '1px solid #e5e7eb';
-                                    item.style.backgroundColor = '';
-                                }, 4000);
-                            }
-                        });
-                    }, 100);
-                    document.getElementById('clearSearchBtn').classList.remove('hidden');
-                    return;
-                }
-            }
-            filtered = currentPurchases.filter(p => {
-                const text = getSearchableText(p, searchField);
-                return matchesSearch(text, keyword, searchMode, caseSensitive);
+
+        if (fromVal || toVal) {
+            const from = fromVal ? new Date(fromVal + 'T00:00:00') : null;
+            const to = toVal ? new Date(toVal + 'T23:59:59.999') : null;
+            filtered = filtered.filter(p => {
+                const d = new Date(dateType === 'updated' ? p.date : (p.original_date || p.date));
+                if (isNaN(d)) return false;
+                return (!from || d >= from) && (!to || d <= to);
             });
         }
+        if (updatedOnly) filtered = filtered.filter(p => p.action !== 'added');
+
+        let batchHit = null;
+        if (keyword) {
+            if (/^#?\d+$/.test(keyword)) {
+                const num = keyword.replace('#', '');
+                const byBatch = filtered.filter(p => String(p.batch_id) === num);
+                if (byBatch.length) { filtered = byBatch; batchHit = num; }
+            }
+            if (batchHit === null) {
+                filtered = filtered.filter(p => matchesSearch(getSearchableText(p, field), keyword, mode, cs));
+            }
+        }
+
         currentFilteredData = filtered;
         renderList(filtered);
-        const clearBtn = document.getElementById('clearSearchBtn');
-        if (keyword) clearBtn.classList.remove('hidden');
-        else clearBtn.classList.add('hidden');
+        $('clearSearchBtn').classList.toggle('hidden', !keyword);
+        if (batchHit !== null) flashBatch(batchHit);
     }
 
-    // ---------- PENDING (Dexie) ----------
+    function clearFilters() {
+        $('fromDate').value = '';
+        $('toDate').value = '';
+        $('searchInput').value = '';
+        $('showUpdatedOnly').checked = false;
+        $('dateType').value = 'original';
+        $('clearSearchBtn').classList.add('hidden');
+        applyFilters();
+    }
+
+    // ============================================================
+    //  OFFLINE QUEUE (Dexie pending_ops)
+    // ============================================================
     async function getPendingPurchases() {
-        if (!db) return [];
+        if (!hasDb()) return [];
         try {
             const pending = await db.pending_ops.where('table').equals('batches').and(op => op.synced === 0).toArray();
             return pending.map(op => ({
                 id: op.id,
                 type: op.operation === 'add' ? 'add' : 'update',
                 batchId: op.record_id,
-                data: op.payload,
+                data: op.payload || {},
                 timestamp: op.timestamp
             }));
         } catch (e) { console.warn('Error reading pending ops:', e); return []; }
     }
 
     async function updatePendingBadge() {
-        if (!db) return;
+        if (!hasDb()) return;
         try {
             const count = await db.pending_ops.where('table').equals('batches').and(op => op.synced === 0).count();
-            const badge = document.getElementById('pendingCount');
+            const badge = $('pendingCount');
             if (badge) {
                 badge.textContent = count;
-                if (count === 0) badge.classList.add('hidden');
-                else badge.classList.remove('hidden');
+                badge.classList.toggle('hidden', count === 0);
             }
         } catch (e) { console.warn('Error updating pending badge:', e); }
+    }
+    window.updatePendingBadge = updatePendingBadge;
+
+    // Temporary offline rows (temp_… batches / prod_… products) only make sense while their
+    // pending operation is still waiting to sync. Once synced, the real server row exists and the
+    // temp copy would show up as a duplicate — so remove any that are no longer pending.
+    async function purgeStaleTempRows() {
+        if (!hasDb()) return;
+        try {
+            const pending = await db.pending_ops.where('table').equals('batches').and(op => op.synced === 0).toArray();
+            const keep = new Set(pending.map(op => String(op.record_id)));
+
+            const batches = await db.batches.toArray();
+            const staleBatchIds = batches.filter(b => isTempId(b.id) && !keep.has(String(b.id))).map(b => b.id);
+            if (staleBatchIds.length) await db.batches.bulkDelete(staleBatchIds);
+
+            const left = staleBatchIds.length ? await db.batches.toArray() : batches;
+            const usedProducts = new Set(left.map(b => String(b.product_id)));
+            const products = await db.products.toArray();
+            const staleProductIds = products
+                .filter(p => typeof p.id === 'string' && p.id.startsWith('prod_') && !usedProducts.has(String(p.id)))
+                .map(p => p.id);
+            if (staleProductIds.length) await db.products.bulkDelete(staleProductIds);
+
+            if (staleBatchIds.length || staleProductIds.length) {
+                console.log(`🧹 Removed ${staleBatchIds.length} temp batch(es) and ${staleProductIds.length} temp product(s)`);
+            }
+        } catch (e) { console.warn('purgeStaleTempRows failed:', e); }
     }
 
     async function viewPendingPurchases() {
         const pending = await getPendingPurchases();
-        const container = document.getElementById('pendingList');
-        const modal = document.getElementById('pendingModal');
-
+        const container = $('pendingList');
         const visible = pending.filter(p => isInGroup(p.data.category));
 
         if (visible.length === 0) {
-            container.innerHTML = `<div class="text-center text-gray-400 py-8"><p class="text-2xl mb-2">📭</p><p>No pending purchases for this page.</p></div>`;
+            container.innerHTML = `<div class="pc-empty"><div style="font-size:2rem">📭</div>No pending purchases for this page.</div>`;
         } else {
-            container.innerHTML = visible.map((p) => {
-                const realIndex = pending.indexOf(p);
-                return `
-                <div class="border rounded-lg p-4 hover:shadow transition">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-sm font-semibold ${p.type === 'add' ? 'text-[#2E7D32]' : 'text-amber-600'}">
-                                    ${p.type === 'add' ? '➕ Add' : '✏️ Update'}
-                                </span>
-                                <span class="text-xs text-gray-400">${new Date(p.timestamp).toLocaleString()}</span>
-                                ${p.batchId ? `<span class="text-xs bg-gray-100 px-2 py-0.5 rounded">Batch #${p.batchId}</span>` : ''}
-                                ${p.data.update_mode ? `<span class="text-xs bg-[#E8F5E9] text-[#1B5E20] px-2 py-0.5 rounded">mode: ${p.data.update_mode}</span>` : ''}
+            container.innerHTML = visible.map(p => `
+                <div class="pc-block">
+                    <div class="pc-pend-row">
+                        <div style="min-width:0;flex:1 1 260px">
+                            <div class="pc-row" style="flex-wrap:wrap;margin-bottom:.3rem">
+                                <span class="pc-chip ${p.type === 'add' ? '' : 'pc-chip-amber'}">${p.type === 'add' ? '➕ Add' : '✏️ Update'}</span>
+                                <span class="pc-hint">${escapeHtml(new Date(p.timestamp).toLocaleString())}</span>
+                                ${p.batchId ? `<span class="pc-chip">Batch #${escapeHtml(p.batchId)}</span>` : ''}
+                                ${p.data.update_mode ? `<span class="pc-chip">mode: ${escapeHtml(p.data.update_mode)}</span>` : ''}
                             </div>
-                            <h3 class="font-bold text-lg mt-1">${escapeHtml(p.data.name)} (${escapeHtml(p.data.brand)})</h3>
-                            <p class="text-sm text-gray-600">
-                                Qty: ${p.data.quantity} | Cost: ₵${safeToFixed(p.data.cost_price)} | Selling: ₵${safeToFixed(p.data.selling_price)}
-                                ${p.data.discount ? `| Discount: ₵${safeToFixed(p.data.discount)}` : ''}
-                            </p>
-                            <p class="text-sm text-gray-500">Category: ${p.data.category || DEFAULT_CAT}</p>
-                            <p class="text-sm text-gray-500">Source: ${p.data.source || 'Unknown'}</p>
+                            <div style="font-weight:800;color:var(--pc-title)">${escapeHtml(p.data.name)} (${escapeHtml(p.data.brand)})</div>
+                            <div class="pc-hint" style="font-size:.82rem;margin-top:.2rem">
+                                Qty: ${escapeHtml(p.data.quantity)} | Cost: ₵${safeToFixed(p.data.cost_price)} | Selling: ₵${safeToFixed(p.data.selling_price)}
+                                ${p.data.discount ? `| Discount: ₵${safeToFixed(p.data.discount)}` : ''}<br>
+                                Category: ${escapeHtml(p.data.category || DEFAULT_CAT)} | Source: ${escapeHtml(p.data.source || 'Unknown')}
+                            </div>
                         </div>
-                        <div class="flex flex-col gap-1">
-                            <button onclick="syncPendingItem(${realIndex})" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 rounded text-sm transition">🔄 Sync</button>
-                            <button onclick="removePendingItem(${realIndex})" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition">🗑️ Remove</button>
+                        <div class="pc-pend-btns">
+                            <button type="button" data-pend="sync" data-op="${escapeHtml(p.id)}" class="pc-btn pc-btn-primary pc-btn-xs">🔄 Sync</button>
+                            <button type="button" data-pend="remove" data-op="${escapeHtml(p.id)}" class="pc-btn pc-btn-danger pc-btn-xs">🗑️ Remove</button>
                         </div>
                     </div>
-                </div>`;
-            }).join('');
+                </div>`).join('');
         }
         updatePendingBadge();
-        modal.classList.remove('hidden');
+        $('pendingModal').classList.remove('hidden');
+    }
+    function closePendingModal() { $('pendingModal').classList.add('hidden'); }
+
+    // Decide how a queued item is sent to the server
+    function routeForPending(item) {
+        const rawId = String(item.batchId || '');
+        if (item.type === 'add' && !isNumericId(rawId)) return { url: '/api/purchases', method: 'POST' };
+        if (isNumericId(rawId)) {
+            if (!item.data.update_mode) item.data.update_mode = 'update';
+            if (item.data.batch_id === undefined) item.data.batch_id = parseInt(rawId, 10);
+            return { url: `/api/purchases/${rawId}`, method: 'PUT' };
+        }
+        return null;
     }
 
-    function closePendingModal() { document.getElementById('pendingModal').classList.add('hidden'); }
+    async function sendPendingItem(item) {
+        const route = routeForPending(item);
+        if (!route) throw new Error('Cannot route pending item: no numeric batch id');
+        const res = await fetch(route.url, {
+            method: route.method,
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify(item.data)
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (!res.ok || data.success === false) throw new Error(data.error || `HTTP ${res.status}`);
+        await db.pending_ops.delete(item.id);
+        // The real row now exists on the server — drop the local temp copy so it can't show as a duplicate
+        if (isTempId(item.batchId)) { try { await db.batches.delete(item.batchId); } catch (e) {} }
+    }
 
-    async function syncPendingItem(index) {
+    async function syncPendingItem(opId) {
         const pending = await getPendingPurchases();
-        const item = pending[index];
+        const item = pending.find(p => String(p.id) === String(opId));
         if (!item) return;
         if (!confirm(`Sync this ${item.type === 'add' ? 'addition' : 'update'} for "${item.data.name}"?`)) return;
         try {
-            const rawId = String(item.batchId || '');
-            const isNumeric = /^\d+$/.test(rawId);
-            let url, method;
-            if (item.type === 'add' && !isNumeric) {
-                url = '/api/purchases'; method = 'POST';
-            } else if (isNumeric) {
-                if (!item.data.update_mode) item.data.update_mode = 'update';
-                if (item.data.batch_id === undefined) item.data.batch_id = parseInt(rawId, 10);
-                url = `/api/purchases/${rawId}`; method = 'PUT';
-            } else {
-                throw new Error('Cannot route pending item: no numeric batch id');
-            }
-            const res = await fetch(url, {
-                method: method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item.data)
-            });
-            if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-            const data = await res.json();
-            if (data.success) {
-                await db.pending_ops.delete(item.id);
-                alert(`✅ ${item.type === 'add' ? 'Added' : 'Updated'} successfully!`);
-                updatePendingBadge();
-                loadPurchases(true);
-            } else {
-                alert('Error: ' + data.error);
-            }
+            await sendPendingItem(item);
+            toast(`${item.type === 'add' ? 'Added' : 'Updated'} successfully.`);
+            await purgeStaleTempRows();
+            updatePendingBadge();
+            viewPendingPurchases();
+            loadPurchases();
         } catch (error) {
             alert('❌ Failed to sync: ' + error.message);
         }
@@ -691,103 +851,56 @@
 
     async function syncAllPending() {
         const pending = await getPendingPurchases();
-        if (pending.length === 0) { alert('No pending items to sync.'); return; }
+        if (pending.length === 0) { toast('No pending items to sync.'); return; }
         if (!confirm(`Sync all ${pending.length} pending purchase(s)?`)) return;
-        let successCount = 0, failCount = 0;
+        let ok = 0, fail = 0;
         for (const item of pending) {
-            try {
-                const rawId = String(item.batchId || '');
-                const isNumeric = /^\d+$/.test(rawId);
-                let url, method;
-                if (item.type === 'add' && !isNumeric) { url = '/api/purchases'; method = 'POST'; }
-                else if (isNumeric) {
-                    if (!item.data.update_mode) item.data.update_mode = 'update';
-                    if (item.data.batch_id === undefined) item.data.batch_id = parseInt(rawId, 10);
-                    url = `/api/purchases/${rawId}`; method = 'PUT';
-                } else { failCount++; continue; }
-                const res = await fetch(url, {
-                    method: method,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(item.data)
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.success) { await db.pending_ops.delete(item.id); successCount++; }
-                    else failCount++;
-                } else failCount++;
-            } catch (error) { failCount++; }
+            try { await sendPendingItem(item); ok++; } catch (e) { fail++; }
         }
+        await purgeStaleTempRows();
         updatePendingBadge();
         viewPendingPurchases();
-        loadPurchases(true);
-        alert(`✅ Synced: ${successCount} | ❌ Failed: ${failCount}`);
+        loadPurchases();
+        toast(`Synced: ${ok} | Failed: ${fail}`, fail > 0);
     }
 
-    async function removePendingItem(index) {
+    async function removePendingItem(opId) {
         const pending = await getPendingPurchases();
-        const item = pending[index];
+        const item = pending.find(p => String(p.id) === String(opId));
+        if (!item) return;
         if (!confirm(`Remove pending ${item.type === 'add' ? 'addition' : 'update'} for "${item.data.name}"?`)) return;
         await db.pending_ops.delete(item.id);
+        await purgeStaleTempRows();
         updatePendingBadge();
         viewPendingPurchases();
+        loadPurchases();
     }
 
     async function clearAllPending() {
         const pending = await getPendingPurchases();
-        if (pending.length === 0) { alert('No pending items to clear.'); return; }
+        if (pending.length === 0) { toast('No pending items to clear.'); return; }
         if (!confirm(`Delete all ${pending.length} pending purchase(s)? This cannot be undone.`)) return;
         for (const item of pending) await db.pending_ops.delete(item.id);
+        await purgeStaleTempRows();
         updatePendingBadge();
         viewPendingPurchases();
+        loadPurchases();
     }
 
-    function checkForBatchEdit() {
-        const batchId = new URLSearchParams(window.location.search).get('edit_batch');
-        if (!batchId) return;
-        setTimeout(function() {
-            const purchase = currentPurchases.find(p => p.batch_id === parseInt(batchId));
-            if (purchase) {
-                editPurchase(parseInt(batchId));
-                const form = document.querySelector('.bg-white.rounded-xl.shadow-md.p-6.mb-6');
-                if (form) {
-                    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                    form.style.border = '3px solid #2E7D32';
-                    setTimeout(() => { form.style.border = 'none'; }, 3000);
-                }
-            } else {
-                alert('Batch #' + batchId + ' not found. It may have been deleted.');
-            }
-        }, 1500);
-    }
+    $('pendingList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pend]');
+        if (!btn) return;
+        if (btn.dataset.pend === 'sync') syncPendingItem(btn.dataset.op);
+        else removePendingItem(btn.dataset.op);
+    });
 
-    function checkForShowHistory() {
-        const batchId = new URLSearchParams(window.location.search).get('show_history');
-        if (!batchId) return;
-        setTimeout(function() {
-            const purchase = currentPurchases.find(p => p.batch_id === parseInt(batchId));
-            if (purchase) {
-                viewPurchaseHistory(parseInt(batchId));
-                document.querySelectorAll('#purchasesList .border').forEach(item => {
-                    if (item.textContent.includes(`Batch #${batchId}`)) {
-                        item.style.border = '3px solid #2E7D32';
-                        item.style.backgroundColor = '#E8F5E9';
-                        item.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        setTimeout(() => {
-                            item.style.border = '1px solid #e5e7eb';
-                            item.style.backgroundColor = '';
-                        }, 4000);
-                    }
-                });
-            } else {
-                alert('Batch #' + batchId + ' not found.');
-            }
-        }, 1500);
-    }
-
-    // ---------- History modal ----------
+    // ============================================================
+    //  HISTORY MODAL
+    // ============================================================
     async function viewPurchaseHistory(batchId) {
+        if (!isNumericId(batchId)) { toast('This purchase has not synced yet, so it has no history.', true); return; }
         try {
-            const res = await fetch(`/api/purchases/${batchId}/history`);
+            const res = await fetch(`/api/purchases/${batchId}/history`, { credentials: 'same-origin' });
             if (!res.ok) throw new Error('Failed to fetch history');
             const data = await res.json();
             if (!data.success) { alert('Error: ' + data.error); return; }
@@ -796,290 +909,306 @@
             const totalSold = data.total_sold || 0;
             const updateHistory = data.update_history || [];
 
-            let html = `
-                <div class="bg-[#E8F5E9] rounded-lg p-4 border border-[#C8E6C9]">
-                    <h4 class="font-bold text-[#1B5E20] mb-2">📦 Original Purchase</h4>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                        <div><span class="text-gray-500">Date:</span> <strong>${formatDate(purchase.original_date)}</strong></div>
-                        <div><span class="text-gray-500">Quantity:</span> <strong>${purchase.original_quantity}</strong></div>
-                        <div><span class="text-gray-500">Cost:</span> <strong>₵${safeToFixed(purchase.original_cost_price)}</strong></div>
-                        <div><span class="text-gray-500">Selling:</span> <strong>₵${safeToFixed(purchase.original_selling_price)}</strong></div>
+            const updRow = u => `
+                <div class="pc-upd">
+                    <strong>${escapeHtml(formatDate(u.date))}</strong>
+                    <ul>${Object.entries(u.changes || {}).map(([k, v]) => `<li>${escapeHtml(k)}: ${escapeHtml(v.old)} → ${escapeHtml(v.new)}</li>`).join('')}</ul>
+                </div>`;
+
+            const html = `
+                <div class="pc-block tint">
+                    <h4>📦 Original Purchase</h4>
+                    <div class="pc-kv">
+                        <div>Date: <strong>${escapeHtml(formatDate(purchase.original_date))}</strong></div>
+                        <div>Quantity: <strong>${escapeHtml(purchase.original_quantity)}</strong></div>
+                        <div>Cost: <strong>₵${safeToFixed(purchase.original_cost_price)}</strong></div>
+                        <div>Selling: <strong>₵${safeToFixed(purchase.original_selling_price)}</strong></div>
                     </div>
                     ${purchase.current_quantity !== purchase.original_quantity ? `
-                        <div class="mt-2 text-xs text-[#1B5E20]">
-                            📝 Updated: Qty ${purchase.current_quantity} | Cost ₵${safeToFixed(purchase.current_cost_price)} | Selling ₵${safeToFixed(purchase.current_selling_price)}
-                        </div>` : ''}
-                    <div class="mt-2 text-xs text-gray-500">Source: ${escapeHtml(purchase.source)} | Category: ${escapeHtml(purchase.category)}</div>
-                    <div class="mt-1 text-xs text-gray-400">Batch #${purchase.batch_id} | ${escapeHtml(purchase.name)} (${escapeHtml(purchase.brand)})</div>
-                    <div class="mt-1 text-xs text-gray-400">Last updated: ${formatDate(purchase.last_updated)}</div>
+                        <div class="pc-hint" style="margin-top:.5rem">📝 Updated: Qty ${escapeHtml(purchase.current_quantity)} | Cost ₵${safeToFixed(purchase.current_cost_price)} | Selling ₵${safeToFixed(purchase.current_selling_price)}</div>` : ''}
+                    <div class="pc-hint" style="margin-top:.4rem">Source: ${escapeHtml(purchase.source)} | Category: ${escapeHtml(purchase.category)}</div>
+                    <div class="pc-hint">Batch #${escapeHtml(purchase.batch_id)} | ${escapeHtml(purchase.name)} (${escapeHtml(purchase.brand)})</div>
+                    <div class="pc-hint">Last updated: ${escapeHtml(formatDate(purchase.last_updated))}</div>
                 </div>
-                <div class="bg-green-50 rounded-lg p-4 border border-green-200 mt-4">
-                    <div class="flex justify-between items-center mb-2">
-                        <h4 class="font-bold text-[#1B5E20]">📊 Sold History (${totalSold} units)</h4>
-                    </div>
-                    ${soldItems.length === 0 ? `
-                        <div class="text-center text-gray-400 py-4">No sales recorded for this batch yet.</div>` : `
-                        <div class="space-y-2 max-h-60 overflow-y-auto">
-                            ${soldItems.map(item => `
-                                <div class="bg-white rounded-lg p-3 border border-gray-200 flex flex-wrap justify-between items-center">
-                                    <div>
-                                        <span class="font-medium">${item.quantity} units</span>
-                                        <span class="text-sm text-gray-500 ml-2">@ ₵${safeToFixed(item.selling_price)}</span>
-                                        <span class="text-xs text-gray-400 block">Profit: ₵${safeToFixed(item.profit)}</span>
-                                    </div>
-                                    <div class="text-right text-xs">
-                                        <div class="text-gray-600">${formatDate(item.sale_date)}</div>
-                                        <div class="text-gray-400">Sale #${item.sale_id}</div>
-                                        ${item.username ? `<div class="text-gray-400">👤 ${escapeHtml(item.username)}</div>` : ''}
-                                    </div>
-                                </div>`).join('')}
-                        </div>`}
+
+                <div class="pc-block">
+                    <h4>📊 Sold History (${totalSold} units)</h4>
+                    ${soldItems.length === 0
+                        ? `<div class="pc-empty" style="padding:1rem">No sales recorded for this batch yet.</div>`
+                        : `<div class="pc-scroll">${soldItems.map(item => `
+                            <div class="pc-sold-row">
+                                <div>
+                                    <strong>${escapeHtml(item.quantity)} units</strong> <span class="pc-hint">@ ₵${safeToFixed(item.selling_price)}</span><br>
+                                    <span class="pc-hint">Profit: ₵${safeToFixed(item.profit)}</span>
+                                </div>
+                                <div class="r">
+                                    <div>${escapeHtml(formatDate(item.sale_date))}</div>
+                                    <div>Sale #${escapeHtml(item.sale_id)}</div>
+                                    ${item.username ? `<div>👤 ${escapeHtml(item.username)}</div>` : ''}
+                                </div>
+                            </div>`).join('')}</div>`}
                 </div>
-                <div class="bg-amber-50 rounded-lg p-4 border border-amber-200 mt-4">
-                    <div class="flex justify-between items-center mb-2">
-                        <h4 class="font-bold text-amber-700">📝 Update History (${updateHistory.length})</h4>
-                        ${updateHistory.length > 2 ? `<button onclick="toggleUpdateHistory()" class="text-sm text-[#1B5E20] underline">Show All</button>` : ''}
+
+                <div class="pc-block amber">
+                    <div class="pc-row" style="justify-content:space-between">
+                        <h4 style="margin:0">📝 Update History (${updateHistory.length})</h4>
+                        ${updateHistory.length > 2 ? `<button type="button" class="pc-link" id="toggleUpdatesBtn">Show All</button>` : ''}
                     </div>
-                    <div id="updatesList" class="space-y-2 max-h-40 overflow-y-auto">
-                        ${updateHistory.slice(0, 2).map(u => `
-                            <div class="text-xs text-gray-600 border-b pb-1">
-                                <span class="font-medium">${formatDate(u.date)}</span>
-                                <ul class="ml-2 mt-1">
-                                    ${Object.entries(u.changes).map(([key, val]) => `<li>${key}: ${val.old} → ${val.new}</li>`).join('')}
-                                </ul>
-                            </div>`).join('')}
-                        ${updateHistory.length > 2 ? `<div id="moreUpdates" class="hidden">${updateHistory.slice(2).map(u => `
-                            <div class="text-xs text-gray-600 border-b pb-1 mt-1">
-                                <span class="font-medium">${formatDate(u.date)}</span>
-                                <ul class="ml-2 mt-1">
-                                    ${Object.entries(u.changes).map(([key, val]) => `<li>${key}: ${val.old} → ${val.new}</li>`).join('')}
-                                </ul>
-                            </div>`).join('')}</div>` : ''}
+                    <div class="pc-scroll" style="margin-top:.5rem">
+                        ${updateHistory.length === 0 ? `<div class="pc-hint">No updates yet.</div>` : updateHistory.slice(0, 2).map(updRow).join('')}
+                        ${updateHistory.length > 2 ? `<div id="moreUpdates" class="hidden">${updateHistory.slice(2).map(updRow).join('')}</div>` : ''}
                     </div>
                 </div>
-                <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 mt-4">
-                    <div class="grid grid-cols-3 md:grid-cols-5 gap-2 text-sm text-center">
-                        <div><span class="text-gray-500 block">Original</span><span class="font-bold">${purchase.original_quantity}</span></div>
-                        <div><span class="text-gray-500 block">Sold</span><span class="font-bold text-[#1B5E20]">${totalSold}</span></div>
-                        <div><span class="text-gray-500 block">Remaining</span><span class="font-bold text-[#2E7D32]">${purchase.remaining_quantity || 0}</span></div>
-                        <div><span class="text-gray-500 block">Current</span><span class="font-bold">${purchase.current_quantity}</span></div>
-                        <div>
-                            <span class="text-gray-500 block">Status</span>
-                            <span class="font-bold ${purchase.remaining_quantity > 0 ? 'text-[#2E7D32]' : 'text-red-600'}">
-                                ${purchase.remaining_quantity > 0 ? '✅ In Stock' : '❌ Depleted'}
-                            </span>
-                        </div>
+
+                <div class="pc-block">
+                    <div class="pc-kv" style="text-align:center">
+                        <div>Original<br><strong>${escapeHtml(purchase.original_quantity)}</strong></div>
+                        <div>Sold<br><strong style="color:var(--pc-title)">${totalSold}</strong></div>
+                        <div>Remaining<br><strong style="color:var(--pc-ok)">${escapeHtml(purchase.remaining_quantity || 0)}</strong></div>
+                        <div>Current<br><strong>${escapeHtml(purchase.current_quantity)}</strong></div>
+                        <div>Status<br><strong style="color:${purchase.remaining_quantity > 0 ? 'var(--pc-ok)' : 'var(--pc-red)'}">${purchase.remaining_quantity > 0 ? '✅ In Stock' : '❌ Depleted'}</strong></div>
                     </div>
                 </div>`;
 
-            document.getElementById('historyContent').innerHTML = html;
-            document.getElementById('historyModalTitle').textContent = `📋 Batch #${batchId} - ${escapeHtml(purchase.name)}`;
-            document.getElementById('historyModal').classList.remove('hidden');
+            $('historyContent').innerHTML = html;
+            $('historyModalTitle').textContent = `📋 Batch #${batchId} - ${purchase.name || ''}`;
+            $('historyModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
-            window._updateHistory = updateHistory;
+
+            const tbtn = $('toggleUpdatesBtn');
+            if (tbtn) tbtn.addEventListener('click', () => {
+                const more = $('moreUpdates');
+                more.classList.toggle('hidden');
+                tbtn.textContent = more.classList.contains('hidden') ? 'Show All' : 'Show Less';
+            });
         } catch (error) {
             alert('Error loading history: ' + error.message);
         }
     }
-
-    function toggleUpdateHistory() {
-        const more = document.getElementById('moreUpdates');
-        if (more) {
-            more.classList.toggle('hidden');
-            const btn = document.querySelector('#historyContent .bg-amber-50 .text-\\[\\#1B5E20\\]');
-            if (btn) btn.textContent = more.classList.contains('hidden') ? 'Show All' : 'Show Less';
-        }
-    }
-
     function closeHistoryModal() {
-        document.getElementById('historyModal').classList.add('hidden');
+        $('historyModal').classList.add('hidden');
         document.body.style.overflow = '';
     }
 
-    // ======================== LOAD PURCHASES ========================
-    async function loadPurchases(forceRefresh = false) {
-        if (isLoading) return;
+    // ============================================================
+    //  LOAD PURCHASES (API-first; Dexie only when the server is unreachable)
+    // ============================================================
+    function normalizePurchase(p) {
+        const cost = parseFloat(p.cost_price) || 0;
+        const qty = parseInt(p.quantity, 10) || 0;
+        const disc = parseFloat(p.discount) || 0;
+        return {
+            batch_id: p.batch_id !== undefined ? p.batch_id : p.id,
+            product_id: p.product_id,
+            name: p.name || 'Unknown',
+            brand: p.brand || '',
+            category: p.category || '',
+            quantity: qty,
+            remaining_quantity: p.remaining_quantity || 0,
+            cost_price: cost,
+            discount: disc,
+            selling_price: parseFloat(p.selling_price) || 0,
+            total_cost: (p.total_cost !== undefined && p.total_cost !== null) ? p.total_cost : cost * qty - disc,
+            date: p.date,
+            action: p.action || 'added',
+            source: p.source || '',
+            claimed_quantity: p.claimed_quantity || 0,
+            original_quantity: p.original_quantity || qty,
+            original_date: p.original_date || p.date,
+            original_cost_price: p.original_cost_price || cost,
+            original_selling_price: p.original_selling_price || p.selling_price,
+            sold_quantity: (typeof p.sold_quantity === 'number') ? p.sold_quantity : null
+        };
+    }
+
+    async function readPurchasesFromDexie() {
+        if (!hasDb()) return [];
+        const batches = await db.batches.toArray();
+        const products = await db.products.toArray();
+        const map = new Map(products.map(p => [String(p.id), p]));
+        return batches
+            .filter(b => { const pr = map.get(String(b.product_id)); return pr && isInGroup(pr.category); })
+            .map(b => {
+                const pr = map.get(String(b.product_id));
+                return normalizePurchase({
+                    ...b, batch_id: b.id,
+                    name: pr.name, brand: pr.brand, category: pr.category
+                });
+            })
+            .sort((a, b) => new Date(b.date) - new Date(a.date));
+    }
+
+    async function loadPurchases() {
+        if (isLoading) { reloadQueued = true; return; }
         isLoading = true;
         updateOfflineBanner();
         showLoadingState();
 
         let purchases = [];
         let apiSuccess = false;
+        let apiRaw = [];
 
-        if (navigator.onLine && !forceRefresh) {
-            try {
-                const res = await fetch(`/api/purchases?group=${GROUP}`);
-                if (res.ok) {
-                    const apiPurchases = await res.json();
-                    if (Array.isArray(apiPurchases) && apiPurchases.length > 0) {
-                        purchases = apiPurchases.map(p => ({
-                            batch_id: p.batch_id,
-                            name: p.name,
-                            brand: p.brand,
-                            category: p.category,
-                            quantity: p.quantity,
-                            remaining_quantity: p.remaining_quantity,
-                            cost_price: p.cost_price,
-                            discount: p.discount || 0,
-                            selling_price: p.selling_price,
-                            total_cost: p.cost_price * p.quantity - (p.discount || 0),
-                            date: p.date,
-                            action: p.action || 'added',
-                            source: p.source || '',
-                            claimed_quantity: p.claimed_quantity || 0,
-                            original_quantity: p.original_quantity || p.quantity,
-                            original_date: p.original_date || p.date,
-                            original_cost_price: p.original_cost_price || p.cost_price,
-                            original_selling_price: p.original_selling_price || p.selling_price,
-                            sold_quantity: (typeof p.sold_quantity === 'number') ? p.sold_quantity : null
-                        }));
-                        await storePurchasesInDexie(apiPurchases);
-                        apiSuccess = true;
-                        console.log('📦 Loaded from API:', purchases.length);
-                    } else if (Array.isArray(apiPurchases)) {
-                        apiSuccess = true;
-                        purchases = [];
+        try {
+            if (navigator.onLine) {
+                try {
+                    const res = await fetch(`/api/purchases?group=${GROUP}`, { credentials: 'same-origin', cache: 'no-store' });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (Array.isArray(data)) {
+                            apiRaw = data;
+                            purchases = data.map(normalizePurchase);
+                            apiSuccess = true;
+                        }
                     }
-                }
-            } catch (e) {
-                console.warn('API failed, using Dexie fallback');
+                } catch (e) { console.warn('API failed, using Dexie fallback'); }
             }
-        }
 
-        if (!apiSuccess || !navigator.onLine) {
-            try {
-                const batches = await db.batches.toArray();
-                const productIds = [...new Set(batches.map(b => b.product_id))];
-                const products = await db.products.where('id').anyOf(productIds).toArray();
-                const productMap = {};
-                products.forEach(p => productMap[p.id] = p);
-
-                purchases = batches
-                    .filter(b => isInGroup(productMap[b.product_id]?.category))
-                    .map(b => ({
-                        batch_id: b.id,
-                        name: productMap[b.product_id]?.name || 'Unknown',
-                        brand: productMap[b.product_id]?.brand || '',
-                        category: productMap[b.product_id]?.category || '',
-                        quantity: b.quantity,
-                        remaining_quantity: b.remaining_quantity,
-                        cost_price: b.cost_price,
-                        discount: b.discount || 0,
-                        selling_price: b.selling_price,
-                        total_cost: b.cost_price * b.quantity - (b.discount || 0),
-                        date: b.date,
-                        action: b.action || 'added',
-                        source: b.source || '',
-                        claimed_quantity: b.claimed_quantity || 0,
-                        original_quantity: b.original_quantity || b.quantity,
-                        original_date: b.original_date || b.date,
-                        original_cost_price: b.original_cost_price || b.cost_price,
-                        original_selling_price: b.original_selling_price || b.selling_price,
-                        sold_quantity: (typeof b.sold_quantity === 'number') ? b.sold_quantity : null
-                    }));
-                console.log('📦 Loaded from Dexie:', purchases.length);
-            } catch (e) {
-                console.warn('Dexie read failed:', e);
+            if (apiSuccess) {
+                await storePurchasesInDexie(apiRaw);
+                console.log('📦 Loaded from API:', purchases.length);
+            } else {
+                try {
+                    await purgeStaleTempRows();
+                    purchases = await readPurchasesFromDexie();
+                    console.log('📦 Loaded from Dexie (offline fallback):', purchases.length);
+                } catch (e) { console.warn('Dexie read failed:', e); }
             }
-        }
+            await purgeStaleTempRows();
 
-        currentPurchases = purchases;
-        currentFilteredData = purchases;
-        if (purchases.length > 0) {
-            renderList(purchases);
-            updateSummary(purchases);
-            setTimeout(() => { checkForBatchEdit(); checkForShowHistory(); }, 300);
-        } else {
-            document.getElementById('purchasesList').innerHTML = `<div class="text-center text-gray-400 py-8">No ${GROUP_LABEL} purchases found.</div>`;
-            updateSummary([]);
+            currentPurchases = purchases;
+            if (purchases.length === 0) {
+                currentFilteredData = [];
+                $('purchasesList').innerHTML = `<div class="pc-empty">No ${escapeHtml(GROUP_LABEL)} purchases found.</div>`;
+                updateSummary([]);
+            } else {
+                applyFilters();
+                if (!urlHandled) { urlHandled = true; handleUrlParams(); }
+            }
+            updatePendingBadge();
+        } finally {
+            isLoading = false;
+            if (reloadQueued) { reloadQueued = false; loadPurchases(); }
         }
-        updatePendingBadge();
-        isLoading = false;
     }
 
+    function showLoadingState() {
+        $('purchasesList').innerHTML = `<div class="pc-center"><div class="loading-spinner"></div><p class="pc-muted" style="margin-top:1rem">Loading purchases…</p></div>`;
+        $('summaryContent').innerHTML = `<div class="pc-summary-loading"><span class="loading-spinner-sm"></span> Loading summary…</div>`;
+    }
+
+    // Mirror server data into Dexie for offline use — never invents product ids.
     async function storePurchasesInDexie(apiPurchases) {
-        if (!db) return;
+        if (!hasDb()) return;
         try {
-            const productMap = {};
-            const batchMap = {};
-            for (const p of apiPurchases) {
-                const productId = p.product_id || p.batch_id;
-                if (!productMap[productId]) {
-                    productMap[productId] = {
-                        id: productId, name: p.name, brand: p.brand, category: p.category,
-                        cost_price: p.cost_price, selling_price: p.selling_price,
-                        stock: p.quantity - (p.remaining_quantity || 0) + (p.remaining_quantity || 0),
-                        discount: p.discount || 0
-                    };
+            const existing = await db.products.toArray();
+            const byId = new Map(existing.map(p => [String(p.id), p]));
+            const byKey = new Map();
+            existing.forEach(p => { if (isNumericId(p.id)) byKey.set(productKey(p), p); });
+
+            const newProducts = {};
+            const batchRows = [];
+            const serverBatchIds = new Set();
+
+            for (const raw of apiPurchases) {
+                const p = normalizePurchase(raw);
+                let pid = p.product_id;
+                if (pid === undefined || pid === null) {
+                    const match = byKey.get(productKey(p));
+                    pid = match ? match.id : null;
                 }
-                batchMap[p.batch_id] = {
-                    id: p.batch_id, product_id: productId,
+                if (pid === null) continue;                 // unknown product: skip rather than guess
+
+                serverBatchIds.add(String(p.batch_id));
+                if (!byId.has(String(pid))) {
+                    if (!newProducts[pid]) {
+                        newProducts[pid] = { id: pid, product_id: pid, name: p.name, brand: p.brand, category: p.category,
+                            cost_price: p.cost_price, selling_price: p.selling_price, stock: 0, discount: p.discount };
+                    }
+                    newProducts[pid].stock += p.remaining_quantity || 0;
+                }
+                batchRows.push({
+                    id: p.batch_id, product_id: pid,
                     quantity: p.quantity, remaining_quantity: p.remaining_quantity,
-                    cost_price: p.cost_price, selling_price: p.selling_price,
-                    discount: p.discount || 0, claimed_quantity: p.claimed_quantity || 0,
-                    sold_quantity: (typeof p.sold_quantity === 'number') ? p.sold_quantity : null,
-                    date: p.date, action: p.action || 'added', source: p.source || '',
-                    original_quantity: p.original_quantity || p.quantity,
-                    original_date: p.original_date || p.date,
-                    original_cost_price: p.original_cost_price || p.cost_price,
-                    original_selling_price: p.original_selling_price || p.selling_price,
-                    original_discount: p.original_discount || p.discount || 0
-                };
+                    cost_price: p.cost_price, selling_price: p.selling_price, discount: p.discount,
+                    claimed_quantity: p.claimed_quantity, sold_quantity: p.sold_quantity,
+                    date: p.date, action: p.action, source: p.source,
+                    original_quantity: p.original_quantity, original_date: p.original_date,
+                    original_cost_price: p.original_cost_price, original_selling_price: p.original_selling_price,
+                    original_discount: raw.original_discount || p.discount
+                });
             }
-            await db.products.bulkPut(Object.values(productMap));
-            await db.batches.bulkPut(Object.values(batchMap));
-            console.log('✅ Stored purchases in Dexie');
+
+            const toAdd = Object.values(newProducts);
+            if (toAdd.length) await db.products.bulkPut(toAdd);
+            if (batchRows.length) await db.batches.bulkPut(batchRows);
+
+            // Remove cached batches in this group that no longer exist on the server
+            const allBatches = await db.batches.toArray();
+            const prodMap = new Map((await db.products.toArray()).map(p => [String(p.id), p]));
+            const gone = allBatches
+                .filter(b => typeof b.id === 'number' && !serverBatchIds.has(String(b.id)))
+                .filter(b => { const pr = prodMap.get(String(b.product_id)); return pr && isInGroup(pr.category); })
+                .map(b => b.id);
+            if (gone.length) await db.batches.bulkDelete(gone);
         } catch (e) { console.warn('Failed to store in Dexie:', e); }
     }
 
+    // ============================================================
+    //  RENDER LIST
+    // ============================================================
     function renderList(purchases) {
-        const container = document.getElementById('purchasesList');
+        const container = $('purchasesList');
         if (!purchases || purchases.length === 0) {
-            container.innerHTML = `<div class="text-center text-gray-400 py-8">No ${GROUP_LABEL} purchase records found.</div>`;
+            container.innerHTML = `<div class="pc-empty">No ${escapeHtml(GROUP_LABEL)} purchase records found.</div>`;
             updateSummary([]);
             return;
         }
 
         container.innerHTML = purchases.map(p => {
-            const batchProfit = ((p.selling_price || 0) - (p.cost_price || 0)) * (p.quantity || 0);
-            const profitColor = batchProfit >= 0 ? 'text-[#2E7D32]' : 'text-red-600';
+            const temp = isTempId(p.batch_id);
+            const batchProfit = ((p.selling_price || 0) - (p.cost_price || 0)) * (p.quantity || 0) - (p.discount || 0);
             const claimedQty = p.claimed_quantity || 0;
-            const goodStock = (p.remaining_quantity || 0) - claimedQty;
+            const goodStock = Math.max((p.remaining_quantity || 0) - claimedQty, 0);
             const soldQty = getRealSold(p);
             const claimedCost = claimedQty * (p.cost_price || 0);
-            const soldBadge = soldQty > 0 ? `<span class="text-xs bg-[#E8F5E9] text-[#1B5E20] px-2 py-0.5 rounded ml-2">📊 ${soldQty} Sold</span>` : '';
-            const isUpdated = (p.action !== 'added');
-            const updatedBadge = isUpdated ? `<span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded ml-2">🔄 Updated</span>` : '';
+            const isUpdated = p.action !== 'added';
+            const idAttr = escapeHtml(p.batch_id);
 
             return `
-                <div class="border rounded-lg p-4 hover:shadow transition">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
-                        <div class="flex-1 w-full">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <h3 class="font-bold text-lg">${escapeHtml(p.name)} (${escapeHtml(p.brand)})</h3>
-                                <span class="text-xs bg-[#E8F5E9] text-[#1B5E20] px-1.5 py-0.5 rounded font-medium">${escapeHtml(p.category || DEFAULT_CAT)}</span>
-                                ${claimedQty > 0 ? `<span class="text-xs bg-red-100 text-red-800 px-2 py-0.5 rounded">⚠️ ${claimedQty} Claimed (₵${safeToFixed(claimedCost)})</span>` : ''}
-                                ${soldBadge}
-                                ${updatedBadge}
+                <div class="pc-item ${claimedQty > 0 ? 'has-claims' : ''} ${temp ? 'is-temp' : ''}" data-batch-id="${idAttr}">
+                    <div class="pc-item-top">
+                        <div class="pc-item-main">
+                            <div class="pc-item-head">
+                                <h3 class="pc-item-name">${escapeHtml(p.name)} <span class="pc-brand">(${escapeHtml(p.brand)})</span></h3>
+                                <span class="pc-chip">${escapeHtml(p.category || DEFAULT_CAT)}</span>
+                                ${temp ? `<span class="pc-chip pc-chip-amber">⏳ Not synced yet</span>` : ''}
+                                ${claimedQty > 0 ? `<span class="pc-chip pc-chip-red">⚠️ ${claimedQty} Claimed (₵${safeToFixed(claimedCost)})</span>` : ''}
+                                ${soldQty > 0 ? `<span class="pc-chip">📊 ${soldQty} Sold</span>` : ''}
+                                ${isUpdated && !temp ? `<span class="pc-chip pc-chip-amber">🔄 Updated</span>` : ''}
                             </div>
-                            <p class="text-sm text-gray-600">Batch #${p.batch_id}</p>
-                            <div class="grid grid-cols-2 md:grid-cols-4 gap-1 mt-1 text-xs">
-                                <span>Total: <strong>${p.quantity || 0}</strong></span>
-                                <span>Sold: <strong class="text-[#1B5E20]">${soldQty}</strong></span>
-                                <span>Remaining: <strong>${p.remaining_quantity || 0}</strong></span>
-                                <span>✅ Good: <strong class="text-[#2E7D32]">${Math.max(goodStock, 0)}</strong></span>
+                            <div class="pc-batchno">${temp ? 'Offline batch (waiting to sync)' : 'Batch #' + escapeHtml(p.batch_id)}</div>
+                            <div class="pc-metrics">
+                                <div class="pc-metric"><span>Total</span><strong>${p.quantity || 0}</strong></div>
+                                <div class="pc-metric sold"><span>Sold</span><strong>${soldQty}</strong></div>
+                                <div class="pc-metric"><span>Remaining</span><strong>${p.remaining_quantity || 0}</strong></div>
+                                <div class="pc-metric good"><span>✅ Good</span><strong>${goodStock}</strong></div>
+                                ${claimedQty > 0 ? `<div class="pc-metric bad"><span>Claimed</span><strong>${claimedQty}</strong></div>` : ''}
                             </div>
-                            <p class="text-sm mt-1">Cost: ₵${safeToFixed(p.cost_price)} | Discount: ₵${safeToFixed(p.discount)} | Selling: ₵${safeToFixed(p.selling_price)}</p>
-                            <p class="text-sm">Total: ₵${safeToFixed(p.total_cost)} | Date: ${formatDate(p.date)}</p>
-                            <p class="text-sm text-gray-500"><span class="font-medium">Source:</span> ${escapeHtml(p.source || 'Unknown')}</p>
-                            <p class="text-sm font-bold ${profitColor}">💎 Profit: ${formatMoney(batchProfit)}</p>
-                            ${claimedQty > 0 ? `<p class="text-xs text-red-500">⚠️ ${claimedQty} units claimed as faulty (Cost: ₵${safeToFixed(claimedCost)})</p>` : ''}
-                            ${p.original_date ? `<p class="text-xs text-gray-400">📅 Originally purchased: ${formatDate(p.original_date)}</p>` : ''}
-                            ${isUpdated ? `<p class="text-xs text-gray-400">🔄 Last updated: ${formatDate(p.date)}</p>` : ''}
+                            <div class="pc-facts">
+                                <div>Cost: <strong>₵${safeToFixed(p.cost_price)}</strong></div>
+                                <div>Discount: <strong>₵${safeToFixed(p.discount)}</strong></div>
+                                <div>Selling: <strong>₵${safeToFixed(p.selling_price)}</strong></div>
+                                <div>Total: <strong>₵${safeToFixed(p.total_cost)}</strong></div>
+                                <div>Date: <strong>${escapeHtml(formatDate(p.date))}</strong></div>
+                                <div>Source: <strong>${escapeHtml(p.source || 'Unknown')}</strong></div>
+                                <div>💎 Profit: <span class="pc-profit ${batchProfit >= 0 ? 'pos' : 'neg'}">${formatMoney(batchProfit)}</span></div>
+                            </div>
+                            ${claimedQty > 0 ? `<div class="pc-warn">⚠️ ${claimedQty} units claimed as faulty (Cost: ₵${safeToFixed(claimedCost)})</div>` : ''}
+                            ${p.original_date ? `<div class="pc-subtle">📅 Originally purchased: ${escapeHtml(formatDate(p.original_date))}${isUpdated && !temp ? ` · 🔄 Last updated: ${escapeHtml(formatDate(p.date))}` : ''}</div>` : ''}
                         </div>
-                        <div class="flex flex-wrap gap-1">
-                            <button onclick="viewPurchaseHistory(${p.batch_id})" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-3 py-1 rounded text-sm flex items-center gap-1 transition">📋 View History</button>
-                            <button onclick="editPurchase(${p.batch_id})" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded text-sm flex items-center gap-1 transition">✏️ Update</button>
+                        <div class="pc-item-btns">
+                            <button type="button" data-act="history" data-id="${idAttr}" class="pc-btn pc-btn-primary pc-btn-sm" ${temp ? 'disabled title="Not synced yet"' : ''}><i class="fas fa-history"></i> <span>View History</span></button>
+                            <button type="button" data-act="edit" data-id="${idAttr}" class="pc-btn pc-btn-amber pc-btn-sm"><i class="fas fa-edit"></i> <span>Update</span></button>
                         </div>
                     </div>
                 </div>`;
@@ -1087,106 +1216,109 @@
         updateSummary(purchases);
     }
 
-    function updateSummary(purchases) {
-        let totalQty = 0, totalRemaining = 0, totalCost = 0, totalDiscount = 0, totalSelling = 0, totalProfit = 0;
-        let totalCapital = 0, totalClaimed = 0, totalGood = 0, totalClaimedCost = 0, totalSold = 0;
-        const totalBatches = purchases ? purchases.length : 0;
+    $('purchasesList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn || btn.disabled) return;
+        if (btn.dataset.act === 'history') viewPurchaseHistory(btn.dataset.id);
+        else if (btn.dataset.act === 'edit') editPurchase(btn.dataset.id);
+    });
 
-        if (purchases && purchases.length > 0) {
-            purchases.forEach(p => {
-                const itemQty = p.quantity || 0;
-                const remainingQty = p.remaining_quantity || 0;
-                const itemCost = p.cost_price || 0;
-                const itemSelling = p.selling_price || 0;
-                const itemDiscount = p.discount || 0;
-                const claimed = p.claimed_quantity || 0;
-                const sold = getRealSold(p);
-                totalQty += itemQty;
-                totalRemaining += remainingQty;
-                totalSold += sold;
-                totalCost += itemCost * itemQty;
-                totalDiscount += itemDiscount;
-                totalSelling += itemSelling * itemQty;
-                totalClaimed += claimed;
-                totalGood += remainingQty - claimed;
-                totalClaimedCost += claimed * itemCost;
-                totalProfit += (itemSelling - itemCost) * itemQty - itemDiscount;
-            });
+    // ---------- URL params (?edit_batch=…, ?show_history=…) ----------
+    function handleUrlParams() {
+        const params = new URLSearchParams(window.location.search);
+        const editId = params.get('edit_batch');
+        const histId = params.get('show_history');
+        if (editId) {
+            if (findPurchase(editId)) editPurchase(editId);
+            else toast(`Batch #${editId} not found. It may have been deleted.`, true);
         }
-        totalCapital = totalCost - totalClaimedCost;
-
-        const isOffline = !navigator.onLine;
-        const soldPercentage = totalQty > 0 ? ((totalSold / totalQty) * 100) : 0;
-        const soldColor = soldPercentage > 70 ? 'text-[#A5D6A7]' : (soldPercentage > 30 ? 'text-amber-400' : 'text-red-400');
-
-        document.getElementById('summaryContent').innerHTML = `
-            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-10 gap-1 text-xs">
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📦 Batches</span><br><span class="text-lg font-bold text-[#81C784]">${totalBatches}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">🧾 Total Qty</span><br><span class="text-lg font-bold text-[#A5D6A7]">${totalQty}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📦 Remaining</span><br><span class="text-lg font-bold text-blue-300">${totalRemaining}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📊 Sold</span><br><span class="text-lg font-bold text-purple-300">${totalSold}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">⚠️ Claimed</span><br><span class="text-lg font-bold text-red-300">${totalClaimed}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">✅ Good</span><br><span class="text-lg font-bold text-[#A5D6A7]">${Math.max(totalGood, 0)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">💰 Total Cost</span><br><span class="text-lg font-bold text-gray-200">${formatMoney(totalCost)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📉 Claimed Cost</span><br><span class="text-lg font-bold text-red-300">${formatMoney(totalClaimedCost)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">💰 Capital</span><br><span class="text-lg font-bold text-purple-200">${formatMoney(totalCapital)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📊 Sold %</span><br><span class="text-lg font-bold ${soldColor}">${soldPercentage.toFixed(0)}%</span></div>
-            </div>
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-1 text-xs mt-1">
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📈 Total Selling</span><br><span class="text-lg font-bold text-[#A5D6A7]">${formatMoney(totalSelling)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📉 Total Discount</span><br><span class="text-lg font-bold text-amber-300">${formatMoney(totalDiscount)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">💎 Gross Profit</span><br><span class="text-lg font-bold ${totalProfit >= 0 ? 'text-[#A5D6A7]' : 'text-red-300'}">${formatMoney(totalProfit)}</span></div>
-                <div class="bg-[#1A3F2B] rounded p-1 shadow"><span class="text-[#A5D6A7]">📊 Avg Profit/Batch</span><br><span class="text-lg font-bold ${totalBatches > 0 && totalProfit / totalBatches >= 0 ? 'text-[#A5D6A7]' : 'text-red-300'}">${totalBatches > 0 ? formatMoney(totalProfit / totalBatches) : '₵0.00'}</span></div>
-            </div>
-            <div class="text-xs text-[#A5D6A7] mt-1">
-                💡 Total: ${totalQty} | Remaining: ${totalRemaining} | Sold: ${totalSold} | Claimed: ${totalClaimed} | Good: ${Math.max(totalGood, 0)} | Capital: ${formatMoney(totalCapital)}
-                ${isOffline ? ' | ⚠️ Offline mode' : ''}
-                ${totalQty > 0 ? ` | 📊 ${soldPercentage.toFixed(0)}% sold` : ''}
-            </div>`;
+        if (histId) {
+            if (findPurchase(histId)) { viewPurchaseHistory(histId); flashBatch(histId); }
+            else toast(`Batch #${histId} not found.`, true);
+        }
     }
 
-    async function savePendingPurchase(payload, actionType, batchId) {
-        if (!db) return;
-        try {
-            await db.pending_ops.add({
-                table: 'batches',
-                operation: actionType === 'add' ? 'add' : 'update',
-                record_id: batchId || 'temp_' + Date.now(),
-                payload: payload,
-                timestamp: new Date().toISOString(),
-                attempts: 0,
-                synced: 0
-            });
-            updatePendingBadge();
-        } catch (e) { console.error('Error saving pending purchase:', e); }
+    // ============================================================
+    //  FORM: edit / reset / submit
+    // ============================================================
+    function setFormMode(editing, purchase) {
+        const soldQty = purchase ? getRealSold(purchase) : 0;
+        if (editing) {
+            $('formTitle').innerHTML = `✏️ Update ${escapeHtml(GROUP_LABEL)} Purchase${soldQty > 0 ? ` <span class="pc-chip" style="margin-left:.4rem">📊 ${soldQty} Sold</span>` : ''}`;
+            $('submitBtn').innerHTML = `✏️ Update Purchase`;
+            $('cancelBtn').classList.remove('hidden');
+        } else {
+            $('formTitle').textContent = `➕ Add ${GROUP_LABEL} Purchase`;
+            $('submitBtn').innerHTML = `➕ Add Purchase`;
+            $('cancelBtn').classList.add('hidden');
+        }
+    }
+
+    function editPurchase(batchId) {
+        const purchase = findPurchase(batchId);
+        if (!purchase) { toast(`Batch #${batchId} not found. It may have been deleted.`, true); return; }
+        $('name').value = purchase.name || '';
+        $('brand').value = purchase.brand || '';
+        $('category').value = purchase.category || DEFAULT_CAT;
+        $('quantity').value = purchase.quantity || '';
+        $('cost_price').value = purchase.cost_price || '';
+        $('discount').value = purchase.discount || 0;
+        $('selling_price').value = purchase.selling_price || '';
+        $('source').value = purchase.source || 'Unknown';
+
+        editMode = true;
+        editBatchId = purchase.batch_id;
+        setFormMode(true, purchase);
+
+        const card = $('formCard');
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        card.classList.add('flash');
+        setTimeout(() => card.classList.remove('flash'), 3000);
+    }
+
+    function resetForm() {
+        ['name', 'brand', 'quantity', 'cost_price', 'discount', 'selling_price', 'source'].forEach(id => $(id).value = '');
+        $('category').value = DEFAULT_CAT;
+        editMode = false;
+        editBatchId = null;
+        setFormMode(false);
+        document.querySelectorAll('#purchasesPage .pc-suggest').forEach(b => b.classList.add('hidden'));
+        if (window.history && window.history.replaceState && window.location.search) {
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+    }
+
+    function setSubmitting(on) {
+        isSubmitting = on;
+        $('submitBtn').disabled = on;
     }
 
     async function submitPurchase() {
-        const categoryInput = document.getElementById('category').value.trim() || DEFAULT_CAT;
+        if (isSubmitting) return;
         const payload = {
-            name: document.getElementById('name').value.trim(),
-            brand: document.getElementById('brand').value.trim(),
-            category: categoryInput,
-            quantity: parseInt(document.getElementById('quantity').value),
-            cost_price: parseFloat(document.getElementById('cost_price').value),
-            discount: parseFloat(document.getElementById('discount').value) || 0,
-            selling_price: parseFloat(document.getElementById('selling_price').value),
-            source: document.getElementById('source').value.trim() || 'Unknown'
+            name: $('name').value.trim(),
+            brand: $('brand').value.trim(),
+            category: $('category').value.trim() || DEFAULT_CAT,
+            quantity: parseInt($('quantity').value, 10),
+            cost_price: parseFloat($('cost_price').value),
+            discount: parseFloat($('discount').value) || 0,
+            selling_price: parseFloat($('selling_price').value),
+            source: $('source').value.trim() || 'Unknown'
         };
 
         if (!payload.name || !payload.brand || !payload.quantity || !payload.cost_price || !payload.selling_price) {
             alert('Please fill required fields: Name, Brand, Quantity, Cost Price, Selling Price');
             return;
         }
-
+        if (payload.selling_price < payload.cost_price) {
+            if (!confirm(`⚠️ Selling price (₵${safeToFixed(payload.selling_price)}) is lower than cost price (₵${safeToFixed(payload.cost_price)}).\n\nYou would sell at a loss. Continue?`)) return;
+        }
         if (!isInGroup(payload.category) && !editMode) {
-            if (!confirm(`⚠️ Category "${payload.category}" is not part of "${GROUP_LABEL}".\n\nSaving it here will store the row, but it will NOT appear on this page (it will appear on the other page's list).\n\nUse one of: ${ALLOWED_CATS.join(', ')}\n\nContinue anyway?`)) {
-                return;
-            }
+            if (!confirm(`⚠️ Category "${payload.category}" is not part of "${GROUP_LABEL}".\n\nSaving it here will store the row, but it will NOT appear on this page (it will appear on the other page's list).\n\nUse one of: ${ALLOWED_CATS.join(', ')}\n\nContinue anyway?`)) return;
         }
 
-        if (editMode && editBatchId) {
-            const purchase = currentPurchases.find(p => p.batch_id === editBatchId);
+        if (editMode && editBatchId !== null) {
+            const purchase = findPurchase(editBatchId);
             if (purchase) {
                 const soldQty = getRealSold(purchase);
                 const newRemaining = computeNewRemaining(purchase, payload.quantity);
@@ -1194,12 +1326,10 @@
 
                 if (newQty < soldQty) {
                     if (!confirm(`⚠️⚠️ WARNING: This batch has ${soldQty} items already sold.\n\nYou are trying to reduce total quantity to ${newQty}.\nThis will make ${soldQty - newQty} items "oversold".\n\nThe remaining quantity will be set to 0 (zero).\nTotal: ${newQty} | Sold: ${soldQty} | Remaining: 0\n\nContinue?`)) return;
-                }
-                if (newQty < purchase.quantity && newQty >= soldQty) {
+                } else if (newQty < purchase.quantity) {
                     const reduction = purchase.quantity - newQty;
                     if (!confirm(`⚠️ You are reducing the total quantity by ${reduction} units.\n\nCurrent: ${purchase.quantity}\nNew: ${newQty}\nSold: ${soldQty} (preserved)\nCurrent Remaining: ${purchase.remaining_quantity || 0}\nNew Remaining: ${newRemaining}\n\nThis will NOT affect sold items. Continue?`)) return;
-                }
-                if (newQty > purchase.quantity) {
+                } else if (newQty > purchase.quantity) {
                     const increase = newQty - purchase.quantity;
                     if (!confirm(`ℹ️ You are increasing the total quantity by ${increase} units.\n\nCurrent: ${purchase.quantity}\nNew: ${newQty}\nSold: ${soldQty} (preserved)\nCurrent Remaining: ${purchase.remaining_quantity || 0}\nNew Remaining: ${newRemaining}\n\nSold history will be preserved. Continue?`)) return;
                 }
@@ -1207,24 +1337,22 @@
                 const costChanged = Math.abs(purchase.cost_price - payload.cost_price) > 0.001;
                 const sellingChanged = Math.abs(purchase.selling_price - payload.selling_price) > 0.001;
                 const discountChanged = Math.abs((purchase.discount || 0) - payload.discount) > 0.001;
-                const identityChanged = (
-                    purchase.name !== payload.name ||
-                    purchase.brand !== payload.brand ||
-                    purchase.category !== payload.category
-                );
+                const identityChanged = purchase.name !== payload.name || purchase.brand !== payload.brand || purchase.category !== payload.category;
 
-                if (costChanged || sellingChanged || discountChanged || identityChanged) {
+                // "Create new batch" only makes sense for a batch that already exists on the server
+                if ((costChanged || sellingChanged || discountChanged || identityChanged) && isNumericId(editBatchId)) {
                     pendingUpdatePayload = payload;
                     pendingUpdateBatchId = editBatchId;
-                    document.getElementById('updateModeModal').classList.remove('hidden');
+                    $('updateModeModal').classList.remove('hidden');
                     return;
                 }
             }
         }
-
         await doSubmitPurchase(payload, editMode ? 'update' : 'add', editBatchId);
     }
 
+    // API-first. Only when the server can't be reached is the purchase queued offline,
+    // so a normal online purchase never leaves a local temp copy behind.
     async function doSubmitPurchase(payload, actionType, batchId) {
         if (actionType === 'update') {
             payload.update_mode = 'update';
@@ -1234,352 +1362,197 @@
         } else if (actionType === 'auto' && batchId) {
             payload.update_mode = 'auto';
         }
+        if (actionType !== 'add' && isNumericId(batchId)) payload.batch_id = parseInt(batchId, 10);
 
-        if ((actionType === 'update' || actionType === 'auto' || actionType === 'create') &&
-            batchId && /^\d+$/.test(String(batchId))) {
-            payload.batch_id = parseInt(batchId, 10);
-        }
+        setSubmitting(true);
+        try {
+            if (navigator.onLine) {
+                const isUpdate = actionType !== 'add' && isNumericId(batchId);
+                let res = null;
+                try {
+                    res = await fetch(isUpdate ? `/api/purchases/${batchId}` : '/api/purchases', {
+                        method: isUpdate ? 'PUT' : 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(payload)
+                    });
+                } catch (netErr) { res = null; }           // network problem → fall through to offline queue
 
-        if (db) {
-            try {
-                let localBatchId = batchId;
-                if (actionType === 'add' || actionType === 'create') {
-                    const tempId = 'temp_' + Date.now();
-                    localBatchId = tempId;
-                    let product = await db.products.where({ name: payload.name, brand: payload.brand }).first();
-                    if (!product) {
-                        const newProductId = 'prod_' + Date.now();
-                        await db.products.add({
-                            id: newProductId, name: payload.name, brand: payload.brand,
-                            category: payload.category, cost_price: payload.cost_price,
-                            selling_price: payload.selling_price, stock: payload.quantity,
-                            discount: payload.discount
-                        });
-                        product = { id: newProductId };
+                if (res) {
+                    let data = {};
+                    try { data = await res.json(); } catch (e) {}
+                    if (res.ok && data.success !== false) {
+                        toast(editMode ? `${GROUP_LABEL} purchase updated.` : `${GROUP_LABEL} purchase added.`);
+                        resetForm();
+                        await loadPurchases();
+                        return;
                     }
-                    await db.batches.add({
-                        id: tempId, product_id: product.id,
+                    alert('Error: ' + (data.error || `HTTP ${res.status}`));   // server refused — do not queue it
+                    return;
+                }
+            }
+            await saveOffline(payload, actionType, batchId);
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    async function saveOffline(payload, actionType, batchId) {
+        if (!hasDb()) { alert('⚠️ You appear to be offline and local storage is unavailable, so this purchase could not be saved.'); return; }
+        try {
+            const now = new Date().toISOString();
+
+            // Editing a purchase that was itself created offline and hasn't synced: update its queued op
+            if (isTempId(batchId)) {
+                const ops = await db.pending_ops.where('table').equals('batches').and(op => op.synced === 0).toArray();
+                const op = ops.find(o => String(o.record_id) === String(batchId));
+                if (op) {
+                    await db.pending_ops.update(op.id, { payload: { ...op.payload, ...payload, update_mode: undefined, batch_id: undefined } });
+                    await db.batches.update(batchId, {
                         quantity: payload.quantity, remaining_quantity: payload.quantity,
                         cost_price: payload.cost_price, selling_price: payload.selling_price,
-                        discount: payload.discount, date: new Date().toISOString(),
-                        action: 'added', source: payload.source || 'Unknown',
-                        claimed_quantity: 0, sold_quantity: 0,
-                        original_quantity: payload.quantity,
-                        original_date: new Date().toISOString(),
-                        original_cost_price: payload.cost_price,
-                        original_selling_price: payload.selling_price,
-                        original_discount: payload.discount
+                        discount: payload.discount, source: payload.source
                     });
+                    toast('Offline purchase updated. It will sync when you reconnect.');
+                    resetForm(); await loadPurchases(); updatePendingBadge();
+                    return;
+                }
+            }
+
+            let recordId = batchId;
+            if (actionType === 'add') {
+                recordId = 'temp_' + Date.now();
+                const products = await db.products.toArray();
+                let product = products.find(p => productKey(p) === productKey(payload) && (p.category || '') === payload.category)
+                           || products.find(p => productKey(p) === productKey(payload));
+                if (!product) {
+                    product = { id: 'prod_' + Date.now(), name: payload.name, brand: payload.brand, category: payload.category,
+                        cost_price: payload.cost_price, selling_price: payload.selling_price, stock: payload.quantity, discount: payload.discount };
+                    await db.products.add(product);
+                } else {
                     await db.products.update(product.id, { stock: (product.stock || 0) + payload.quantity });
-                } else if (actionType === 'update' || actionType === 'auto') {
-                    const oldBatch = await db.batches.get(batchId);
-                    if (!oldBatch) throw new Error('Batch not found locally');
+                }
+                await db.batches.add({
+                    id: recordId, product_id: product.id,
+                    quantity: payload.quantity, remaining_quantity: payload.quantity,
+                    cost_price: payload.cost_price, selling_price: payload.selling_price, discount: payload.discount,
+                    date: now, action: 'added', source: payload.source || 'Unknown',
+                    claimed_quantity: 0, sold_quantity: 0,
+                    original_quantity: payload.quantity, original_date: now,
+                    original_cost_price: payload.cost_price, original_selling_price: payload.selling_price,
+                    original_discount: payload.discount
+                });
+            } else if ((actionType === 'update' || actionType === 'auto') && isNumericId(batchId)) {
+                const oldBatch = await db.batches.get(parseInt(batchId, 10));
+                if (oldBatch) {
                     const delta = (parseInt(payload.quantity, 10) || 0) - (parseInt(oldBatch.quantity, 10) || 0);
-                    const newRemaining = Math.max((parseInt(oldBatch.remaining_quantity, 10) || 0) + delta, 0);
-                    await db.batches.update(batchId, {
+                    await db.batches.update(oldBatch.id, {
                         quantity: payload.quantity,
-                        remaining_quantity: newRemaining,
-                        cost_price: payload.cost_price,
-                        selling_price: payload.selling_price,
-                        discount: payload.discount,
-                        action: 'updated',
-                        source: payload.source || 'Unknown'
+                        remaining_quantity: Math.max((parseInt(oldBatch.remaining_quantity, 10) || 0) + delta, 0),
+                        cost_price: payload.cost_price, selling_price: payload.selling_price,
+                        discount: payload.discount, action: 'updated', source: payload.source || 'Unknown'
                     });
                 }
-
-                await db.pending_ops.add({
-                    table: 'batches',
-                    operation: actionType === 'add' ? 'add' : 'update',
-                    record_id: localBatchId,
-                    payload: payload,
-                    timestamp: new Date().toISOString(),
-                    attempts: 0, synced: 0
-                });
-
-                if (navigator.onLine) await pushPending();
-
-                alert('Purchase saved locally' + (navigator.onLine ? ' and synced.' : '. Will sync when online.'));
-                resetForm();
-                loadPurchases();
-                updatePendingBadge();
-                return;
-            } catch (err) {
-                console.error('Dexie write error:', err);
-                alert('Error saving locally: ' + err.message);
-                return;
             }
-        }
+            // ('create' on an existing batch is only queued — the new batch id comes from the server)
 
-        try {
-            let url = '/api/purchases';
-            let method = 'POST';
-            if (actionType === 'update' || (editMode && batchId)) {
-                url = `/api/purchases/${batchId}`;
-                method = 'PUT';
-                payload.update_mode = actionType === 'create' ? 'create' : 'update';
-            }
-            const res = await fetch(url, {
-                method: method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+            await db.pending_ops.add({
+                table: 'batches',
+                operation: actionType === 'add' ? 'add' : 'update',
+                record_id: recordId || 'temp_' + Date.now(),
+                payload: payload,
+                timestamp: now,
+                attempts: 0,
+                synced: 0
             });
-            if (!res.ok) {
-                const errorData = await res.json();
-                throw new Error(errorData.error || `HTTP error! status: ${res.status}`);
-            }
-            const data = await res.json();
-            if (data.success) {
-                alert(editMode ? `✅ ${GROUP_LABEL} purchase updated!` : `✅ ${GROUP_LABEL} purchase added!`);
-                resetForm();
-                editMode = false;
-                editBatchId = null;
-                loadPurchases(true);
-            } else {
-                alert('Error: ' + data.error);
-            }
-        } catch (error) {
-            console.warn('Network error, saving purchase offline:', error);
-            if (actionType === 'create') {
-                payload.update_mode = 'create';
-                if (payload.keep_sold_with_old === undefined) payload.keep_sold_with_old = true;
-            } else if (actionType === 'update') {
-                payload.update_mode = 'update';
-            } else if (actionType === 'auto' && batchId) {
-                payload.update_mode = 'auto';
-            }
-            if (batchId && /^\d+$/.test(String(batchId))) {
-                payload.batch_id = parseInt(batchId, 10);
-            }
-            const queuedOp = (actionType === 'add' && !batchId) ? 'add' : 'update';
-            await savePendingPurchase(payload, queuedOp, batchId);
-            updatePendingBadge();
-            alert('⚠️ You are offline. Purchase saved locally and will be synced later.');
+
+            toast('⚠️ You are offline. Purchase saved locally and will sync when you reconnect.');
             resetForm();
-            loadPurchases();
+            await loadPurchases();
+            updatePendingBadge();
+        } catch (err) {
+            console.error('Offline save error:', err);
+            alert('Error saving locally: ' + err.message);
         }
     }
 
-    // ====== MODAL EVENT LISTENERS ======
-    document.getElementById('updateModeUpdateBtn').addEventListener('click', function() {
-        document.getElementById('updateModeModal').classList.add('hidden');
-        if (pendingUpdatePayload && pendingUpdateBatchId) {
+    // ---------- Update-mode modals ----------
+    $('updateModeUpdateBtn').addEventListener('click', () => {
+        $('updateModeModal').classList.add('hidden');
+        if (pendingUpdatePayload && pendingUpdateBatchId !== null) {
             doSubmitPurchase(pendingUpdatePayload, 'update', pendingUpdateBatchId);
-            pendingUpdatePayload = null;
-            pendingUpdateBatchId = null;
+            pendingUpdatePayload = null; pendingUpdateBatchId = null;
         }
     });
-
-    document.getElementById('updateModeCreateBtn').addEventListener('click', function() {
-        document.getElementById('updateModeModal').classList.add('hidden');
-        if (pendingUpdatePayload && pendingUpdateBatchId) {
+    $('updateModeCreateBtn').addEventListener('click', () => {
+        $('updateModeModal').classList.add('hidden');
+        if (pendingUpdatePayload && pendingUpdateBatchId !== null) {
             pendingCreatePayload = pendingUpdatePayload;
             pendingCreateBatchId = pendingUpdateBatchId;
-            document.getElementById('createBatchModal').classList.remove('hidden');
+            $('createBatchModal').classList.remove('hidden');
         }
     });
-
-    document.getElementById('updateModeCancelBtn').addEventListener('click', function() {
-        document.getElementById('updateModeModal').classList.add('hidden');
-        pendingUpdatePayload = null;
-        pendingUpdateBatchId = null;
+    $('updateModeCancelBtn').addEventListener('click', () => {
+        $('updateModeModal').classList.add('hidden');
+        pendingUpdatePayload = null; pendingUpdateBatchId = null;
     });
-
-    document.getElementById('createBatchProceedBtn').addEventListener('click', function() {
-        const keepSold = document.getElementById('keepSoldWithOld').checked;
-        document.getElementById('createBatchModal').classList.add('hidden');
-        if (pendingCreatePayload && pendingCreateBatchId) {
+    $('createBatchProceedBtn').addEventListener('click', () => {
+        const keepSold = $('keepSoldWithOld').checked;
+        $('createBatchModal').classList.add('hidden');
+        if (pendingCreatePayload && pendingCreateBatchId !== null) {
             pendingCreatePayload.keep_sold_with_old = keepSold;
             doSubmitPurchase(pendingCreatePayload, 'create', pendingCreateBatchId);
-            pendingCreatePayload = null;
-            pendingCreateBatchId = null;
+            pendingCreatePayload = null; pendingCreateBatchId = null;
         }
     });
-
-    document.getElementById('createBatchCancelBtn').addEventListener('click', function() {
-        document.getElementById('createBatchModal').classList.add('hidden');
-        pendingCreatePayload = null;
-        pendingCreateBatchId = null;
-        document.getElementById('updateModeModal').classList.remove('hidden');
+    $('createBatchCancelBtn').addEventListener('click', () => {
+        $('createBatchModal').classList.add('hidden');
+        pendingCreatePayload = null; pendingCreateBatchId = null;
+        $('updateModeModal').classList.remove('hidden');
     });
 
-    // ---------- Edit / Reset ----------
-    function editPurchase(batchId) {
-        const purchase = currentPurchases.find(p => p.batch_id === batchId);
-        if (!purchase) {
-            alert(`❌ Batch #${batchId} not found. It may have been deleted.`);
-            return;
-        }
-        const soldQty = getRealSold(purchase);
-        document.getElementById('name').value = purchase.name || '';
-        document.getElementById('brand').value = purchase.brand || '';
-        document.getElementById('category').value = purchase.category || DEFAULT_CAT;
-        document.getElementById('quantity').value = purchase.quantity || '';
-        document.getElementById('cost_price').value = purchase.cost_price || '';
-        document.getElementById('discount').value = purchase.discount || 0;
-        document.getElementById('selling_price').value = purchase.selling_price || '';
-        document.getElementById('source').value = purchase.source || 'Unknown';
-
-        editMode = true;
-        editBatchId = batchId;
-
-        document.getElementById('formTitle').innerHTML = `✏️ Update ${GROUP_LABEL} Purchase <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded">${GROUP_BADGE}</span> ${soldQty > 0 ? `<span class="text-xs bg-[#E8F5E9] text-[#1B5E20] px-2 py-0.5 rounded ml-2">📊 ${soldQty} Sold</span>` : ''}`;
-        document.getElementById('submitBtn').innerHTML = `✏️ Update ${GROUP_LABEL} Purchase`;
-        document.getElementById('cancelBtn').classList.remove('hidden');
-
-        const form = document.querySelector('.bg-white.rounded-xl.shadow-md.p-6.mb-6');
-        if (form) {
-            form.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            form.style.border = '3px solid #2E7D32';
-            form.style.transition = 'border-color 0.5s';
-            setTimeout(() => { form.style.border = 'none'; }, 3000);
-        }
-    }
-
-    function resetForm() {
-        document.getElementById('name').value = '';
-        document.getElementById('brand').value = '';
-        document.getElementById('category').value = DEFAULT_CAT;
-        document.getElementById('quantity').value = '';
-        document.getElementById('cost_price').value = '';
-        document.getElementById('discount').value = '';
-        document.getElementById('selling_price').value = '';
-        document.getElementById('source').value = '';
-        editMode = false;
-        editBatchId = null;
-        document.getElementById('formTitle').innerHTML = `➕ Add ${GROUP_LABEL} Purchase <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded">${GROUP_BADGE}</span>`;
-        document.getElementById('submitBtn').innerHTML = `➕ Add ${GROUP_LABEL} Purchase`;
-        document.getElementById('cancelBtn').classList.add('hidden');
-        const form = document.querySelector('.bg-white.rounded-xl.shadow-md.p-6.mb-6');
-        if (form) form.style.border = 'none';
-        if (window.history && window.history.pushState) {
-            window.history.pushState({}, '', window.location.pathname);
-        }
-    }
-
-    function clearFilters() {
-        document.getElementById('fromDate').value = '';
-        document.getElementById('toDate').value = '';
-        document.getElementById('searchInput').value = '';
-        document.getElementById('clearSearchBtn').classList.add('hidden');
-        document.getElementById('showUpdatedOnly').checked = false;
-        document.getElementById('dateType').value = 'original';
-        currentFilteredData = currentPurchases;
-        loadPurchases(true);
-    }
-
-    async function filterPurchases() {
-        let fromDate = document.getElementById('fromDate').value;
-        let toDate = document.getElementById('toDate').value;
-        let dateType = document.getElementById('dateType').value;
-        let showUpdatedOnly = document.getElementById('showUpdatedOnly').checked;
-
-        if (dateType === 'updated' && !showUpdatedOnly) {
-            showUpdatedOnly = true;
-            document.getElementById('showUpdatedOnly').checked = true;
-        }
-
-        let filtered = currentPurchases;
-        if (fromDate && toDate) {
-            const from = new Date(fromDate);
-            const to = new Date(toDate);
-            to.setHours(23, 59, 59, 999);
-            filtered = filtered.filter(p => {
-                const d = new Date(p.date);
-                return d >= from && d <= to;
-            });
-        }
-        if (showUpdatedOnly) filtered = filtered.filter(p => p.action !== 'added');
-
-        const keyword = document.getElementById('searchInput').value.trim();
-        if (keyword) {
-            const isBatchSearch = /^#?\d+$/.test(keyword);
-            if (isBatchSearch) {
-                const batchNum = parseInt(keyword.replace('#', ''));
-                filtered = filtered.filter(p => p.batch_id === batchNum);
-            } else {
-                const mode = document.getElementById('searchMode').value;
-                const field = document.getElementById('searchField').value;
-                const caseSens = document.getElementById('caseSensitive').value === 'true';
-                filtered = filtered.filter(p => {
-                    const text = getSearchableText(p, field);
-                    return matchesSearch(text, keyword, mode, caseSens);
-                });
-            }
-        }
-        currentFilteredData = filtered;
-        renderList(filtered);
-        updateSummary(filtered);
-        document.getElementById('clearSearchBtn').classList.add('hidden');
-    }
-
+    // ============================================================
+    //  PDF REPORT
+    // ============================================================
     async function generatePDF() {
-        if (!navigator.onLine) {
-            alert('PDF generation requires internet. Please connect and try again.');
-            return;
-        }
-        const fromDate = document.getElementById('fromDate').value;
-        const toDate = document.getElementById('toDate').value;
-        const purchasesToExport = currentFilteredData;
-        if (!purchasesToExport || purchasesToExport.length === 0) {
-            alert('No data to export. Please adjust your filters.');
-            return;
-        }
+        if (!navigator.onLine) { alert('PDF generation requires internet. Please connect and try again.'); return; }
+        const rows = currentFilteredData;
+        if (!rows || rows.length === 0) { alert('No data to export. Please adjust your filters.'); return; }
 
         let totalQty = 0, totalCost = 0, totalDiscount = 0, totalSelling = 0, totalProfit = 0;
         let totalClaimed = 0, totalClaimedCost = 0, totalRemaining = 0, totalSold = 0;
-        purchasesToExport.forEach(p => {
-            const itemQty = p.quantity || 0;
-            const remainingQty = p.remaining_quantity || 0;
-            const itemCost = p.cost_price || 0;
-            const itemSelling = p.selling_price || 0;
-            const itemDiscount = p.discount || 0;
-            const claimed = p.claimed_quantity || 0;
-            const sold = getRealSold(p);
-            totalQty += itemQty;
-            totalRemaining += remainingQty;
-            totalSold += sold;
-            totalCost += itemCost * itemQty;
-            totalDiscount += itemDiscount;
-            totalSelling += itemSelling * itemQty;
-            totalClaimed += claimed;
-            totalClaimedCost += claimed * itemCost;
-            totalProfit += (itemSelling - itemCost) * itemQty - itemDiscount;
+        rows.forEach(p => {
+            const q = p.quantity || 0, c = p.cost_price || 0, s = p.selling_price || 0, d = p.discount || 0, cl = p.claimed_quantity || 0;
+            totalQty += q; totalRemaining += p.remaining_quantity || 0; totalSold += getRealSold(p);
+            totalCost += c * q; totalDiscount += d; totalSelling += s * q;
+            totalClaimed += cl; totalClaimedCost += cl * c;
+            totalProfit += (s - c) * q - d;
         });
         const adjustedCapital = totalCost - totalClaimedCost;
-        const soldPercentage = totalQty > 0 ? ((totalSold / totalQty) * 100) : 0;
+        const soldPct = totalQty > 0 ? (totalSold / totalQty) * 100 : 0;
 
         try {
             const res = await fetch('/api/purchases/pdf', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
                 body: JSON.stringify({
-                    purchases: purchasesToExport,
-                    from_date: fromDate,
-                    to_date: toDate,
+                    purchases: rows,
+                    from_date: $('fromDate').value,
+                    to_date: $('toDate').value,
                     totals: {
-                        total_qty: totalQty,
-                        total_remaining: totalRemaining,
-                        total_sold: totalSold,
-                        total_cost: totalCost,
-                        total_discount: totalDiscount,
-                        total_selling: totalSelling,
-                        total_profit: totalProfit,
-                        total_capital: totalCost - totalClaimedCost,
-                        adjusted_capital: adjustedCapital,
-                        total_claimed: totalClaimed,
-                        total_claimed_cost: totalClaimedCost,
-                        total_batches: purchasesToExport.length,
-                        sold_percentage: soldPercentage
+                        total_qty: totalQty, total_remaining: totalRemaining, total_sold: totalSold,
+                        total_cost: totalCost, total_discount: totalDiscount, total_selling: totalSelling,
+                        total_profit: totalProfit, total_capital: adjustedCapital, adjusted_capital: adjustedCapital,
+                        total_claimed: totalClaimed, total_claimed_cost: totalClaimedCost,
+                        total_batches: rows.length, sold_percentage: soldPct
                     }
                 })
             });
             if (!res.ok) {
-                let errorMsg = `HTTP ${res.status}`;
-                try {
-                    const errorData = await res.json();
-                    if (errorData.error) errorMsg = errorData.error;
-                } catch (_) {}
-                throw new Error(errorMsg);
+                let msg = `HTTP ${res.status}`;
+                try { const e = await res.json(); if (e.error) msg = e.error; } catch (_) {}
+                throw new Error(msg);
             }
             const blob = await res.blob();
             const url = window.URL.createObjectURL(blob);
@@ -1592,173 +1565,135 @@
             window.URL.revokeObjectURL(url);
         } catch (err) {
             alert('❌ Failed to generate PDF: ' + err.message);
-            console.error('PDF generation error:', err);
         }
     }
 
+    // ============================================================
+    //  SUGGESTIONS (positioned inside each field, no inline JS strings)
+    // ============================================================
     let nameTimeout, brandTimeout, catTimeout, sourceTimeout;
+    const hideBox = id => $(id).classList.add('hidden');
 
-    async function fetchProductSuggestions(inputId, suggestionsId) {
-        if (!navigator.onLine) {
-            document.getElementById(suggestionsId).classList.add('hidden');
-            return;
-        }
-        const q = document.getElementById(inputId).value.trim();
-        if (!q) {
-            document.getElementById(suggestionsId).classList.add('hidden');
-            return;
-        }
+    async function fetchProductSuggestions(inputId, boxId) {
+        const q = $(inputId).value.trim();
+        if (!navigator.onLine || !q) { hideBox(boxId); return; }
         try {
-            const res = await fetch(`/api/purchases/suggestions/product?q=${encodeURIComponent(q)}`);
+            const res = await fetch(`/api/purchases/suggestions/product?q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
             if (!res.ok) throw new Error();
-            const raw = await res.json();
-            const suggestions = (raw || []).filter(s => isInGroup(s.category));
-            const box = document.getElementById(suggestionsId);
-            if (suggestions.length === 0) {
-                box.classList.add('hidden');
-                return;
-            }
-            box.innerHTML = suggestions.map(s => `
-                <div class="px-3 py-1.5 hover:bg-[#E8F5E9] cursor-pointer border-b border-gray-100 last:border-0 text-sm"
-                     onclick="selectProductSuggestion('${escapeHtml(s.name)}', '${escapeHtml(s.brand)}', '${escapeHtml(s.category)}')">
-                    <div class="font-medium">${escapeHtml(s.name)}</div>
-                    <div class="text-xs text-gray-500">${escapeHtml(s.brand)}${s.category ? ` · ${escapeHtml(s.category)}` : ''}</div>
+            const list = ((await res.json()) || []).filter(s => isInGroup(s.category));
+            const box = $(boxId);
+            if (!list.length) { box.classList.add('hidden'); return; }
+            box.innerHTML = list.map(s => `
+                <div class="pc-sug-item" data-kind="product" data-name="${escapeHtml(s.name)}" data-brand="${escapeHtml(s.brand)}" data-cat="${escapeHtml(s.category)}">
+                    ${escapeHtml(s.name)}<small>${escapeHtml(s.brand)}${s.category ? ' · ' + escapeHtml(s.category) : ''}</small>
                 </div>`).join('');
             box.classList.remove('hidden');
-            const rect = document.getElementById(inputId).getBoundingClientRect();
-            box.style.top = rect.bottom + window.scrollY + 'px';
-            box.style.left = rect.left + 'px';
-            box.style.width = rect.width + 'px';
-        } catch (err) {
-            document.getElementById(suggestionsId).classList.add('hidden');
-        }
+        } catch (e) { hideBox(boxId); }
     }
 
-    window.selectProductSuggestion = function(name, brand, category) {
-        document.getElementById('name').value = name;
-        document.getElementById('brand').value = brand;
-        document.getElementById('category').value = category || DEFAULT_CAT;
-        document.getElementById('nameSuggestions').classList.add('hidden');
-        document.getElementById('brandSuggestions').classList.add('hidden');
-    };
-
-    async function fetchCategorySuggestions() {
-        const q = document.getElementById('category').value.trim().toLowerCase();
+    function showCategorySuggestions() {
+        const q = $('category').value.trim().toLowerCase();
         const matches = ALLOWED_CATS.filter(c => !q || c.toLowerCase().includes(q));
-        const box = document.getElementById('categorySuggestions');
-        if (matches.length === 0) { box.classList.add('hidden'); return; }
-        box.innerHTML = matches.map(c =>
-            `<div class="px-3 py-1 hover:bg-[#E8F5E9] cursor-pointer" onclick="selectCategorySuggestion('${escapeHtml(c)}')">${escapeHtml(c)}</div>`
-        ).join('');
+        const box = $('categorySuggestions');
+        if (!matches.length) { box.classList.add('hidden'); return; }
+        box.innerHTML = matches.map(c => `<div class="pc-sug-item" data-kind="category" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</div>`).join('');
         box.classList.remove('hidden');
-        const rect = document.getElementById('category').getBoundingClientRect();
-        box.style.top = rect.bottom + window.scrollY + 'px';
-        box.style.left = rect.left + 'px';
-        box.style.width = rect.width + 'px';
     }
 
     async function fetchSourceSuggestions() {
-        if (!navigator.onLine) {
-            document.getElementById('sourceSuggestions').classList.add('hidden');
-            return;
-        }
-        const q = document.getElementById('source').value.trim();
-        if (!q) { document.getElementById('sourceSuggestions').classList.add('hidden'); return; }
+        const q = $('source').value.trim();
+        if (!navigator.onLine || !q) { hideBox('sourceSuggestions'); return; }
         try {
-            const res = await fetch(`/api/purchases/suggestions/source?q=${encodeURIComponent(q)}`);
+            const res = await fetch(`/api/purchases/suggestions/source?q=${encodeURIComponent(q)}`, { credentials: 'same-origin' });
             if (!res.ok) throw new Error();
-            const suggestions = await res.json();
-            const box = document.getElementById('sourceSuggestions');
-            if (!suggestions || suggestions.length === 0) { box.classList.add('hidden'); return; }
-            box.innerHTML = suggestions.map(s =>
-                `<div class="px-3 py-1 hover:bg-[#E8F5E9] cursor-pointer" onclick="selectSourceSuggestion('${escapeHtml(s.source)}')">${escapeHtml(s.source)}</div>`
-            ).join('');
+            const list = (await res.json()) || [];
+            const box = $('sourceSuggestions');
+            if (!list.length) { box.classList.add('hidden'); return; }
+            box.innerHTML = list.map(s => `<div class="pc-sug-item" data-kind="source" data-source="${escapeHtml(s.source)}">${escapeHtml(s.source)}</div>`).join('');
             box.classList.remove('hidden');
-            const rect = document.getElementById('source').getBoundingClientRect();
-            box.style.top = rect.bottom + window.scrollY + 'px';
-            box.style.left = rect.left + 'px';
-            box.style.width = rect.width + 'px';
-        } catch (err) {
-            document.getElementById('sourceSuggestions').classList.add('hidden');
+        } catch (e) { hideBox('sourceSuggestions'); }
+    }
+
+    function onSuggestionClick(e) {
+        const item = e.target.closest('.pc-sug-item');
+        if (!item) return;
+        const kind = item.dataset.kind;
+        if (kind === 'product') {
+            $('name').value = item.dataset.name;
+            $('brand').value = item.dataset.brand;
+            $('category').value = item.dataset.cat || DEFAULT_CAT;
+            hideBox('nameSuggestions'); hideBox('brandSuggestions');
+        } else if (kind === 'category') {
+            $('category').value = item.dataset.cat;
+            hideBox('categorySuggestions');
+        } else if (kind === 'source') {
+            $('source').value = item.dataset.source;
+            hideBox('sourceSuggestions');
         }
     }
 
-    window.selectCategorySuggestion = function(cat) {
-        document.getElementById('category').value = cat;
-        document.getElementById('categorySuggestions').classList.add('hidden');
-    };
-    window.selectSourceSuggestion = function(source) {
-        document.getElementById('source').value = source;
-        document.getElementById('sourceSuggestions').classList.add('hidden');
-    };
+    // ============================================================
+    //  INIT
+    // ============================================================
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        for (const id of ['createBatchModal', 'updateModeModal', 'historyModal', 'pendingModal']) {
+            const el = $(id);
+            if (el && !el.classList.contains('hidden')) {
+                el.classList.add('hidden');
+                if (id === 'historyModal') document.body.style.overflow = '';
+                if (id === 'updateModeModal' || id === 'createBatchModal') { pendingUpdatePayload = pendingCreatePayload = null; }
+                break;
+            }
+        }
+    });
 
-    document.addEventListener('DOMContentLoaded', function() {
-        document.getElementById('formTitle').innerHTML = `➕ Add ${GROUP_LABEL} Purchase <span class="bg-[#E8F5E9] text-[#1B5E20] text-xs font-semibold px-2.5 py-0.5 rounded">${GROUP_BADGE}</span>`;
-        document.getElementById('formGroupBadge').textContent = GROUP_BADGE;
-        document.getElementById('submitBtn').innerHTML = `➕ Add ${GROUP_LABEL} Purchase`;
-        document.getElementById('category').value = DEFAULT_CAT;
-        document.getElementById('category').placeholder = `e.g. ${ALLOWED_CATS.slice(0, 2).join(', ')}`;
+    document.addEventListener('DOMContentLoaded', function () {
+        $('headerGroupBadge').textContent = GROUP_BADGE;
+        $('formGroupBadge').textContent = GROUP_BADGE;
+        $('headerSubtitle').textContent = `Record ${GROUP_LABEL} stock coming in and manage your batches`;
+        $('category').value = DEFAULT_CAT;
+        $('category').placeholder = `e.g. ${ALLOWED_CATS.slice(0, 2).join(', ')}`;
+        setFormMode(false);
 
         initSummaryToggle();
         loadPurchases();
-        if (typeof updatePendingBadge === 'function') updatePendingBadge();
+        updatePendingBadge();
 
-        document.getElementById('submitBtn').addEventListener('click', submitPurchase);
-        document.getElementById('cancelBtn').addEventListener('click', resetForm);
-        document.getElementById('filterBtn').addEventListener('click', filterPurchases);
-        document.getElementById('clearFilterBtn').addEventListener('click', clearFilters);
-        document.getElementById('pdfBtn').addEventListener('click', generatePDF);
-        document.getElementById('viewPendingBtn').addEventListener('click', viewPendingPurchases);
+        $('submitBtn').addEventListener('click', submitPurchase);
+        $('cancelBtn').addEventListener('click', resetForm);
+        $('filterBtn').addEventListener('click', applyFilters);
+        $('clearFilterBtn').addEventListener('click', clearFilters);
+        $('pdfBtn').addEventListener('click', generatePDF);
+        $('viewPendingBtn').addEventListener('click', viewPendingPurchases);
+        $('advancedToggle').addEventListener('click', () => $('advancedSearch').classList.toggle('hidden'));
+        $('applyAdvancedSearch').addEventListener('click', applyFilters);
+        $('clearSearchBtn').addEventListener('click', () => { $('searchInput').value = ''; applyFilters(); });
+        $('searchInput').addEventListener('input', applyFilters);
+        $('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyFilters(); });
+        ['fromDate', 'toDate', 'dateType', 'showUpdatedOnly', 'searchMode', 'searchField', 'caseSensitive']
+            .forEach(id => $(id).addEventListener('change', applyFilters));
 
-        document.getElementById('advancedToggle').addEventListener('click', function() {
-            document.getElementById('advancedSearch').classList.toggle('hidden');
-        });
-        document.getElementById('applyAdvancedSearch').addEventListener('click', applyAdvancedSearch);
-        document.getElementById('clearSearchBtn').addEventListener('click', function() {
-            document.getElementById('searchInput').value = '';
-            this.classList.add('hidden');
-            applyAdvancedSearch();
-        });
-        document.getElementById('searchInput').addEventListener('input', function() {
-            const keyword = this.value.trim();
-            if (keyword) document.getElementById('clearSearchBtn').classList.remove('hidden');
-            else document.getElementById('clearSearchBtn').classList.add('hidden');
-            applyAdvancedSearch();
-        });
-        document.getElementById('searchInput').addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') applyAdvancedSearch();
-        });
+        $('name').addEventListener('input', () => { clearTimeout(nameTimeout); nameTimeout = setTimeout(() => fetchProductSuggestions('name', 'nameSuggestions'), 300); });
+        $('brand').addEventListener('input', () => { clearTimeout(brandTimeout); brandTimeout = setTimeout(() => fetchProductSuggestions('brand', 'brandSuggestions'), 300); });
+        $('category').addEventListener('input', () => { clearTimeout(catTimeout); catTimeout = setTimeout(showCategorySuggestions, 200); });
+        $('category').addEventListener('focus', showCategorySuggestions);
+        $('source').addEventListener('input', () => { clearTimeout(sourceTimeout); sourceTimeout = setTimeout(fetchSourceSuggestions, 300); });
 
-        document.getElementById('name').addEventListener('input', function() {
-            clearTimeout(nameTimeout);
-            nameTimeout = setTimeout(() => fetchProductSuggestions('name', 'nameSuggestions'), 300);
-        });
-        document.getElementById('brand').addEventListener('input', function() {
-            clearTimeout(brandTimeout);
-            brandTimeout = setTimeout(() => fetchProductSuggestions('brand', 'brandSuggestions'), 300);
-        });
-        document.getElementById('category').addEventListener('input', () => {
-            clearTimeout(catTimeout);
-            catTimeout = setTimeout(fetchCategorySuggestions, 300);
-        });
-        document.getElementById('source').addEventListener('input', () => {
-            clearTimeout(sourceTimeout);
-            sourceTimeout = setTimeout(fetchSourceSuggestions, 300);
-        });
-
-        document.addEventListener('click', function(e) {
-            if (!e.target.closest('#name')) document.getElementById('nameSuggestions').classList.add('hidden');
-            if (!e.target.closest('#brand')) document.getElementById('brandSuggestions').classList.add('hidden');
-            if (!e.target.closest('#category')) document.getElementById('categorySuggestions').classList.add('hidden');
-            if (!e.target.closest('#source')) document.getElementById('sourceSuggestions').classList.add('hidden');
+        ['nameSuggestions', 'brandSuggestions', 'categorySuggestions', 'sourceSuggestions']
+            .forEach(id => $(id).addEventListener('click', onSuggestionClick));
+        document.addEventListener('click', e => {
+            [['name', 'nameSuggestions'], ['brand', 'brandSuggestions'], ['category', 'categorySuggestions'], ['source', 'sourceSuggestions']]
+                .forEach(([inp, box]) => { if (!e.target.closest('#' + inp) && !e.target.closest('#' + box)) hideBox(box); });
         });
     });
 
-    window.addEventListener('online', function() { loadPurchases(true); });
+    window.addEventListener('online', () => loadPurchases());
 
+    // Expose for inline onclick handlers and other scripts
+    window.loadPurchases = loadPurchases;
     window.viewPurchaseHistory = viewPurchaseHistory;
     window.closeHistoryModal = closeHistoryModal;
-    window.toggleUpdateHistory = toggleUpdateHistory;
     window.editPurchase = editPurchase;
     window.resetForm = resetForm;
     window.closePendingModal = closePendingModal;

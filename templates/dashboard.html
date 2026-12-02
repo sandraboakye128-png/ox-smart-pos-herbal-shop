@@ -2,12 +2,12 @@
 
 {% block content %}
 <!-- Offline banner (hidden by default) -->
-<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg text-sm hidden shadow-sm">
+<div id="offlineBanner" class="mb-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl text-sm hidden shadow-sm transition-all">
     <i class="fas fa-wifi mr-2"></i> You are offline – showing cached data. Data will update when you reconnect.
 </div>
 
 <!-- Header with date range, time range and real-time clock -->
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+<div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 mb-6">
     <div>
         <h1 class="text-2xl font-bold text-[#1B5E20] flex items-center gap-2">
             <i class="fas fa-leaf text-[#2E7D32]"></i> Dashboard
@@ -15,104 +15,104 @@
         <p class="text-sm text-gray-500 mt-1">Welcome back! Here's your shop overview.</p>
     </div>
     
-    <div class="flex flex-wrap items-center gap-3 bg-white p-2 rounded-xl shadow-sm border border-[#E8F5E9]">
+    <div class="flex flex-wrap items-center gap-3 bg-white p-2.5 rounded-2xl shadow-sm border border-gray-100">
         <!-- Date Range Picker -->
         <div class="flex items-center gap-2">
-            <input type="date" id="startDate" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-[#2E7D32]">
-            <span class="text-gray-400 text-sm">to</span>
-            <input type="date" id="endDate" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-[#2E7D32]">
+            <input type="date" id="startDate" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition">
+            <span class="text-gray-400 text-sm font-medium">to</span>
+            <input type="date" id="endDate" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition">
         </div>
         <!-- Time Range Picker -->
         <div class="flex items-center gap-2 border-l border-gray-200 pl-3">
-            <input type="time" id="startTime" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-[#2E7D32]" step="60">
-            <span class="text-gray-400 text-sm">to</span>
-            <input type="time" id="endTime" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm outline-none focus:border-[#2E7D32]" step="60">
+            <input type="time" id="startTime" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition" step="60">
+            <span class="text-gray-400 text-sm font-medium">to</span>
+            <input type="time" id="endTime" class="border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-gray-900 bg-gray-50 outline-none focus:border-[#2E7D32] focus:ring-2 focus:ring-[#2E7D32]/20 transition" step="60">
         </div>
-        <button id="applyFilterBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-5 py-2 rounded-lg text-sm font-bold shadow transition ml-2">
-            <i class="fas fa-filter mr-1"></i> Apply
+        <button id="applyFilterBtn" class="bg-[#2E7D32] hover:bg-[#1B5E20] text-white px-5 py-2 rounded-xl text-sm font-bold shadow-md hover:shadow-lg transition-all ml-1 flex items-center gap-2">
+            <i class="fas fa-filter"></i> Apply
         </button>
-        <span id="clock" class="text-gray-600 font-mono text-sm font-semibold ml-2 hidden md:block"></span>
+        <span id="clock" class="text-gray-600 font-mono text-sm font-semibold ml-2 hidden md:block bg-gray-50 px-3 py-1.5 rounded-lg border border-gray-200"></span>
     </div>
 </div>
 
 <!-- KPI Cards -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
     <!-- Total Sales -->
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 hover:shadow-md transition">
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
         <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-[#E8F5E9] flex items-center justify-center text-[#1B5E20] text-xl">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#E8F5E9] to-[#C8E6C9] flex items-center justify-center text-[#1B5E20] text-xl shadow-inner">
                 <i class="fas fa-shopping-cart"></i>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-500">Total Sales</p>
-                <p id="salesValue" class="text-2xl font-bold text-[#1B5E20] mt-1">₵0</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Sales</p>
+                <p id="salesValue" class="text-2xl font-extrabold text-[#1B5E20] mt-1">₵0.00</p>
             </div>
         </div>
-        <div class="mt-3 text-xs text-[#2E7D32] font-semibold flex items-center gap-1">
+        <div class="mt-4 text-xs text-[#2E7D32] font-bold flex items-center gap-1 bg-[#E8F5E9] w-max px-2 py-1 rounded-md">
             <i class="fas fa-arrow-up"></i> +12% vs last period
         </div>
     </div>
 
     <!-- Total Profit -->
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 border-l-4 border-l-[#2E7D32] hover:shadow-md transition">
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
         <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-[#E8F5E9] flex items-center justify-center text-[#2E7D32] text-xl">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#E8F5E9] to-[#C8E6C9] flex items-center justify-center text-[#2E7D32] text-xl shadow-inner">
                 <i class="fas fa-chart-line"></i>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-500">Total Profit</p>
-                <p id="profitValue" class="text-2xl font-bold text-[#2E7D32] mt-1">₵0</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Profit</p>
+                <p id="profitValue" class="text-2xl font-extrabold text-[#2E7D32] mt-1">₵0.00</p>
             </div>
         </div>
-        <div class="mt-3 text-xs text-[#2E7D32] font-semibold flex items-center gap-1">
+        <div class="mt-4 text-xs text-[#2E7D32] font-bold flex items-center gap-1 bg-[#E8F5E9] w-max px-2 py-1 rounded-md">
             <i class="fas fa-arrow-up"></i> +8% vs last period
         </div>
     </div>
 
     <!-- Total Products -->
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 hover:shadow-md transition">
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
         <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-[#0D2B1D] flex items-center justify-center text-[#F1C40F] text-xl">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-[#0D2B1D] to-[#1A3F2B] flex items-center justify-center text-[#F1C40F] text-xl shadow-inner">
                 <i class="fas fa-cube"></i>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-500">Total Products</p>
-                <p id="productsValue" class="text-2xl font-bold text-[#0D2B1D] mt-1">0</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Products</p>
+                <p id="productsValue" class="text-2xl font-extrabold text-gray-800 mt-1">0</p>
             </div>
         </div>
-        <div class="mt-3 text-xs text-gray-400 font-semibold flex items-center gap-1">
+        <div class="mt-4 text-xs text-gray-500 font-bold flex items-center gap-1 bg-gray-100 w-max px-2 py-1 rounded-md">
             <i class="fas fa-minus"></i> +0% vs last period
         </div>
     </div>
 
     <!-- Total Batches -->
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 hover:shadow-md transition">
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 hover:shadow-md transition-shadow">
         <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-yellow-50 flex items-center justify-center text-[#F1C40F] text-xl">
+            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-yellow-50 to-yellow-100 flex items-center justify-center text-[#d97706] text-xl shadow-inner">
                 <i class="fas fa-box-open"></i>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-500">Total Batches</p>
-                <p id="batchesValue" class="text-2xl font-bold text-gray-800 mt-1">0</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total Batches</p>
+                <p id="batchesValue" class="text-2xl font-extrabold text-gray-800 mt-1">0</p>
             </div>
         </div>
-        <div class="mt-3 text-xs text-[#2E7D32] font-semibold flex items-center gap-1">
+        <div class="mt-4 text-xs text-[#2E7D32] font-bold flex items-center gap-1 bg-[#E8F5E9] w-max px-2 py-1 rounded-md">
             <i class="fas fa-arrow-up"></i> +5% vs last period
         </div>
     </div>
 
     <!-- Low Stock -->
-    <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100 border-l-4 border-l-red-500 hover:shadow-md transition">
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 border-l-4 border-l-red-500 hover:shadow-md transition-shadow">
         <div class="flex justify-between items-start">
-            <div class="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center text-red-600 text-xl">
+            <div class="w-12 h-12 rounded-xl bg-red-50 flex items-center justify-center text-red-600 text-xl shadow-inner">
                 <i class="fas fa-exclamation-triangle"></i>
             </div>
             <div class="text-right">
-                <p class="text-sm font-medium text-gray-500">Low Stock Items</p>
-                <p id="lowStockValue" class="text-2xl font-bold text-red-600 mt-1">0</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Low Stock</p>
+                <p id="lowStockValue" class="text-2xl font-extrabold text-red-600 mt-1">0</p>
             </div>
         </div>
-        <div class="mt-3 text-xs text-red-500 font-semibold flex items-center gap-1">
+        <div class="mt-4 text-xs text-red-600 font-bold flex items-center gap-1 bg-red-50 w-max px-2 py-1 rounded-md">
             <i class="fas fa-arrow-down"></i> Products < 10 units
         </div>
     </div>
@@ -121,83 +121,93 @@
 <!-- Middle Section: Charts & Alerts -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
     
-    <!-- Sales Overview Line Chart -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100 lg:col-span-2 flex flex-col">
-        <div class="flex justify-between items-center mb-4">
-            <h2 class="font-bold text-[#1B5E20] flex items-center gap-2">
-                <i class="fas fa-chart-area text-[#2E7D32]"></i> Sales Overview
+    <!-- Sales Overview Bar Chart -->
+    <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 lg:col-span-2 flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="font-extrabold text-[#1B5E20] text-lg flex items-center gap-2">
+                <i class="fas fa-chart-bar text-[#2E7D32]"></i> Sales Overview
             </h2>
-            <div class="flex bg-[#E8F5E9] rounded-lg p-1 text-xs font-semibold">
-                <button class="px-3 py-1 rounded text-[#1B5E20] hover:bg-[#C8E6C9] transition" id="todayHistoryBtn">Today</button>
+            <div class="flex bg-gray-100 rounded-lg p-1 text-xs font-bold">
+                <button class="px-3 py-1.5 rounded-md text-[#1B5E20] bg-white shadow-sm transition" id="todayHistoryBtn">Today</button>
             </div>
         </div>
-        <div class="flex-1 w-full relative min-h-[250px]">
+        <div class="flex-1 w-full relative min-h-[300px]">
             <canvas id="salesChart"></canvas>
-            <div id="chartOfflineMsg" class="absolute inset-0 flex items-center justify-center text-gray-400 text-sm hidden bg-white/80">
+            <div id="chartOfflineMsg" class="absolute inset-0 flex items-center justify-center text-gray-400 font-medium text-sm hidden bg-white/80 backdrop-blur-sm rounded-xl">
                 Offline – chart unavailable
             </div>
         </div>
     </div>
 
-    <!-- Low Stock Alert List -->
+    <!-- Low Stock Alert List (Expanded) -->
     {% set low_stock_category = 'all' %}
-    {% include '_low_stock_split.html' %}
+    <div class="lg:col-span-1 h-full">
+        {% include '_low_stock_split.html' %}
+    </div>
 </div>
 
 <!-- Bottom Section: Top Products & Sales History Calendar -->
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     
     <!-- Top Products -->
-    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100">
-        <div class="flex justify-between items-center mb-4">
-            <h2 class="font-bold text-[#1B5E20] flex items-center gap-2">
+    <div class="bg-white rounded-2xl shadow-sm p-6 border border-gray-100 flex flex-col">
+        <div class="flex justify-between items-center mb-5">
+            <h2 class="font-extrabold text-[#1B5E20] text-lg flex items-center gap-2">
                 <i class="fas fa-trophy text-[#F1C40F]"></i> Top Products
             </h2>
-            <a href="/analytics" class="text-xs text-[#2E7D32] font-bold hover:underline">View All →</a>
+            <a href="/analytics" class="text-xs text-[#2E7D32] font-bold bg-[#E8F5E9] hover:bg-[#C8E6C9] px-3 py-1.5 rounded-lg transition">View All</a>
         </div>
         
-        <div id="topProductsList" class="space-y-4">
+        <div id="topProductsList" class="space-y-5 flex-1 overflow-y-auto pr-1">
             <!-- Dynamic content -->
+            <div class="animate-pulse flex space-x-4">
+                <div class="flex-1 space-y-3 py-1">
+                    <div class="h-3 bg-gray-200 rounded w-3/4"></div>
+                    <div class="h-2 bg-gray-200 rounded w-1/2"></div>
+                </div>
+            </div>
         </div>
     </div>
 
-    <!-- Sales History & Calendar (Replaced Promo Banner) -->
-    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm p-5 border border-gray-100 flex flex-col">
-        <div class="flex justify-between items-center mb-4">
-            <h2 class="font-bold text-[#1B5E20] flex items-center gap-2">
+    <!-- Sales History & Calendar -->
+    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm p-6 border border-gray-100 flex flex-col">
+        <div class="flex justify-between items-center mb-5">
+            <h2 class="font-extrabold text-[#1B5E20] text-lg flex items-center gap-2">
                 <i class="fas fa-calendar-alt text-[#2E7D32]"></i> Sales History
             </h2>
             <div class="flex items-center gap-2">
-                <button id="calTodayBtn" class="bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#1B5E20] px-3 py-1 rounded-lg text-xs font-bold transition">Today</button>
+                <button id="calTodayBtn" class="bg-[#E8F5E9] hover:bg-[#C8E6C9] text-[#1B5E20] px-4 py-1.5 rounded-lg text-xs font-bold transition shadow-sm">Today</button>
             </div>
         </div>
         
-        <!-- Calendar -->
-        <div id="calendarContainer" class="mb-4">
-            <div class="flex justify-between items-center mb-2">
-                <button id="prevMonthBtn" class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-3 py-1 rounded transition"><i class="fas fa-chevron-left text-xs"></i></button>
-                <span id="calendarMonthYear" class="font-bold text-[#1B5E20] text-sm md:text-base"></span>
-                <button id="nextMonthBtn" class="bg-gray-100 hover:bg-gray-200 text-gray-600 px-3 py-1 rounded transition"><i class="fas fa-chevron-right text-xs"></i></button>
+        <div class="flex flex-col md:flex-row gap-6 h-full">
+            <!-- Calendar Side -->
+            <div id="calendarContainer" class="w-full md:w-1/2 bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <div class="flex justify-between items-center mb-4">
+                    <button id="prevMonthBtn" class="bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 p-2 rounded-lg transition shadow-sm"><i class="fas fa-chevron-left text-xs"></i></button>
+                    <span id="calendarMonthYear" class="font-extrabold text-[#1B5E20] text-sm md:text-base"></span>
+                    <button id="nextMonthBtn" class="bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 p-2 rounded-lg transition shadow-sm"><i class="fas fa-chevron-right text-xs"></i></button>
+                </div>
+                <table class="w-full text-center border-collapse">
+                    <thead>
+                        <tr>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Su</th>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Mo</th>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Tu</th>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">We</th>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Th</th>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Fr</th>
+                            <th class="text-[10px] md:text-xs text-gray-400 font-bold pb-2">Sa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calendarBody"></tbody>
+                </table>
             </div>
-            <table class="w-full text-center border-collapse">
-                <thead>
-                    <tr>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">Su</th>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">Mo</th>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">Tu</th>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">We</th>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">Th</th>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">Fr</th>
-                        <th class="text-[10px] md:text-xs text-gray-400 font-semibold py-2">Sa</th>
-                    </tr>
-                </thead>
-                <tbody id="calendarBody"></tbody>
-            </table>
-        </div>
 
-        <!-- Sales History List -->
-        <div id="salesHistoryList" class="flex-1 max-h-48 md:max-h-72 overflow-y-auto space-y-2 pr-2">
-            <!-- dynamic content -->
+            <!-- History List Side -->
+            <div id="salesHistoryList" class="w-full md:w-1/2 flex-1 max-h-64 md:max-h-full overflow-y-auto space-y-3 pr-2">
+                <!-- dynamic content -->
+            </div>
         </div>
     </div>
 
@@ -206,7 +216,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        console.log("DOM loaded – Dashboard with herbal theme & calendar");
+        console.log("DOM loaded – Dashboard with herbal theme & modern UI");
 
         // ---------- Offline banner ----------
         function updateOfflineBanner() {
@@ -285,17 +295,17 @@
                 const isSelected = (selectedDate === dateStr);
                 const isToday = (dateStr === new Date().toISOString().split('T')[0]);
                 
-                let cls = 'p-1 md:p-2 rounded-lg cursor-pointer hover:bg-[#E8F5E9] text-xs md:text-sm transition '; 
+                let cls = 'p-2 rounded-lg cursor-pointer hover:bg-[#E8F5E9] text-xs md:text-sm font-medium transition-all m-0.5 '; 
                 if (isSelected) {
-                    cls += 'bg-[#2E7D32] text-white font-bold hover:bg-[#1B5E20] '; 
+                    cls += 'bg-[#2E7D32] text-white font-bold shadow-md hover:bg-[#1B5E20] '; 
                 } else if (isToday) {
-                    cls += 'bg-[#E8F5E9] text-[#1B5E20] font-bold '; 
+                    cls += 'bg-[#E8F5E9] text-[#1B5E20] font-bold border border-[#C8E6C9] '; 
                 } else {
-                    cls += 'text-gray-700 ';
+                    cls += 'text-gray-700 bg-white border border-transparent hover:border-gray-200 '; 
                 }
                 
                 html += `<td class="${cls}" data-date="${dateStr}">${d}</td>`;
-                if ((firstDay + d) % 7 === 0) {
+                if ((firstDay + d) % 7 === 0 && d !== daysInMonth) {
                     html += '</tr><tr>';
                 }
             }
@@ -363,7 +373,6 @@
 
             updateOfflineBanner();
 
-            // Build query params
             const range = getDateTimeRange();
             const params = new URLSearchParams();
             if (range.start_datetime) params.append('start_datetime', range.start_datetime);
@@ -429,9 +438,6 @@
                     if (cachedSplit && cachedSplit.value && cachedSplit.value.product_level) {
                         lowStockSplit = cachedSplit.value;
                         lowStock = lowStockSplit.product_level.low_stock || [];
-                    } else {
-                        const cachedLowStock = await db.cache.get('dashboard_low_stock');
-                        if (cachedLowStock) lowStock = cachedLowStock.value || [];
                     }
                     console.log('📦 Dashboard data loaded from Dexie cache');
                 } catch (e) {
@@ -448,7 +454,7 @@
                 document.getElementById('lowStockValue').innerText = lowStock ? lowStock.length : 0;
             }
 
-            // 4. Render Sales Chart (Line Chart) with Herbal Colors
+            // 4. Render Sales Chart (Bar Chart)
             const chartCanvas = document.getElementById('salesChart');
             const chartOfflineMsg = document.getElementById('chartOfflineMsg');
             
@@ -471,35 +477,27 @@
                 const profitData = sortedHistory.map(item => item.profit);
 
                 salesChart = new Chart(chartCanvas, {
-                    type: 'line',
+                    type: 'bar', // Changed to Bar Chart
                     data: {
                         labels: labels,
                         datasets: [
                             {
                                 label: 'Sales',
                                 data: salesData,
-                                borderColor: '#2E7D32', // Herbal Green
-                                backgroundColor: 'rgba(46, 125, 50, 0.1)',
-                                borderWidth: 3,
-                                pointBackgroundColor: '#ffffff',
-                                pointBorderColor: '#2E7D32',
-                                pointBorderWidth: 2,
-                                pointRadius: 4,
-                                fill: true,
-                                tension: 0.4
+                                backgroundColor: '#2E7D32', // Herbal Green
+                                hoverBackgroundColor: '#1B5E20',
+                                borderRadius: 6, // Rounded bars
+                                barPercentage: 0.5,
+                                categoryPercentage: 0.8
                             },
                             {
                                 label: 'Profit',
                                 data: profitData,
-                                borderColor: '#F1C40F', // Herbal Gold
-                                backgroundColor: 'rgba(241, 196, 15, 0.1)',
-                                borderWidth: 3,
-                                pointBackgroundColor: '#ffffff',
-                                pointBorderColor: '#F1C40F',
-                                pointBorderWidth: 2,
-                                pointRadius: 4,
-                                fill: true,
-                                tension: 0.4
+                                backgroundColor: '#F1C40F', // Herbal Gold
+                                hoverBackgroundColor: '#d97706',
+                                borderRadius: 6,
+                                barPercentage: 0.5,
+                                categoryPercentage: 0.8
                             }
                         ]
                     },
@@ -507,11 +505,25 @@
                         responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
-                            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'inherit' } } }
+                            legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'inherit', weight: 'bold' } } },
+                            tooltip: {
+                                backgroundColor: 'rgba(13, 43, 29, 0.9)',
+                                titleFont: { size: 13 },
+                                bodyFont: { size: 13, weight: 'bold' },
+                                padding: 10,
+                                cornerRadius: 8
+                            }
                         },
                         scales: {
-                            y: { beginAtZero: true, grid: { borderDash: [5, 5], color: '#f3f4f6' } },
-                            x: { grid: { display: false } }
+                            y: { 
+                                beginAtZero: true, 
+                                grid: { borderDash: [5, 5], color: '#f3f4f6', drawBorder: false },
+                                ticks: { font: { weight: 'bold' }, color: '#6b7280' }
+                            },
+                            x: { 
+                                grid: { display: false, drawBorder: false },
+                                ticks: { font: { weight: 'bold' }, color: '#6b7280' }
+                            }
                         }
                     }
                 });
@@ -530,47 +542,50 @@
                     const percent = Math.round(((p.qty || 0) / maxQty) * 100);
                     const div = document.createElement('div');
                     div.innerHTML = `
-                        <div class="flex justify-between text-sm mb-1">
-                            <span class="font-semibold text-gray-700 truncate mr-2">${escapeHtml(p.name)}</span>
-                            <span class="font-bold text-[#1B5E20]">${p.qty || 0} sold</span>
+                        <div class="flex justify-between text-sm mb-1.5 items-center">
+                            <span class="font-bold text-gray-700 truncate mr-2 flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full bg-gray-100 text-gray-500 text-[10px] flex items-center justify-center font-bold">#${index+1}</span>
+                                ${escapeHtml(p.name)}
+                            </span>
+                            <span class="font-extrabold text-[#1B5E20] bg-[#E8F5E9] px-2 py-0.5 rounded text-xs whitespace-nowrap">${p.qty || 0} sold</span>
                         </div>
-                        <div class="w-full bg-gray-100 rounded-full h-2">
-                            <div class="bg-[#2E7D32] h-2 rounded-full" style="width: ${percent}%"></div>
+                        <div class="w-full bg-gray-100 rounded-full h-2.5">
+                            <div class="bg-gradient-to-r from-[#4CAF50] to-[#2E7D32] h-2.5 rounded-full" style="width: ${percent}%"></div>
                         </div>
                     `;
                     topContainer.appendChild(div);
                 });
             } else {
-                topContainer.innerHTML = '<div class="text-gray-400 text-center py-4 text-sm">No sales data for this period.</div>';
+                topContainer.innerHTML = '<div class="text-gray-400 text-center py-6 text-sm font-medium">No sales data for this period.</div>';
             }
 
-            // 6. Render Sales History List (for the Calendar card)
+            // 6. Render Sales History List
             const historyContainer = document.getElementById('salesHistoryList');
             historyContainer.innerHTML = '';
             if (salesHistory && salesHistory.length) {
                 salesHistory.forEach(item => {
                     const div = document.createElement('div');
-                    div.className = 'border-b border-gray-100 pb-2 mb-2 hover:bg-[#F4F9F4] p-2 rounded transition-colors';
+                    div.className = 'border border-gray-100 bg-gray-50 pb-3 mb-3 hover:bg-[#F4F9F4] hover:border-[#C8E6C9] p-3 rounded-xl transition-all shadow-sm';
                     div.innerHTML = `
-                        <div class="flex justify-between items-center">
-                            <span class="font-medium text-gray-700 text-xs md:text-sm">${item.date}</span>
-                            <span class="font-bold text-[#1B5E20] text-xs md:text-base">${formatMoney(item.total_sales)}</span>
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-bold text-gray-700 text-sm">${item.date}</span>
+                            <span class="font-extrabold text-[#1B5E20] text-base">${formatMoney(item.total_sales)}</span>
                         </div>
-                        <div class="text-[10px] md:text-sm text-gray-500 flex justify-between">
-                            <span>Profit: <span class="text-[#2E7D32] font-semibold">${formatMoney(item.profit)}</span></span>
-                            <span>Discount: <span class="text-red-400">${formatMoney(item.discount)}</span></span>
+                        <div class="text-xs text-gray-500 flex justify-between font-medium">
+                            <span>Profit: <span class="text-[#2E7D32] font-bold">${formatMoney(item.profit)}</span></span>
+                            <span>Discount: <span class="text-red-400 font-bold">${formatMoney(item.discount)}</span></span>
                         </div>
                     `;
                     historyContainer.appendChild(div);
                 });
                 if (!navigator.onLine) {
                     const note = document.createElement('div');
-                    note.className = 'text-[10px] md:text-xs text-amber-500 mt-2 text-center';
+                    note.className = 'text-[10px] md:text-xs text-amber-600 bg-amber-50 border border-amber-200 mt-2 p-2 rounded-lg text-center font-bold';
                     note.innerText = '⚠️ Data may be outdated (offline mode)';
                     historyContainer.appendChild(note);
                 }
             } else {
-                historyContainer.innerHTML = '<div class="text-gray-400 text-center py-4 text-sm">No sales history found for this period.</div>';
+                historyContainer.innerHTML = '<div class="text-gray-400 text-center py-6 text-sm font-medium">No sales history found for this period.</div>';
             }
         }
 
