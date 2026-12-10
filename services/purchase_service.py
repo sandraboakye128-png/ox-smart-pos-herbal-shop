@@ -11,10 +11,28 @@ import json
 #      never has to guess a product id from the batch id.
 #   2. Suggestion / search queries use ILIKE so they really are case-insensitive on PostgreSQL
 #      (plain LIKE is case-sensitive there).
+#   3. FIX: update_product() no longer crashes with
+#         "unsupported operand type(s) for -: 'decimal.Decimal' and 'float'".
+#      PostgreSQL returns NUMERIC columns as Decimal; the values read from the database are now
+#      converted to float/int before they are compared with the (float) values from the form.
+#      log_batch_update() also serialises any leftover Decimal safely when writing JSON.
 
 # ============================================================
 #  HELPERS
 # ============================================================
+
+def _json_default(o):
+    """json.dumps fallback: Decimal -> float, datetime -> ISO string, anything else -> str."""
+    try:
+        from decimal import Decimal
+        if isinstance(o, Decimal):
+            return float(o)
+    except Exception:
+        pass
+    if hasattr(o, "isoformat"):
+        return o.isoformat()
+    return str(o)
+
 
 def update_product_stock(cursor, product_id):
     """Recalculate stock for a product based on all batches."""
@@ -40,7 +58,7 @@ def log_batch_update(cursor, batch_id, old_data, new_data):
         cursor.execute("""
             INSERT INTO batch_update_history (batch_id, changed_fields, updated_at)
             VALUES (%s, %s, %s)
-        """, (batch_id, json.dumps(diff), datetime.now()))
+        """, (batch_id, json.dumps(diff, default=_json_default), datetime.now()))
 
 
 # ============================================================
@@ -180,12 +198,14 @@ def update_product(
         old_product_name = result[1]
         old_product_brand = result[2]
         old_category = result[3]
-        old_cost_price = result[4]
-        old_selling_price = result[5]
-        old_discount = result[6]
+        # PostgreSQL returns NUMERIC as Decimal — convert so arithmetic with the
+        # float values from the form works (Decimal - float raises TypeError).
+        old_cost_price = float(result[4] or 0)
+        old_selling_price = float(result[5] or 0)
+        old_discount = float(result[6] or 0)
         old_source = result[7] if len(result) > 7 else 'Unknown'
-        current_remaining = result[8] if len(result) > 8 else 0
-        current_total = result[9] if len(result) > 9 else 0
+        current_remaining = int(result[8] or 0) if len(result) > 8 else 0
+        current_total = int(result[9] or 0) if len(result) > 9 else 0
         original_quantity = result[10] if len(result) > 10 else current_total
         original_date = result[11] if len(result) > 11 else datetime.now()
         original_cost = result[12] if len(result) > 12 else old_cost_price

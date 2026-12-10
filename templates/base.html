@@ -159,7 +159,8 @@
         .dropdown-menu { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; display: flex; flex-direction: column; gap: 2px; margin-left: 14px; padding-left: 8px; border-left: 1px solid rgba(255,255,255,0.1); }
         .dropdown-menu.open { max-height: 500px; margin-top: 2px; }
 
-        .sb-actions { flex-shrink: 0; padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; }
+        .sb-tools { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; }
+        .sb-footer { flex-shrink: 0; padding: 12px; border-top: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.12); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
         .sb-btn {
             width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px;
             padding: 9px 12px; border: 0; border-radius: 10px; cursor: pointer;
@@ -317,18 +318,6 @@
         footer a { color: #F1C40F; text-decoration: underline; font-weight: 600; }
         footer a:hover { color: #fff; }
 
-        /* ===== INSTALL PASSWORD MODAL ===== */
-        #installPasswordModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center; padding: 16px; }
-        #installPasswordModal.active { display: flex; }
-        .install-modal-box { background: #fff; border-radius: 1.25rem; padding: 1.75rem; max-width: 400px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
-        .install-modal-box input { width: 100%; padding: 0.75rem; border: 1px solid #ccc; border-radius: 0.6rem; margin: 1rem 0; }
-        .install-modal-box .btn-row { display: flex; gap: 0.75rem; justify-content: flex-end; }
-        .install-modal-box .btn-row button { padding: 0.55rem 1.4rem; border: none; border-radius: 0.6rem; cursor: pointer; font-weight: 600; }
-        .install-modal-box .btn-row .cancel-btn { background: #e5e7eb; color: #1f2937; }
-        .install-modal-box .btn-row .confirm-btn { background: #1B5E20; color: #fff; }
-        .install-modal-box .error-msg { color: #ef4444; font-size: 0.875rem; margin-top: -0.5rem; margin-bottom: 0.75rem; display: none; }
-        .install-modal-box .error-msg.show { display: block; }
-
         /* ===== PIN LOCK ===== */
         #pinLockScreen { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2000; align-items: center; justify-content: center; flex-direction: column; color: #fff; }
         #pinLockScreen.active { display: flex; }
@@ -370,9 +359,6 @@
         body.dark-theme .main-content { background: #08120a !important; }
         body.dark-theme footer { background: #051007 !important; }
         body.dark-theme .sidebar { background: #051007 !important; }
-        body.dark-theme .install-modal-box { background: #0D2B1D !important; color: #e2e8f0 !important; }
-        body.dark-theme .install-modal-box h3 { color: #e2e8f0 !important; }
-        body.dark-theme .install-modal-box .cancel-btn { background: #1A3F2B !important; color: #e2e8f0 !important; }
 
         body.dark-theme .bg-white, body.dark-theme .bg-gray-50, body.dark-theme .bg-gray-100 { background-color: #0D2B1D !important; color: #e2e8f0 !important; }
         body.dark-theme .text-gray-800, body.dark-theme .text-gray-700 { color: #e2e8f0 !important; }
@@ -497,20 +483,25 @@
             <a href="/archive" class="nav-link"><i class="fas fa-archive"></i> Archive</a>
             <a href="/admin/users" class="nav-link"><i class="fas fa-users-cog"></i> Users</a>
             {% endif %}
+
+            {% if current_user %}
+            <div class="sb-tools">
+                <span id="pending-badge" class="sb-pending"></span>
+                <button id="syncOfflineBtn" onclick="syncAllPending()" class="sb-btn sb-sync">
+                    <i class="fas fa-cloud-upload-alt"></i> Sync Offline
+                </button>
+                <button id="installAppBtn" class="sb-btn sb-install">
+                    <i class="fas fa-download"></i> Install App
+                </button>
+                <button onclick="clearOfflineData()" class="sb-btn sb-clear">
+                    <i class="fas fa-trash"></i> Clear Offline Data
+                </button>
+            </div>
+            {% endif %}
         </nav>
 
         {% if current_user %}
-        <div class="sb-actions">
-            <span id="pending-badge" class="sb-pending"></span>
-            <button id="syncOfflineBtn" onclick="syncAllPending()" class="sb-btn sb-sync">
-                <i class="fas fa-cloud-upload-alt"></i> Sync Offline
-            </button>
-            <button id="installAppBtn" class="sb-btn sb-install">
-                <i class="fas fa-download"></i> Install App
-            </button>
-            <button onclick="clearOfflineData()" class="sb-btn sb-clear">
-                <i class="fas fa-trash"></i> Clear Offline Data
-            </button>
+        <div class="sb-footer">
             <button onclick="logout()" class="sb-btn sb-logout">
                 <i class="fas fa-sign-out-alt"></i> Logout
             </button>
@@ -587,20 +578,6 @@
                 {% endif %}
             </div>
         </footer>
-    </div>
-</div>
-
-<!-- ===== INSTALL PASSWORD MODAL ===== -->
-<div id="installPasswordModal">
-    <div class="install-modal-box">
-        <h3 class="text-xl font-bold text-gray-800">🔐 Install App</h3>
-        <p class="text-sm text-gray-600 mt-1">Enter the installation password to proceed.</p>
-        <input type="password" id="installPasswordInput" placeholder="Enter password" autocomplete="off">
-        <div id="installErrorMsg" class="error-msg">Incorrect password. Please try again.</div>
-        <div class="btn-row">
-            <button class="cancel-btn" id="installCancelBtn">Cancel</button>
-            <button class="confirm-btn" id="installConfirmBtn">Install</button>
-        </div>
     </div>
 </div>
 
@@ -799,10 +776,9 @@
     };
 
     // ============================================================
-    //  VERSION & PASSWORDS
+    //  VERSION & PIN
     // ============================================================
     const APP_VERSION = 'v4';
-    const INSTALL_PASSWORD = 'oxsmart2050';
     const PIN_CODE = '2050';
 
     const PROTECTED_ROUTES = [
@@ -1021,72 +997,55 @@
     }
 
     // ============================================================
-    //  INSTALL PROMPT  (button is now shown to every logged-in user;
-    //  it is hidden only when the app is already installed)
+    //  INSTALL PROMPT  (no password: one tap opens the browser's
+    //  install dialog; the button is dismissed once installed)
     // ============================================================
     let deferredPrompt = null;
     const installButton = document.getElementById('installAppBtn');
 
+    function markInstalled() {
+        try { localStorage.setItem('pwa_installed', '1'); localStorage.setItem('app_version', APP_VERSION); } catch (e) {}
+        if (installButton) installButton.hidden = true;
+        deferredPrompt = null;
+    }
+
     if (installButton) {
+        // Already running as an installed app, or installed earlier on this device
+        if (isAppMode() || localStorage.getItem('pwa_installed') === '1') installButton.hidden = true;
+
         window.addEventListener('beforeinstallprompt', (e) => {
             e.preventDefault();
             deferredPrompt = e;
-            installButton.hidden = false;
+            // The browser offers installation, so the app is not installed (any older flag is stale)
+            try { localStorage.removeItem('pwa_installed'); } catch (err) {}
+            if (!isAppMode()) installButton.hidden = false;
         });
-        installButton.addEventListener('click', () => {
+
+        installButton.addEventListener('click', async () => {
             if (!deferredPrompt) {
-                Notifications.info('Install not available', 'Use your browser menu → "Install app".');
+                Notifications.info('Install not available', 'Use your browser menu → "Install app" or "Add to Home screen".');
                 return;
             }
-            const passwordModal = document.getElementById('installPasswordModal');
-            const passwordInput = document.getElementById('installPasswordInput');
-            const errorMsg = document.getElementById('installErrorMsg');
-            passwordModal.classList.add('active');
-            passwordInput.value = '';
-            errorMsg.classList.remove('show');
-            passwordInput.focus();
-        });
-        document.getElementById('installCancelBtn').addEventListener('click', () => {
-            document.getElementById('installPasswordModal').classList.remove('active');
-            document.getElementById('installErrorMsg').classList.remove('show');
-        });
-        document.getElementById('installConfirmBtn').addEventListener('click', async () => {
-            const entered = document.getElementById('installPasswordInput').value.trim();
-            if (entered === INSTALL_PASSWORD) {
-                document.getElementById('installErrorMsg').classList.remove('show');
-                document.getElementById('installPasswordModal').classList.remove('active');
-                if (deferredPrompt) {
-                    deferredPrompt.prompt();
-                    const result = await deferredPrompt.userChoice;
-                    if (result.outcome === 'accepted') {
-                        Notifications.success('App installed', 'Open Kristodea from your home screen.');
-                        localStorage.setItem('app_version', APP_VERSION);
-                        installButton.hidden = true;
-                    }
-                    deferredPrompt = null;
+            const promptEvent = deferredPrompt;
+            deferredPrompt = null;
+            try {
+                promptEvent.prompt();
+                const result = await promptEvent.userChoice;
+                if (result && result.outcome === 'accepted') {
+                    Notifications.success('App installed', 'Open Kristodea from your home screen.');
+                    markInstalled();
+                } else {
+                    Notifications.info('Install cancelled', 'Tap Install App whenever you are ready.');
                 }
-            } else {
-                document.getElementById('installErrorMsg').classList.add('show');
-                document.getElementById('installPasswordInput').value = '';
-                document.getElementById('installPasswordInput').focus();
+            } catch (err) {
+                Notifications.warning('Install failed', 'Use your browser menu → "Install app".');
             }
         });
-        document.getElementById('installPasswordInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') document.getElementById('installConfirmBtn').click();
-        });
-        document.getElementById('installPasswordModal').addEventListener('click', (e) => {
-            if (e.target === document.getElementById('installPasswordModal')) {
-                document.getElementById('installPasswordModal').classList.remove('active');
-                document.getElementById('installErrorMsg').classList.remove('show');
-            }
-        });
+
         window.addEventListener('appinstalled', () => {
             Notifications.success('App installed', 'Open Kristodea from your home screen.');
-            localStorage.setItem('app_version', APP_VERSION);
-            installButton.hidden = true;
-            deferredPrompt = null;
+            markInstalled();
         });
-        if (isAppMode()) installButton.hidden = true;
     }
 
     // ============================================================

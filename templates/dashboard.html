@@ -1,7 +1,9 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div id="dashPage">
+{# Only admins (and the system admin) may see profit figures #}
+{% set is_admin = current_user and (current_user.role == 'admin' or current_user.username.lower() == 'oxbee') %}
+<div id="dashPage" data-is-admin="{{ '1' if is_admin else '0' }}">
 
 <!-- Offline banner -->
 <div id="offlineBanner" class="dp-banner dp-banner-red hidden">
@@ -41,7 +43,7 @@
 </div>
 
 <!-- KPI cards -->
-<div class="dp-kpis">
+<div class="dp-kpis {{ '' if is_admin else 'dp-kpis-4' }}">
     <div class="dp-kpi">
         <div class="dp-kpi-top">
             <div class="dp-ico dp-ico-green"><i class="fas fa-shopping-cart"></i></div>
@@ -53,6 +55,7 @@
         <div id="salesDelta" class="dp-delta dp-delta-flat"><i class="fas fa-minus"></i> <span>Loading…</span></div>
     </div>
 
+    {% if is_admin %}
     <div class="dp-kpi">
         <div class="dp-kpi-top">
             <div class="dp-ico dp-ico-green"><i class="fas fa-chart-line"></i></div>
@@ -63,6 +66,7 @@
         </div>
         <div id="profitDelta" class="dp-delta dp-delta-flat"><i class="fas fa-minus"></i> <span>Loading…</span></div>
     </div>
+    {% endif %}
 
     <div class="dp-kpi">
         <div class="dp-kpi-top">
@@ -125,7 +129,7 @@
     <div class="dp-card">
         <div class="dp-card-head">
             <h2 class="dp-h2"><i class="fas fa-trophy" style="color:#F1C40F"></i> Top Products</h2>
-            <a href="/analytics" class="dp-btn dp-btn-soft dp-btn-xs">View All</a>
+            {% if is_admin %}<a href="/analytics" class="dp-btn dp-btn-soft dp-btn-xs">View All</a>{% endif %}
         </div>
         <div id="topProductsList" class="dp-top-list">
             <div class="dp-skel"><div class="dp-skel-bar" style="width:75%"></div><div class="dp-skel-bar" style="width:50%"></div></div>
@@ -228,6 +232,10 @@
     @media (max-width:1280px){ #dashPage .dp-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:860px){ #dashPage .dp-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media (max-width:480px){ #dashPage .dp-kpis { grid-template-columns:1fr; } }
+    /* four cards when profit is hidden */
+    #dashPage .dp-kpis.dp-kpis-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    @media (max-width:1100px){ #dashPage .dp-kpis.dp-kpis-4 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:480px){ #dashPage .dp-kpis.dp-kpis-4 { grid-template-columns:1fr; } }
     #dashPage .dp-kpi { background:var(--dp-surface); border:1px solid var(--dp-border); border-radius:1rem; padding:1.1rem; box-shadow:0 1px 3px rgba(0,0,0,.06); transition:box-shadow .15s, transform .15s; }
     #dashPage .dp-kpi:hover { box-shadow:0 8px 20px rgba(0,0,0,.1); transform:translateY(-1px); }
     #dashPage .dp-kpi-alert { border-left:4px solid #ef4444; }
@@ -311,6 +319,11 @@
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+    // Profit and cost figures are shown to admins only.
+    // The flag comes from a data attribute on #dashPage (set by Jinja above), so no
+    // template syntax lives inside this script and the editor sees valid JavaScript.
+    const IS_ADMIN = document.getElementById('dashPage').dataset.isAdmin === '1';
+
     document.addEventListener('DOMContentLoaded', function () {
         const $ = id => document.getElementById(id);
         const pad = n => String(n).padStart(2, '0');
@@ -346,6 +359,13 @@
             return d.toLocaleDateString('en-GB', withYear ? { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
         }
         function isDark() { return document.body.classList.contains('dark-theme'); }
+
+        // Non-admins never keep profit figures: drop them before they are cached or rendered
+        function stripProfit(summary, history) {
+            if (IS_ADMIN) return;
+            if (summary && typeof summary === 'object') delete summary.profit;
+            if (Array.isArray(history)) history.forEach(item => { if (item && typeof item === 'object') delete item.profit; });
+        }
 
         function updateOfflineBanner() {
             $('offlineBanner').classList.toggle('hidden', navigator.onLine);
@@ -475,6 +495,7 @@
         // ---------- Renderers ----------
         function renderDelta(elId, current, previous, hasPrev) {
             const el = $(elId);
+            if (!el) return;
             let cls = 'dp-delta-flat', icon = 'fa-minus', text = 'No comparison';
             if (hasPrev) {
                 const cur = parseFloat(current) || 0, prev = parseFloat(previous) || 0;
@@ -494,14 +515,14 @@
         function renderKpis(summary, prev, lowStock) {
             if (summary) {
                 $('salesValue').textContent = formatMoney(summary.sales);
-                $('profitValue').textContent = formatMoney(summary.profit);
+                if (IS_ADMIN && $('profitValue')) $('profitValue').textContent = formatMoney(summary.profit);
                 $('productsValue').textContent = summary.total_products || 0;
                 $('batchesValue').textContent = summary.total_batches || 0;
             }
             $('lowStockValue').textContent = lowStock ? lowStock.length : 0;
             const hasPrev = !!(summary && prev);
             renderDelta('salesDelta', summary && summary.sales, prev && prev.sales, hasPrev);
-            renderDelta('profitDelta', summary && summary.profit, prev && prev.profit, hasPrev);
+            if (IS_ADMIN) renderDelta('profitDelta', summary && summary.profit, prev && prev.profit, hasPrev);
         }
 
         function renderChart(history) {
@@ -529,15 +550,16 @@
             const tick = isDark() ? '#9ca3af' : '#6b7280';
             const grid = isDark() ? 'rgba(255,255,255,.08)' : '#f3f4f6';
 
+            const datasets = [
+                { label: 'Sales', data: sorted.map(i => parseFloat(i.total_sales) || 0), backgroundColor: '#2E7D32', hoverBackgroundColor: '#1B5E20', borderRadius: 6, barPercentage: 0.55, categoryPercentage: 0.8 }
+            ];
+            if (IS_ADMIN) {
+                datasets.push({ label: 'Profit', data: sorted.map(i => parseFloat(i.profit) || 0), backgroundColor: '#F1C40F', hoverBackgroundColor: '#d97706', borderRadius: 6, barPercentage: 0.55, categoryPercentage: 0.8 });
+            }
+
             salesChart = new Chart(canvas, {
                 type: 'bar',
-                data: {
-                    labels,
-                    datasets: [
-                        { label: 'Sales',  data: sorted.map(i => parseFloat(i.total_sales) || 0), backgroundColor: '#2E7D32', hoverBackgroundColor: '#1B5E20', borderRadius: 6, barPercentage: 0.55, categoryPercentage: 0.8 },
-                        { label: 'Profit', data: sorted.map(i => parseFloat(i.profit) || 0),      backgroundColor: '#F1C40F', hoverBackgroundColor: '#d97706', borderRadius: 6, barPercentage: 0.55, categoryPercentage: 0.8 }
-                    ]
-                },
+                data: { labels, datasets },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
@@ -585,7 +607,7 @@
                         <span class="dp-hist-total">${formatMoney(item.total_sales)}</span>
                     </div>
                     <div class="dp-hist-sub">
-                        <span>Profit: <span class="p">${formatMoney(item.profit)}</span></span>
+                        ${IS_ADMIN ? `<span>Profit: <span class="p">${formatMoney(item.profit)}</span></span>` : ''}
                         <span>Discount: <span class="d">${formatMoney(item.discount)}</span></span>
                     </div>
                 </div>`).join('') + (stale ? '<div class="dp-stale">⚠️ Data may be outdated (cached)</div>' : '');
@@ -619,7 +641,7 @@
 
             const range = getDateTimeRange();
             const q = rangeParams(range);
-            const prevRange = previousRange();
+            const prevRange = previousRange();          // used for the "vs previous period" comparison
 
             let summary = null, top = null, history = null, split = null, prevSummary = null;
             let usedCache = false, cacheTs = 0;
@@ -633,6 +655,11 @@
                     prevRange ? fetchJson('/api/dashboard/summary' + rangeParams(prevRange)) : Promise.resolve(null)
                 ]);
                 if (token !== loadToken) return;
+
+                // Non-admins: remove profit before anything is cached or shown
+                stripProfit(summary, history);
+                stripProfit(prevSummary, null);
+
                 await Promise.all([
                     cachePut('dashboard_summary', summary), cachePut('dashboard_top_products', top),
                     cachePut('dashboard_sales_history', history), cachePut('dashboard_low_stock_split', split),
@@ -653,6 +680,10 @@
             split = await fill(split, 'dashboard_low_stock_split');
             if (prevRange) prevSummary = await fill(prevSummary, 'dashboard_prev_summary');
             if (token !== loadToken) return;
+
+            // Cached data from an earlier admin session on this device must not leak profit either
+            stripProfit(summary, history);
+            stripProfit(prevSummary, null);
 
             const lowStock = (split && split.product_level && split.product_level.low_stock) || [];
 

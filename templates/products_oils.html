@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div id="productsPage">
+{# Only admins (and the system admin) may see cost prices and the purchase "Update" links #}
+{% set is_admin = current_user and (current_user.role == 'admin' or current_user.username.lower() == 'oxbee') %}
+<div id="productsPage" data-is-admin="{{ '1' if is_admin else '0' }}">
 
 <!-- Offline banner -->
 <div id="offlineBanner" class="pp-banner pp-banner-red hidden">
@@ -15,7 +17,7 @@
             <h2 class="pp-title"><i class="fas fa-flask"></i> Oil Product Manager</h2>
             <span class="pp-badge" id="productsGroupBadge">Oils</span>
         </div>
-        <p class="pp-sub" id="productsHeaderSubtitle">Manage your Oils products and batches</p>
+        <p class="pp-sub" id="productsHeaderSubtitle">Manage your products and batches</p>
     </div>
     <div class="pp-header-actions">
         <span class="pp-hint">💡 Having issues loading data?</span>
@@ -287,6 +289,7 @@
     #productsPage .pp-c-teal { color:#0d9488; } #productsPage .pp-c-red { color:var(--pp-red); } #productsPage .pp-c-ok { color:var(--pp-ok); }
     body.dark-theme #productsPage .pp-c-green2 { color:#6ee7b7; }
     #productsPage .pp-cache { text-align:center; font-size:.75rem; color:var(--pp-amber); background:var(--pp-amber-bg); border:1px solid var(--pp-amber-bd); border-radius:.6rem; padding:.4rem; margin-top:.4rem; }
+    #productsPage .pp-lowstock { margin-bottom:1rem; }
     @keyframes loading-pulse { 0%,100%{opacity:.4} 50%{opacity:.9} }
     #productsPage .loading-pulse { animation:loading-pulse 1.4s ease-in-out infinite; }
 
@@ -414,6 +417,11 @@
 </style>
 
 <script>
+    // Cost prices (and the purchase "Update" links that reveal them) are shown to admins only.
+    // The flag is read from a data attribute on #productsPage (set by Jinja above), so no
+    // template syntax lives inside the JavaScript and the editor sees valid JS.
+    const IS_ADMIN = document.getElementById('productsPage').dataset.isAdmin === '1';
+
     // ============================================================
     //  OILS PAGE — category is fixed to the 3 oils
     // ============================================================
@@ -520,6 +528,7 @@
     //  NAVIGATION — stays on the Oils pages
     // ============================================================
     function navigateToPurchase(batchId) {
+        if (!IS_ADMIN) return;
         window.open(`/purchases/oils?edit_batch=${batchId}`, '_blank');
     }
     function navigateToBatchSales(batchId) {
@@ -610,7 +619,7 @@
                             <div class="pp-metric"><span>Batches</span><strong>${batches.length}</strong></div>
                         </div>
                         <div class="pp-prices">
-                            Cost: <strong>₵${safeToFixed(p.cost_price)}</strong> &nbsp;|&nbsp;
+                            ${IS_ADMIN ? `Cost: <strong>₵${safeToFixed(p.cost_price)}</strong> &nbsp;|&nbsp; ` : ''}
                             Selling: <strong>₵${safeToFixed(p.selling_price)}</strong> &nbsp;|&nbsp;
                             Discount: <strong>₵${safeToFixed(p.discount)}</strong>
                         </div>
@@ -677,11 +686,14 @@
         groups.forEach((group, gi) => {
             const anyInStock = group.batches.some(b => (b.remaining_quantity || 0) > 0);
             const anyClaims = group.batches.some(b => (b.claimed_quantity || 0) > 0);
+            const groupTitle = IS_ADMIN
+                ? `Cost ₵${safeToFixed(group.cost_price)} / Selling ₵${safeToFixed(group.selling_price)}`
+                : `Selling ₵${safeToFixed(group.selling_price)}`;
             html += `
                 <div class="bm-group ${forceExpand ? '' : 'is-collapsed'}" data-group="${gi}">
                     <div class="bm-group-head" onclick="toggleBatchGroup(${gi})">
                         <span class="bm-chev" id="chev-${gi}">${forceExpand ? '▾' : '▸'}</span>
-                        <span class="bm-group-title">Cost ₵${safeToFixed(group.cost_price)} / Selling ₵${safeToFixed(group.selling_price)}</span>
+                        <span class="bm-group-title">${groupTitle}</span>
                         <span class="bm-count">${group.batches.length} batch${group.batches.length !== 1 ? 'es' : ''}</span>
                         ${anyClaims ? `<span class="bm-claim-badge">⚠️ Has claims</span>` : ''}
                         <span class="bm-spacer"></span>
@@ -728,7 +740,7 @@
                         <div class="bm-item-actions">
                             <span class="bm-pill ${inStock ? 'ok' : 'no'}">${inStock ? '● In Stock' : '● Depleted'}</span>
                             ${hasClaims ? `<button type="button" onclick="event.stopPropagation(); viewBatchClaims(${batch.batch_id})" class="bm-btn bm-btn-claims">📋 Claims</button>` : ''}
-                            <button type="button" onclick="event.stopPropagation(); navigateToPurchase(${batch.batch_id})" class="bm-btn bm-btn-update">✏️ Update</button>
+                            ${IS_ADMIN ? `<button type="button" onclick="event.stopPropagation(); navigateToPurchase(${batch.batch_id})" class="bm-btn bm-btn-update">✏️ Update</button>` : ''}
                         </div>
                     </div>
                     <div class="bm-date">${escapeHtml(dateStr)}</div>
@@ -742,7 +754,7 @@
                         <div class="bm-stat good"><span class="bm-stat-label">✅ Good</span><span class="bm-stat-value">${goodQty}</span></div>
                     </div>
                     <div class="bm-prices">
-                        <span class="bm-price">Cost: <strong>₵${safeToFixed(batch.cost_price)}</strong></span>
+                        ${IS_ADMIN ? `<span class="bm-price">Cost: <strong>₵${safeToFixed(batch.cost_price)}</strong></span>` : ''}
                         <span class="bm-price">Selling: <strong>₵${safeToFixed(batch.selling_price)}</strong></span>
                         ${batch.discount > 0 ? `<span class="bm-price full">Discount: <strong>₵${safeToFixed(batch.discount)}</strong></span>` : ''}
                     </div>
@@ -854,7 +866,7 @@
                 if (res.ok) { deleted++; continue; }
                 let msg = `HTTP ${res.status}`;
                 try { const data = await res.json(); if (data && data.error) msg = data.error; } catch (e) {}
-                failed.push(`#${id}: ${msg}`);            // server refused — do NOT queue it for later
+                failed.push(`#${id}: ${msg}`);          // server refused — do NOT queue it for later
             } catch (err) {
                 savePendingBatchDeletion(id, deleteType); // network problem — safe to retry later
                 queued++;
@@ -987,8 +999,8 @@
     // =============================================================
     //  API-FIRST PRODUCT LOADING (OILS)
     // =============================================================
-    // The argument is kept for compatibility with other scripts that call
-    // loadProducts(true); the server is always tried first when online.
+    // NOTE: the argument is kept for compatibility with other scripts that
+    // call loadProducts(true); the server is now always tried first when online.
     async function loadProducts(/* forceRefresh */) {
         if (isLoading) { reloadQueued = true; return; }
         isLoading = true;
@@ -1078,7 +1090,7 @@
             }));
             const newIds = new Set(toStore.map(p => p.id));
 
-            // Remove oil products that no longer exist on the server
+            // Remove products from this group that no longer exist on the server
             const existing = (await db.products.toArray()).filter(p => isInGroup(p.category));
             const staleIds = existing.map(p => p.id).filter(id => !newIds.has(id));
             if (staleIds.length) {

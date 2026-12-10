@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div id="productsPage">
+{# Only admins (and the system admin) may see cost prices and the purchase "Update" links #}
+{% set is_admin = current_user and (current_user.role == 'admin' or current_user.username.lower() == 'oxbee') %}
+<div id="productsPage" data-is-admin="{{ '1' if is_admin else '0' }}" data-group="{{ group|default('others') }}">
 
 <!-- Offline banner -->
 <div id="offlineBanner" class="pp-banner pp-banner-red hidden">
@@ -423,10 +425,17 @@
 </style>
 
 <script>
+    // Values from the server (Jinja) are passed through data attributes on #productsPage,
+    // so no template syntax lives inside this script and the editor sees valid JavaScript.
+    const PAGE_EL  = document.getElementById('productsPage');
+
+    // Cost prices (and the purchase "Update" links that reveal them) are shown to admins only
+    const IS_ADMIN = PAGE_EL.dataset.isAdmin === '1';
+
     // ============================================================
     //  GROUP CONFIGURATION — set by app.py when rendering
     // ============================================================
-    const GROUP        = '{{ group|default("others") }}';
+    const GROUP        = PAGE_EL.dataset.group || 'others';
     const OIL_CATS     = ['Spiritual Oils', 'Anointing Oils', 'Essential Oils'];
     const NON_OIL_CATS = ['Tree Roots', 'Tree Barks', 'Leaves', 'Seeds'];
 
@@ -535,6 +544,7 @@
     //  GROUP-AWARE NAVIGATION
     // ============================================================
     function navigateToPurchase(batchId) {
+        if (!IS_ADMIN) return;
         const basePath = GROUP === 'oils' ? '/purchases/oils' : '/purchases';
         window.open(`${basePath}?edit_batch=${batchId}`, '_blank');
     }
@@ -627,7 +637,7 @@
                             <div class="pp-metric"><span>Batches</span><strong>${batches.length}</strong></div>
                         </div>
                         <div class="pp-prices">
-                            Cost: <strong>₵${safeToFixed(p.cost_price)}</strong> &nbsp;|&nbsp;
+                            ${IS_ADMIN ? `Cost: <strong>₵${safeToFixed(p.cost_price)}</strong> &nbsp;|&nbsp; ` : ''}
                             Selling: <strong>₵${safeToFixed(p.selling_price)}</strong> &nbsp;|&nbsp;
                             Discount: <strong>₵${safeToFixed(p.discount)}</strong>
                         </div>
@@ -694,11 +704,14 @@
         groups.forEach((group, gi) => {
             const anyInStock = group.batches.some(b => (b.remaining_quantity || 0) > 0);
             const anyClaims = group.batches.some(b => (b.claimed_quantity || 0) > 0);
+            const groupTitle = IS_ADMIN
+                ? `Cost ₵${safeToFixed(group.cost_price)} / Selling ₵${safeToFixed(group.selling_price)}`
+                : `Selling ₵${safeToFixed(group.selling_price)}`;
             html += `
                 <div class="bm-group ${forceExpand ? '' : 'is-collapsed'}" data-group="${gi}">
                     <div class="bm-group-head" onclick="toggleBatchGroup(${gi})">
                         <span class="bm-chev" id="chev-${gi}">${forceExpand ? '▾' : '▸'}</span>
-                        <span class="bm-group-title">Cost ₵${safeToFixed(group.cost_price)} / Selling ₵${safeToFixed(group.selling_price)}</span>
+                        <span class="bm-group-title">${groupTitle}</span>
                         <span class="bm-count">${group.batches.length} batch${group.batches.length !== 1 ? 'es' : ''}</span>
                         ${anyClaims ? `<span class="bm-claim-badge">⚠️ Has claims</span>` : ''}
                         <span class="bm-spacer"></span>
@@ -745,7 +758,7 @@
                         <div class="bm-item-actions">
                             <span class="bm-pill ${inStock ? 'ok' : 'no'}">${inStock ? '● In Stock' : '● Depleted'}</span>
                             ${hasClaims ? `<button type="button" onclick="event.stopPropagation(); viewBatchClaims(${batch.batch_id})" class="bm-btn bm-btn-claims">📋 Claims</button>` : ''}
-                            <button type="button" onclick="event.stopPropagation(); navigateToPurchase(${batch.batch_id})" class="bm-btn bm-btn-update">✏️ Update</button>
+                            ${IS_ADMIN ? `<button type="button" onclick="event.stopPropagation(); navigateToPurchase(${batch.batch_id})" class="bm-btn bm-btn-update">✏️ Update</button>` : ''}
                         </div>
                     </div>
                     <div class="bm-date">${escapeHtml(dateStr)}</div>
@@ -759,7 +772,7 @@
                         <div class="bm-stat good"><span class="bm-stat-label">✅ Good</span><span class="bm-stat-value">${goodQty}</span></div>
                     </div>
                     <div class="bm-prices">
-                        <span class="bm-price">Cost: <strong>₵${safeToFixed(batch.cost_price)}</strong></span>
+                        ${IS_ADMIN ? `<span class="bm-price">Cost: <strong>₵${safeToFixed(batch.cost_price)}</strong></span>` : ''}
                         <span class="bm-price">Selling: <strong>₵${safeToFixed(batch.selling_price)}</strong></span>
                         ${batch.discount > 0 ? `<span class="bm-price full">Discount: <strong>₵${safeToFixed(batch.discount)}</strong></span>` : ''}
                     </div>

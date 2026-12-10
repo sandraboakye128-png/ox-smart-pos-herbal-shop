@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div id="salesPage">
+{# Only admins (and the system admin) may see cost prices #}
+{% set is_admin = current_user and (current_user.role == 'admin' or current_user.username.lower() == 'oxbee') %}
+<div id="salesPage" data-is-admin="{{ '1' if is_admin else '0' }}">
 
 <!-- Offline banner -->
 <div id="offlineBanner" class="ox-banner ox-banner-red hidden">
@@ -337,6 +339,11 @@
 </style>
 
 <script>
+    // The admin flag comes from a data attribute on #salesPage (set by Jinja above), so no
+    // template syntax lives inside this script and the editor sees valid JavaScript.
+    // Cost prices are shown to admins only; everyone else sees selling prices only.
+    const IS_ADMIN = document.getElementById('salesPage').dataset.isAdmin === '1';
+
     // ============================================================
     //  GROUP CONFIGURATION
     // ============================================================
@@ -746,7 +753,7 @@
 
         const header = document.createElement('div');
         header.className = 'ox-row8 ox-thead';
-        header.innerHTML = `<div>Select</div><div>Price Tier</div><div>Stock</div><div>Sold</div><div>Claimed</div><div>Good</div><div>Batches</div><div>Qty to Sell</div>`;
+        header.innerHTML = `<div>Select</div><div>${IS_ADMIN ? 'Price Tier' : 'Price'}</div><div>Stock</div><div>Sold</div><div>Claimed</div><div>Good</div><div>Batches</div><div>Qty to Sell</div>`;
         container.appendChild(header);
 
         let totalAvailableStock = 0; let totalGoodStock = 0;
@@ -765,7 +772,10 @@
 
             const cb = makeCheckbox();
             const tierSpan = document.createElement('span');
-            tierSpan.innerHTML = `<span class="ox-tier-cost">₵${group.cost_price.toFixed(2)}</span> → <span class="ox-tier-sell">₵${group.selling_price.toFixed(2)}</span>`;
+            // Cost is shown to admins only; everyone else just sees the selling price
+            tierSpan.innerHTML = IS_ADMIN
+                ? `<span class="ox-tier-cost">₵${group.cost_price.toFixed(2)}</span> → <span class="ox-tier-sell">₵${group.selling_price.toFixed(2)}</span>`
+                : `<span class="ox-tier-sell">₵${group.selling_price.toFixed(2)}</span>`;
             const stockSpan = makeSpan(groupRemaining, 'ox-tier-cost');
             const soldSpan = makeSpan(groupSold, 'ox-blue');
             const claimedSpan = makeSpan(groupClaimed, groupClaimed > 0 ? 'ox-bad' : 'ox-muted');
@@ -1012,8 +1022,9 @@
                 const t = tierMap.get(key);
                 t.qty += b.qty; t.batch_ids.push(`#${b.batch_id}`);
             });
+            // Cost is shown to admins only
             const tierLines = [...tierMap.values()].map(t =>
-                `<div><span class="ox-tier-sell">${t.qty} × ₵${t.sell.toFixed(2)}</span> (cost ₵${t.cost.toFixed(2)}) <span class="ox-muted">${t.batch_ids.join(', ')}</span></div>`
+                `<div><span class="ox-tier-sell">${t.qty} × ₵${t.sell.toFixed(2)}</span>${IS_ADMIN ? ` (cost ₵${t.cost.toFixed(2)})` : ''} <span class="ox-muted">${t.batch_ids.join(', ')}</span></div>`
             ).join('');
 
             card.innerHTML = `
