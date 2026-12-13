@@ -16,6 +16,8 @@ import json
 #      PostgreSQL returns NUMERIC columns as Decimal; the values read from the database are now
 #      converted to float/int before they are compared with the (float) values from the form.
 #      log_batch_update() also serialises any leftover Decimal safely when writing JSON.
+#   4. FIX: add_purchase() now clears the 'PRODUCT DELETED' marker when a product that was
+#      deleted (keep-history) is bought again, so it becomes visible on the Products page again.
 
 # ============================================================
 #  HELPERS
@@ -99,6 +101,11 @@ def add_purchase(name, brand, category, quantity, cost_price, discount, selling_
 
         if product:
             product_id = product[0]
+            # a deleted product that is bought again must become visible again
+            cursor.execute("""
+                DELETE FROM deleted_products
+                WHERE product_id = %s AND action = 'PRODUCT DELETED' AND source = 'product'
+            """, (product_id,))
             cursor.execute("""
                 UPDATE products
                 SET category = %s

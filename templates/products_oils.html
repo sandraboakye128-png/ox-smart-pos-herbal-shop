@@ -516,6 +516,7 @@
     // ---------- State ----------
     let currentProducts = [];
     let currentProductIdForDelete = null;
+    let currentProductIdsForDelete = [];   // every product id merged behind the card being deleted
     let currentBatchSelections = [];
     let currentBatchModalProductName = '';
     let currentBatches = [];
@@ -884,29 +885,38 @@
     }
 
     // ---------- Delete product ----------
+    // A product card can stand for several product records that share the same name + brand.
+    // Deleting the card must delete all of them, otherwise the card simply reappears.
     function confirmDeleteProduct(productId) {
         const idNum = parseInt(productId, 10);
         const product = currentProducts.find(p => (p.product_id || p.id) === idNum);
         currentProductIdForDelete = idNum;
+        currentProductIdsForDelete = (product && Array.isArray(product.product_ids) && product.product_ids.length)
+            ? product.product_ids
+            : [idNum];
         document.getElementById('deleteProductName').textContent = `Oil Product: ${product ? product.name : 'Unknown'}`;
         document.getElementById('deleteProductModal').classList.remove('hidden');
     }
     function closeDeleteProductModal() {
         document.getElementById('deleteProductModal').classList.add('hidden');
         currentProductIdForDelete = null;
+        currentProductIdsForDelete = [];
     }
     async function deleteProduct(deleteType) {
         const id = currentProductIdForDelete;
         if (!id) return;
+        const ids = currentProductIdsForDelete.length ? currentProductIdsForDelete : [id];
+        const extra = ids.filter(x => x !== id);
+        const qs = `type=${deleteType}` + (extra.length ? `&ids=${extra.join(',')}` : '');
 
         if (!navigator.onLine) {
-            savePendingProductDeletion(id, deleteType);
+            ids.forEach(i => savePendingProductDeletion(i, deleteType));
             toast(`Oil product deletion saved offline. It will apply when you reconnect.`);
             closeDeleteProductModal();
             return;
         }
         try {
-            const res = await fetch(`/api/products/${id}?type=${deleteType}`, { method: 'DELETE', credentials: 'same-origin' });
+            const res = await fetch(`/api/products/${id}?${qs}`, { method: 'DELETE', credentials: 'same-origin' });
             let data = {};
             try { data = await res.json(); } catch (e) { data = { success: res.ok, error: `HTTP ${res.status}` }; }
             if (data.success) {
@@ -917,7 +927,7 @@
                 alert('Error: ' + (data.error || `HTTP ${res.status}`));
             }
         } catch (err) {
-            savePendingProductDeletion(id, deleteType);
+            ids.forEach(i => savePendingProductDeletion(i, deleteType));
             toast(`Network problem – deletion saved offline and will apply when you reconnect.`);
             closeDeleteProductModal();
         }
@@ -1080,6 +1090,7 @@
             const toStore = products.map(p => ({
                 id: p.product_id || p.id,
                 product_id: p.product_id || p.id,
+                product_ids: p.product_ids || [p.product_id || p.id],
                 name: p.name, brand: p.brand,
                 category: p.category || DEFAULT_CAT,
                 cost_price: p.cost_price,

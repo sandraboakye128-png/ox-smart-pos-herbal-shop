@@ -4,8 +4,8 @@ from reportlab.lib.units import mm
 from datetime import datetime
 
 # --------------------------- SHOP INFO ---------------------------
-SHOP_NAME = "TOMFRIMP MOBICOM SOLUTIONS"
-COMPLEMENT = "HOME OF COMPUTER, PHONES, AND ACCESSORIES"
+SHOP_NAME = "KRISTODEA HERBAL AND SPRIRITUAL SHOP"
+COMPLEMENT = "HOME OF HERBS AND SPIRITUAL OILS"
 PHONE = "0246418380"
 EMAIL = "frimpongt97@gmail.com"
 

@@ -176,6 +176,31 @@ def parse_date_cell(value):
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "temporary-dev-key")
 
+# PostgreSQL NUMERIC comes back as Decimal; Flask would send it as a string ("12.50").
+# This makes every API return a real number instead.
+from decimal import Decimal
+try:
+    from flask.json.provider import DefaultJSONProvider
+
+    class AppJSONProvider(DefaultJSONProvider):
+        @staticmethod
+        def default(o):
+            if isinstance(o, Decimal):
+                return float(o)
+            return DefaultJSONProvider.default(o)
+
+    app.json = AppJSONProvider(app)
+except ImportError:      # Flask < 2.2
+    from flask.json import JSONEncoder
+
+    class AppJSONEncoder(JSONEncoder):
+        def default(self, o):
+            if isinstance(o, Decimal):
+                return float(o)
+            return super().default(o)
+
+    app.json_encoder = AppJSONEncoder
+
 app.permanent_session_lifetime = timedelta(days=7)
 app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=7)
 app.config['SESSION_COOKIE_HTTPONLY'] = True
@@ -983,61 +1008,78 @@ def api_add_purchase():
         return jsonify({'success': False, 'error': str(e)}), 400
 
 
+def _num(v, default=0.0):
+    """Anything (Decimal / '12.50' / None) -> float."""
+    try:
+        return float(v) if v not in (None, '') else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _money(v):
+    """PDF-safe money text (the built-in Helvetica font cannot draw the cedi sign)."""
+    return f"GHS {_num(v):,.2f}"
+
+
 @app.route('/api/purchases/pdf', methods=['POST'])
 @login_required
 def api_purchases_pdf():
     try:
-        data = request.json
+        data = request.json or {}
         purchases = data.get('purchases', [])
         from_date = data.get('from_date', '')
         to_date = data.get('to_date', '')
-        totals = data.get('totals', {})
+        totals = data.get('totals', {}) or {}
+
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.enums import TA_LEFT
 
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), rightMargin=12, leftMargin=12, topMargin=20, bottomMargin=20)
         styles = getSampleStyleSheet()
         elements = []
 
-        elements.append(Paragraph("📦 Purchases Report", styles["Title"]))
+        elements.append(Paragraph("Purchases Report", styles["Title"]))
         elements.append(Spacer(1, 6))
         elements.append(Paragraph(f"Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", styles["Normal"]))
         if from_date and to_date:
-            elements.append(Paragraph(f"Date Range: {from_date} → {to_date}", styles["Normal"]))
+            elements.append(Paragraph(f"Date Range: {from_date} to {to_date}", styles["Normal"]))
         elements.append(Spacer(1, 12))
 
-        col_widths = [0.8 * cm, 4.5 * cm, 2.8 * cm, 0.8 * cm, 0.8 * cm, 0.8 * cm, 0.8 * cm, 1.2 * cm, 1.2 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm, 1.8 * cm]
-
-        from reportlab.lib.styles import ParagraphStyle
-        from reportlab.lib.enums import TA_LEFT
-
+        col_widths = [0.8*cm, 4.3*cm, 2.6*cm, 0.8*cm, 1.2*cm, 0.8*cm, 1.0*cm, 1.7*cm, 1.7*cm, 2.0*cm, 1.9*cm, 1.8*cm, 2.2*cm]
         cell_style = ParagraphStyle('CellStyle', fontName='Helvetica', fontSize=6, leading=7, alignment=TA_LEFT, wordWrap='LTR')
         header_style = ParagraphStyle('HeaderStyle', fontName='Helvetica-Bold', fontSize=7, leading=8, alignment=TA_LEFT, wordWrap='LTR')
 
         headers = ["ID", "Name", "Brand", "Qty", "Remaining", "Sold", "Claimed", "Cost", "Discount", "Total", "Selling", "Source", "Date/Time"]
-        header_cells = [Paragraph(h, header_style) for h in headers]
+        table_data = [[Paragraph(h, header_style) for h in headers]]
 
-        table_data = [header_cells]
-        total_qty = total_cost = total_discount = total_selling = total_claimed = total_claimed_cost = total_sold_summary = 0
+        total_qty = total_cost = total_discount = total_selling = 0.0
+        total_claimed = total_claimed_cost = total_sold_summary = 0
 
         for p in purchases:
             date_str = p.get('date', '')
             if date_str:
                 try:
                     if isinstance(date_str, str):
-                        dt = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
-                        date_str = dt.strftime("%Y-%m-%d %H:%M")
+                        date_str = datetime.fromisoformat(date_str.replace('Z', '+00:00')).strftime("%Y-%m-%d %H:%M")
                     else:
                         date_str = str(date_str)[:16]
-                except:
+                except Exception:
                     date_str = str(date_str)[:16]
 
-            qty = p.get("quantity", 0)
-            remaining = p.get("remaining_quantity", 0)
-            claimed = p.get("claimed_quantity", 0)
-            sold = qty - remaining
-            cost = p.get("cost_price", 0)
+            qty = int(_num(p.get("quantity")))
+            remaining = int(_num(p.get("remaining_quantity")))
+            claimed = int(_num(p.get("claimed_quantity")))
+            if p.get("sold_quantity") is not None:
+                sold = int(_num(p.get("sold_quantity")))
+            else:
+                sold = max(qty - remaining, 0)
+            cost = _num(p.get("cost_price"))
+            discount = _num(p.get("discount"))
+            line_total = _num(p.get("total_cost"), cost * qty - discount)
+            selling = _num(p.get("selling_price"))
 
-            row = [
+            table_data.append([
                 Paragraph(str(p.get("batch_id", '') or ''), cell_style),
                 Paragraph(str(p.get("name", '') or ''), cell_style),
                 Paragraph(str(p.get("brand", '') or ''), cell_style),
@@ -1045,19 +1087,18 @@ def api_purchases_pdf():
                 Paragraph(str(remaining), cell_style),
                 Paragraph(str(sold), cell_style),
                 Paragraph(str(claimed), cell_style),
-                Paragraph(f"₵{cost:.2f}", cell_style),
-                Paragraph(f"₵{p.get('discount', 0):.2f}", cell_style),
-                Paragraph(f"₵{p.get('total_cost', 0):.2f}", cell_style),
-                Paragraph(f"₵{p.get('selling_price', 0):.2f}", cell_style),
+                Paragraph(_money(cost), cell_style),
+                Paragraph(_money(discount), cell_style),
+                Paragraph(_money(line_total), cell_style),
+                Paragraph(_money(selling), cell_style),
                 Paragraph(str(p.get('source', 'Unknown') or ''), cell_style),
-                Paragraph(date_str, cell_style)
-            ]
-            table_data.append(row)
+                Paragraph(date_str, cell_style),
+            ])
 
             total_qty += qty
-            total_cost += p.get("total_cost", 0)
-            total_discount += p.get("discount", 0)
-            total_selling += p.get("selling_price", 0) * qty
+            total_cost += line_total
+            total_discount += discount
+            total_selling += selling * qty
             total_claimed += claimed
             total_claimed_cost += claimed * cost
             total_sold_summary += sold
@@ -1079,46 +1120,38 @@ def api_purchases_pdf():
         elements.append(table)
         elements.append(Spacer(1, 12))
 
-        elements.append(Paragraph("📊 Summary", styles["Heading2"]))
+        elements.append(Paragraph("Summary", styles["Heading2"]))
         elements.append(Spacer(1, 6))
 
         total_batches = len(purchases)
-        total_remaining = total_qty - total_sold_summary
+        total_remaining = int(total_qty - total_sold_summary)
         total_sold = total_sold_summary
 
         adjusted_capital = totals.get('adjusted_capital')
-        if adjusted_capital is None:
-            adjusted_capital = total_cost - total_claimed_cost
-        else:
-            adjusted_capital = float(adjusted_capital)
-
+        adjusted_capital = _num(adjusted_capital) if adjusted_capital is not None else (total_cost - total_claimed_cost)
         total_profit = totals.get('total_profit')
-        if total_profit is None:
-            total_profit = total_selling - (total_cost - total_discount)
-        else:
-            total_profit = float(total_profit)
+        total_profit = _num(total_profit) if total_profit is not None else (total_selling - (total_cost - total_discount))
 
         total_good = total_remaining - total_claimed
         sold_percentage = (total_sold / total_qty * 100) if total_qty > 0 else 0
 
         summary_data = [
             ["Metric", "Value"],
-            ["📦 Total Batches", str(total_batches)],
-            ["🧾 Total Quantity", str(total_qty)],
-            ["📦 Remaining Stock", str(total_remaining)],
-            ["📊 Sold", str(total_sold)],
-            ["⚠️ Claimed", str(total_claimed)],
-            ["✅ Good Stock", str(max(total_good, 0))],
-            ["💰 Total Cost", f"₵{total_cost:.2f}"],
-            ["📉 Claimed Cost", f"₵{total_claimed_cost:.2f}"],
-            ["💰 Capital (Adjusted)", f"₵{adjusted_capital:.2f}"],
-            ["📈 Total Selling Price", f"₵{total_selling:.2f}"],
-            ["📉 Total Discount", f"₵{total_discount:.2f}"],
-            ["💎 Total Profit", f"₵{total_profit:.2f}"],
-            ["📊 Sold %", f"{sold_percentage:.1f}%"]
+            ["Total Batches", str(total_batches)],
+            ["Total Quantity", str(int(total_qty))],
+            ["Remaining Stock", str(total_remaining)],
+            ["Sold", str(total_sold)],
+            ["Claimed", str(total_claimed)],
+            ["Good Stock", str(max(total_good, 0))],
+            ["Total Cost", _money(total_cost)],
+            ["Claimed Cost", _money(total_claimed_cost)],
+            ["Capital (Adjusted)", _money(adjusted_capital)],
+            ["Total Selling Price", _money(total_selling)],
+            ["Total Discount", _money(total_discount)],
+            ["Total Profit", _money(total_profit)],
+            ["Sold %", f"{sold_percentage:.1f}%"],
         ]
-
-        summary_table = Table(summary_data, colWidths=[6 * cm, 6 * cm], hAlign='CENTER')
+        summary_table = Table(summary_data, colWidths=[6*cm, 6*cm], hAlign='CENTER')
         summary_table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor("#1E3A5F")),
             ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
@@ -1128,20 +1161,21 @@ def api_purchases_pdf():
             ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
             ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
             ('BACKGROUND', (1, 1), (1, -1), colors.lightgrey),
-            ('TEXTCOLOR', (1, 1), (1, -1), colors.black),
             ('BACKGROUND', (0, 1), (0, -1), colors.whitesmoke),
         ]))
         elements.append(summary_table)
 
-        profit_color = colors.green if total_profit >= 0 else colors.red
-        profit_status = "📈 PROFIT" if total_profit >= 0 else "📉 LOSS"
+        profit_color = '#16a34a' if total_profit >= 0 else '#dc2626'
+        profit_status = "PROFIT" if total_profit >= 0 else "LOSS"
         elements.append(Spacer(1, 6))
-        elements.append(Paragraph(f"<font color='{profit_color}' size='14'><b>{profit_status}: ₵{total_profit:.2f}</b></font>", styles["Normal"]))
+        elements.append(Paragraph(f"<font color='{profit_color}' size='14'><b>{profit_status}: {_money(total_profit)}</b></font>", styles["Normal"]))
 
         doc.build(elements)
         buffer.seek(0)
         return send_file(buffer, as_attachment=True, download_name=f"Purchases_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pdf", mimetype='application/pdf')
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         return jsonify({'error': str(e)}), 500
 
 
@@ -1182,7 +1216,9 @@ def api_get_products():
     for p in filtered:
         key = (p['name'].lower(), p['brand'].lower())
         if key not in groups:
-            groups[key] = {'product_id': p['product_id'], 'name': p['name'], 'brand': p['brand'], 'category': p['category'], 'cost_price': p['cost_price'], 'selling_price': p['selling_price'], 'discount': p['discount'], 'stock': 0, 'batches': []}
+            groups[key] = {'product_id': p['product_id'], 'product_ids': [], 'name': p['name'], 'brand': p['brand'], 'category': p['category'], 'cost_price': p['cost_price'], 'selling_price': p['selling_price'], 'discount': p['discount'], 'stock': 0, 'batches': []}
+        if p['product_id'] not in groups[key]['product_ids']:
+            groups[key]['product_ids'].append(p['product_id'])
         if p.get('batches'):
             groups[key]['batches'].extend(p['batches'])
         groups[key]['stock'] += p.get('stock', 0)
@@ -1233,14 +1269,26 @@ def api_add_product():
 @app.route('/api/products/<int:product_id>', methods=['DELETE'])
 @login_required
 def api_delete_product(product_id):
-    try:
-        if request.args.get('type') == 'clean':
-            delete_product_clean_all(product_id)
-        else:
-            delete_product_keep_history(product_id)
-        return jsonify({'success': True})
-    except Exception as e:
-        return jsonify({'success': False, 'error': str(e)}), 400
+    ids = [product_id]
+    for x in (request.args.get('ids') or '').split(','):
+        x = x.strip()
+        if x.isdigit() and int(x) not in ids:
+            ids.append(int(x))
+
+    clean = request.args.get('type') == 'clean'
+    errors = []
+    for pid in ids:
+        try:
+            if clean:
+                delete_product_clean_all(pid)
+            else:
+                delete_product_keep_history(pid)
+        except Exception as e:
+            errors.append(f"#{pid}: {e}")
+
+    if errors:
+        return jsonify({'success': False, 'error': '; '.join(errors)}), 400
+    return jsonify({'success': True, 'deleted': len(ids)})
 
 
 @app.route('/api/products/low_stock', methods=['GET'])
@@ -1542,9 +1590,9 @@ def api_today_sales_pdf():
             Paragraph(str(sale.get('category', '') or ''), cell_style),
             Paragraph(str(qty), cell_style),
             Paragraph(f"₵{sp:.2f}", cell_style),
-            Paragraph(f"₵{sale.get('subtotal', 0):.2f}", cell_style),
-            Paragraph(f"₵{sale.get('discount', 0):.2f}", cell_style),
-            Paragraph(f"₵{sale.get('total', 0):.2f}", cell_style),
+            Paragraph(f"₵{_num(sale.get('subtotal')):.2f}", cell_style),
+            Paragraph(f"₵{_num(sale.get('discount')):.2f}", cell_style),
+            Paragraph(f"₵{_num(sale.get('total')):.2f}", cell_style),
             Paragraph(str(sale.get('batch_id', -1) if sale.get('batch_id', -1) != -1 else 'DEL'), cell_style),
             Paragraph(str(sale.get('sale_date', '') or ''), cell_style),
             Paragraph(sale.get('payment_method', 'cash').upper(), cell_style)

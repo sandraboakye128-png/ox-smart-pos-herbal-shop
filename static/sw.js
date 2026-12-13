@@ -5,7 +5,7 @@
 // ============================================================
 
 // ⚠️ INCREMENT THIS ON EVERY DEPLOY – forces clients to update
-const CACHE_NAME = 'oxsmart-v7';
+const CACHE_NAME = 'oxsmart-v10.0';
 
 // API responses live in their own cache so they can be wiped on logout
 // without touching the static assets.
